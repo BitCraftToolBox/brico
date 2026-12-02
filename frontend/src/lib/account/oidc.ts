@@ -36,6 +36,7 @@ function getManager(): UserManager {
             // Default is `sessionStorage`, which a tab opened from an external link (e.g. Discord)
             // doesn't share with the tab that logged in.
             userStore: new WebStorageStateStore({store: window.localStorage}),
+            stateStore: new WebStorageStateStore({store: window.localStorage}),
         });
     }
     return manager;
