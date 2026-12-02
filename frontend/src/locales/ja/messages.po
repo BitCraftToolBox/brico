@@ -1708,6 +1708,11 @@ msgstr ""
 msgid "Moves the <0/> menu to the first column instead of the last."
 msgstr "<0/> メニューを最後の列ではなく、最初の列に移動します。"
 
+#. placeholder {0}: crafts().length
+#: src/routes/bounty-dashboard.tsx
+msgid "{0, plural, one {# craft} other {# crafts}}"
+msgstr ""
+
 #: src/components/comments/admin/AdminLayout.tsx
 msgid "Recent"
 msgstr ""
@@ -3669,6 +3674,10 @@ msgstr ""
 msgid "All"
 msgstr "すべて"
 
+#: src/routes/bounty-dashboard.tsx
+msgid "No crafts match this link."
+msgstr ""
+
 #: src/routes/database/buff/[id].tsx
 msgid "Online Timestamp"
 msgstr "オンラインのタイムスタンプ"
@@ -4885,6 +4894,10 @@ msgstr ""
 
 #: src/lib/table-utils/detail-tab-builders.tsx
 msgid "Rewarded from Quests"
+msgstr ""
+
+#: src/routes/bounty-dashboard.tsx
+msgid "This share link is invalid or has expired."
 msgstr ""
 
 #: src/components/data-table/table-pagination.tsx
@@ -6395,4 +6408,3 @@ msgstr "Brico's Toolboxは、<0>BitCraft</0>のアイテム、レシピ、生き
 #: src/lib/relations.ts
 msgid "Deconstruct {buildingName}"
 msgstr "{buildingName}を解体"
-

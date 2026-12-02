@@ -1708,6 +1708,11 @@ msgstr ""
 msgid "Moves the <0/> menu to the first column instead of the last."
 msgstr ""
 
+#. placeholder {0}: crafts().length
+#: src/routes/bounty-dashboard.tsx
+msgid "{0, plural, one {# craft} other {# crafts}}"
+msgstr ""
+
 #: src/components/comments/admin/AdminLayout.tsx
 msgid "Recent"
 msgstr ""
@@ -3669,6 +3674,10 @@ msgstr ""
 msgid "All"
 msgstr ""
 
+#: src/routes/bounty-dashboard.tsx
+msgid "No crafts match this link."
+msgstr ""
+
 #: src/routes/database/buff/[id].tsx
 msgid "Online Timestamp"
 msgstr ""
@@ -4885,6 +4894,10 @@ msgstr ""
 
 #: src/lib/table-utils/detail-tab-builders.tsx
 msgid "Rewarded from Quests"
+msgstr ""
+
+#: src/routes/bounty-dashboard.tsx
+msgid "This share link is invalid or has expired."
 msgstr ""
 
 #: src/components/data-table/table-pagination.tsx

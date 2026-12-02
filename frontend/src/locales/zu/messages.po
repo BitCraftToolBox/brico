@@ -1708,6 +1708,11 @@ msgstr "crwdns5924:0crwdne5924:0"
 msgid "Moves the <0/> menu to the first column instead of the last."
 msgstr "crwdns4620:0crwdne4620:0"
 
+#. placeholder {0}: crafts().length
+#: src/routes/bounty-dashboard.tsx
+msgid "{0, plural, one {# craft} other {# crafts}}"
+msgstr ""
+
 #: src/components/comments/admin/AdminLayout.tsx
 msgid "Recent"
 msgstr "crwdns7028:0crwdne7028:0"
@@ -3669,6 +3674,10 @@ msgstr "crwdns6886:0crwdne6886:0"
 msgid "All"
 msgstr "crwdns5012:0crwdne5012:0"
 
+#: src/routes/bounty-dashboard.tsx
+msgid "No crafts match this link."
+msgstr ""
+
 #: src/routes/database/buff/[id].tsx
 msgid "Online Timestamp"
 msgstr "crwdns5014:0crwdne5014:0"
@@ -4886,6 +4895,10 @@ msgstr "crwdns5620:0{maxHp}crwdne5620:0"
 #: src/lib/table-utils/detail-tab-builders.tsx
 msgid "Rewarded from Quests"
 msgstr "crwdns5238:0crwdne5238:0"
+
+#: src/routes/bounty-dashboard.tsx
+msgid "This share link is invalid or has expired."
+msgstr ""
 
 #: src/components/data-table/table-pagination.tsx
 msgid "Go to previous page"
@@ -6395,4 +6408,3 @@ msgstr "crwdns5532:0crwdne5532:0"
 #: src/lib/relations.ts
 msgid "Deconstruct {buildingName}"
 msgstr "crwdns5506:0{buildingName}crwdne5506:0"
-
