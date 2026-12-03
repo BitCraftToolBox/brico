@@ -196,7 +196,7 @@ function bitAuthConfig(httpBaseUrl: string): BitAuthConfig | null {
     const clientSecret = optionalStr("BITAUTH_CLIENT_SECRET");
     if (clientId === null || clientSecret === null) return null;
     return {
-        issuer: str("BITAUTH_ISSUER", "https://auth.trinit.is"),
+        issuer: str("BITAUTH_ISSUER", "https://auth.rumbagh.app"),
         clientId,
         clientSecret,
         redirectUri: str("BITAUTH_REDIRECT_URI", `${httpBaseUrl}/auth/bitauth/callback`),
