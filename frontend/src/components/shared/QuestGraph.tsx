@@ -7,6 +7,7 @@ import {Accessor, createEffect, createMemo, createSignal, DEV, For, onCleanup, o
 import {Popover, PopoverContent, PopoverTrigger} from "~/components/ui/popover";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {LinkedList, QuestChainLink} from "~/lib/game-links";
+import {useGlobalSearch} from "~/lib/global-search-context";
 import {computeQuestTree, getQuestTreeIds, questChainCompleter, stagesByChain} from "~/lib/quests";
 import {useSettings} from "~/lib/settings.tsx";
 import {ReqOrRewardLink} from "~/lib/table-defs/quests-table";
@@ -983,21 +984,27 @@ export function QuestGraph(props: QuestGraphProps) {
 
     const {toggleComplete} = questChainCompleter(props.completedQuests, props.setCompletedQuests);
 
-    const matchingNodeIds = createMemo(() => {
-        const q = searchQuery().toLowerCase().trim();
-        if (!q) return null; // null = show all
-        const ids = new Set<number>();
-        for (const node of graphData().nodes) {
-            if (node.name.toLowerCase().includes(q)) ids.add(node.id);
+    const {tableSearchPks} = useGlobalSearch();
+
+    /** Graph nodes matching the query (name, requirements, rewards), best match first; null = no query. */
+    const rankedMatches = createMemo(() => {
+        const pks = tableSearchPks("QuestChainDesc", searchQuery());
+        if (!pks) return null;
+        const nodeById = new Map(graphData().nodes.map(n => [n.id, n]));
+        const ranked: QuestGraphNode[] = [];
+        for (const pk of pks) {
+            const node = nodeById.get(pk as number);
+            if (node) ranked.push(node);
         }
-        return ids;
+        return ranked;
     });
 
-    const searchSuggestions = createMemo(() => {
-        const q = searchQuery().trim().toLowerCase();
-        if (!q) return [];
-        return graphData().nodes.filter(n => n.name.toLowerCase().includes(q)).slice(0, 12);
+    const matchingNodeIds = createMemo(() => {
+        const ranked = rankedMatches();
+        return ranked && new Set(ranked.map(n => n.id));
     });
+
+    const searchSuggestions = createMemo(() => rankedMatches()?.slice(0, 12) ?? []);
 
     const hasSuggestions = () => searchDropdownOpen() && searchSuggestions().length;
 
