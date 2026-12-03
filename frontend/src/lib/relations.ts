@@ -557,6 +557,13 @@ export function collectibleRewards(collectibleIds: number[]): CollectibleDesc[] 
     return collectibleIds.map(id => idx.get(id)).filter((v): v is CollectibleDesc => !!v);
 }
 
+/** Achievements that reward this collectible */
+export function achievementsRewarding(collectibleId: number): AchievementDesc[] {
+    const all = BitCraftTables.AchievementDesc.get();
+    if (!all) return [];
+    return all.filter(a => a.collectibleRewards?.includes(collectibleId));
+}
+
 /** Premium items that include this collectible */
 export function premiumItemsIncluding(collectibleId: number): PremiumItemDesc[] {
     const all = BitCraftTables.PremiumItemDesc.get();

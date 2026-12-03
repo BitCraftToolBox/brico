@@ -3229,6 +3229,7 @@ msgstr "crwdns6182:0crwdne6182:0"
 
 #: src/lib/table-defs/achievement-table.tsx
 #: src/routes/database/achievement/[id].tsx
+#: src/routes/database/collectible/[id].tsx
 msgid "Achievement Points"
 msgstr "crwdns4926:0crwdne4926:0"
 
@@ -4917,6 +4918,7 @@ msgid "Go to previous page"
 msgstr "crwdns6762:0crwdne6762:0"
 
 #: src/lib/sidebar-items.ts
+#: src/routes/database/collectible/[id].tsx
 #: src/routes/database/skill/[id].tsx
 msgid "Achievements"
 msgstr "crwdns5240:0crwdne5240:0"
@@ -5498,6 +5500,7 @@ msgstr "crwdns7224:0crwdne7224:0"
 
 #: src/lib/table-defs/quests-table.tsx
 #: src/lib/table-utils/detail-tab-builders.tsx
+#: src/routes/database/collectible/[id].tsx
 msgid "Achievement"
 msgstr "crwdns5332:0crwdne5332:0"
 

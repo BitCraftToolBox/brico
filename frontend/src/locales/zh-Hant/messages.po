@@ -3229,6 +3229,7 @@ msgstr ""
 
 #: src/lib/table-defs/achievement-table.tsx
 #: src/routes/database/achievement/[id].tsx
+#: src/routes/database/collectible/[id].tsx
 msgid "Achievement Points"
 msgstr "成就點數"
 
@@ -4917,6 +4918,7 @@ msgid "Go to previous page"
 msgstr ""
 
 #: src/lib/sidebar-items.ts
+#: src/routes/database/collectible/[id].tsx
 #: src/routes/database/skill/[id].tsx
 msgid "Achievements"
 msgstr "成就"
@@ -5498,6 +5500,7 @@ msgstr ""
 
 #: src/lib/table-defs/quests-table.tsx
 #: src/lib/table-utils/detail-tab-builders.tsx
+#: src/routes/database/collectible/[id].tsx
 msgid "Achievement"
 msgstr ""
 
