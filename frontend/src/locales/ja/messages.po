@@ -62,6 +62,7 @@ msgid "Total Passive Slots"
 msgstr "パッシブスロットの合計"
 
 #: src/lib/premium-items.ts
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Other"
 msgstr "その他"
 
@@ -499,6 +500,7 @@ msgid "{0} <0/> / effort"
 msgstr ""
 
 #: src/routes/tools/crafts/building/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Loading crafts…"
 msgstr ""
 
@@ -587,6 +589,10 @@ msgstr "ヒント"
 
 #: src/routes/discord/installed.tsx
 msgid "Brico.app is now in your Discord server"
+msgstr ""
+
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "No open crafts in this claim."
 msgstr ""
 
 #: src/routes/account/bounties.tsx
@@ -2626,6 +2632,7 @@ msgstr "要求される労力"
 #: src/components/crafts/QuickFilterGrid.tsx
 #: src/lib/crafts/filter-vocab.ts
 #: src/routes/tools/crafts/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Claim"
 msgstr ""
 
@@ -2785,6 +2792,11 @@ msgstr "取引注文"
 #: src/lib/table-defs/food-table.tsx
 msgid "HP"
 msgstr "体力"
+
+#. placeholder {0}: buildingCount()
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "{0, plural, one {# building} other {# buildings}}"
+msgstr ""
 
 #: src/components/comments/CommentItem.tsx
 msgid "Reply"
@@ -3415,6 +3427,10 @@ msgstr ""
 msgid "That filter is too large (maximum {MAX_FILTER_JSON_LENGTH} bytes)."
 msgstr ""
 
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "That is not a claim id."
+msgstr ""
+
 #: src/lib/crafts/error-vocab.ts
 msgid "Unclaimed money can only roll over to a manually recorded currency."
 msgstr ""
@@ -3554,6 +3570,11 @@ msgstr "フィルターをリセット"
 #: src/routes/account/bounty-rules.tsx
 #: src/routes/account/index.tsx
 msgid "Bounty rules"
+msgstr ""
+
+#. placeholder {0}: entries().length
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "{0, plural, one {# open craft} other {# open crafts}}"
 msgstr ""
 
 #: src/lib/table-defs/buildings-table.tsx
@@ -4059,6 +4080,12 @@ msgstr "貨物"
 #: src/routes/settings.tsx
 msgid "Favorite items"
 msgstr "お気に入りアイテム"
+
+#. placeholder {0}: props.building.inProgress
+#. placeholder {1}: props.building.complete
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "{0} in progress · {1} ready to pickup"
+msgstr ""
 
 #: src/lib/crafts/filter-vocab.ts
 msgid "Member"
@@ -5086,6 +5113,11 @@ msgstr ""
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "{0, plural, other {#件ヒット}}"
 
+#. placeholder {0}: c().name
+#: src/routes/tools/crafts/building/[id].tsx
+msgid "← Back to {0}"
+msgstr ""
+
 #: src/routes/database/deployable/[id].tsx
 msgid "Wind Multiplier"
 msgstr "風力倍率"
@@ -5281,6 +5313,7 @@ msgstr ""
 
 #: src/routes/tools/crafts/[id].tsx
 #: src/routes/tools/crafts/building/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "← Back to the craft browser"
 msgstr ""
 

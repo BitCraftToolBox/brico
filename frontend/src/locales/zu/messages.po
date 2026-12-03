@@ -62,6 +62,7 @@ msgid "Total Passive Slots"
 msgstr "crwdns4340:0crwdne4340:0"
 
 #: src/lib/premium-items.ts
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Other"
 msgstr "crwdns6838:0crwdne6838:0"
 
@@ -499,6 +500,7 @@ msgid "{0} <0/> / effort"
 msgstr "crwdns5706:0{0}crwdne5706:0"
 
 #: src/routes/tools/crafts/building/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Loading crafts…"
 msgstr "crwdns7292:0crwdne7292:0"
 
@@ -588,6 +590,10 @@ msgstr "crwdns4430:0crwdne4430:0"
 #: src/routes/discord/installed.tsx
 msgid "Brico.app is now in your Discord server"
 msgstr "crwdns5720:0crwdne5720:0"
+
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "No open crafts in this claim."
+msgstr ""
 
 #: src/routes/account/bounties.tsx
 msgid "Get paid for helping with other players' crafts."
@@ -2626,6 +2632,7 @@ msgstr "crwdns6880:0crwdne6880:0"
 #: src/components/crafts/QuickFilterGrid.tsx
 #: src/lib/crafts/filter-vocab.ts
 #: src/routes/tools/crafts/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Claim"
 msgstr "crwdns6076:0crwdne6076:0"
 
@@ -2785,6 +2792,11 @@ msgstr "crwdns4842:0crwdne4842:0"
 #: src/lib/table-defs/food-table.tsx
 msgid "HP"
 msgstr "crwdns4844:0crwdne4844:0"
+
+#. placeholder {0}: buildingCount()
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "{0, plural, one {# building} other {# buildings}}"
+msgstr ""
 
 #: src/components/comments/CommentItem.tsx
 msgid "Reply"
@@ -3415,6 +3427,10 @@ msgstr "crwdns6216:0crwdne6216:0"
 msgid "That filter is too large (maximum {MAX_FILTER_JSON_LENGTH} bytes)."
 msgstr "crwdns6218:0{MAX_FILTER_JSON_LENGTH}crwdne6218:0"
 
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "That is not a claim id."
+msgstr ""
+
 #: src/lib/crafts/error-vocab.ts
 msgid "Unclaimed money can only roll over to a manually recorded currency."
 msgstr "crwdns6220:0crwdne6220:0"
@@ -3555,6 +3571,11 @@ msgstr "crwdns5002:0crwdne5002:0"
 #: src/routes/account/index.tsx
 msgid "Bounty rules"
 msgstr "crwdns6238:0crwdne6238:0"
+
+#. placeholder {0}: entries().length
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "{0, plural, one {# open craft} other {# open crafts}}"
+msgstr ""
 
 #: src/lib/table-defs/buildings-table.tsx
 #: src/routes/database/building/[id].tsx
@@ -4059,6 +4080,12 @@ msgstr "crwdns5098:0crwdne5098:0"
 #: src/routes/settings.tsx
 msgid "Favorite items"
 msgstr "crwdns5100:0crwdne5100:0"
+
+#. placeholder {0}: props.building.inProgress
+#. placeholder {1}: props.building.complete
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "{0} in progress · {1} ready to pickup"
+msgstr ""
 
 #: src/lib/crafts/filter-vocab.ts
 msgid "Member"
@@ -5086,6 +5113,11 @@ msgstr "crwdns7204:0crwdne7204:0"
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "crwdns5270:00={0}crwdne5270:0"
 
+#. placeholder {0}: c().name
+#: src/routes/tools/crafts/building/[id].tsx
+msgid "← Back to {0}"
+msgstr ""
+
 #: src/routes/database/deployable/[id].tsx
 msgid "Wind Multiplier"
 msgstr "crwdns5272:0crwdne5272:0"
@@ -5281,6 +5313,7 @@ msgstr "crwdns7218:0crwdne7218:0"
 
 #: src/routes/tools/crafts/[id].tsx
 #: src/routes/tools/crafts/building/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "← Back to the craft browser"
 msgstr "crwdns6540:0crwdne6540:0"
 

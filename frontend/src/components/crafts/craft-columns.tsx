@@ -235,7 +235,13 @@ export function craftColumns(honorHiddenCurrencies: boolean): ColumnDef<CraftEnt
             id: "claim",
             meta: {label: msg`Claim`},
             accessorFn: entry => entry.claimName ?? "",
-            cell: (props: CraftCell<string>) => <OrDash value={props.row.original.claimName}/>,
+            cell: (props: CraftCell<string>) => (
+                <Show when={props.row.original.claimEntityId !== "0"} fallback={<OrDash value={props.row.original.claimName}/>}>
+                    <A href={`/tools/crafts/claim/${props.row.original.claimEntityId}`} class="hover:underline">
+                        <OrDash value={props.row.original.claimName}/>
+                    </A>
+                </Show>
+            ),
         },
         {
             id: "owner",

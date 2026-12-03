@@ -541,7 +541,13 @@ export default function CraftDetail() {
 
                             <div class="flex flex-1 flex-col gap-4">
                                 <div class="space-y-1 text-sm">
-                                    <MetaRow label={label(msg`Claim`)}><OrDash value={entry().claimName}/></MetaRow>
+                                    <MetaRow label={label(msg`Claim`)}>
+                                        <Show when={entry().claimEntityId !== "0"} fallback={<OrDash value={entry().claimName}/>}>
+                                            <A href={`/tools/crafts/claim/${entry().claimEntityId}`} class="hover:underline">
+                                                <OrDash value={entry().claimName}/>
+                                            </A>
+                                        </Show>
+                                    </MetaRow>
                                     <MetaRow label={label(msg`Owner`)}><OrDash value={entry().ownerName}/></MetaRow>
                                     <MetaRow label={label(msg`Building`)}>
                                         <Show when={entry().buildingEntityId !== "0"} fallback={<BuildingName id={entry().buildingDescId}/>}>
