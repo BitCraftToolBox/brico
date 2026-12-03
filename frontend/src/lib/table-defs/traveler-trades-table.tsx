@@ -84,5 +84,4 @@ export const TravelerTradeDefs: BitCraftToDataDef<TravelerTradeOrderDesc> = {
         uniqueValuesFilter("Required Knowledge", msg`Required Knowledge`, compareOptions),
         uniqueValuesFilter("Blocking Knowledge", msg`Blocking Knowledge`, compareOptions),
     ],
-    searchColumns: ["Description"],
 };

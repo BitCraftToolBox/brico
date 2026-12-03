@@ -156,10 +156,6 @@ msgstr "e.g. 30"
 msgid "Select players…"
 msgstr "Select players…"
 
-#: src/components/data-table/table-toolbar.tsx
-msgid "Search by {otherCols}, or {lastCol}..."
-msgstr "Search by {otherCols}, or {lastCol}..."
-
 #: src/routes/database/combat/[id].tsx
 msgid "Auto-cast"
 msgstr "Auto-cast"
@@ -578,10 +574,6 @@ msgstr "Untiered"
 #: src/components/app-sidebar.tsx
 msgid "Alphabetical"
 msgstr "Alphabetical"
-
-#: src/components/data-table/table-toolbar.tsx
-msgid "Search by {otherCols} or {lastCol}..."
-msgstr "Search by {otherCols} or {lastCol}..."
 
 #: src/lib/table-defs/quests-table.tsx
 #: src/routes/database/quest-chain/[id].tsx
@@ -1377,11 +1369,6 @@ msgstr "Radius"
 #: src/routes/discord/installed.tsx
 msgid "An admin can run <0>/command-mode flat</0> or <1>/command-mode grouped</1> to choose how commands are organized (top-level, or grouped under <2>/brico</2>)."
 msgstr "An admin can run <0>/command-mode flat</0> or <1>/command-mode grouped</1> to choose how commands are organized (top-level, or grouped under <2>/brico</2>)."
-
-#. placeholder {0}: props.searchColumns[0]
-#: src/components/data-table/table-toolbar.tsx
-msgid "Search by {0}..."
-msgstr "Search by {0}..."
 
 #: src/routes/tools/crafts/[id].tsx
 msgid "This recipe is not in the loaded game data."
@@ -3264,10 +3251,6 @@ msgstr "Could not record payment"
 #: src/routes/database/buff/[id].tsx
 msgid "Yes"
 msgstr "Yes"
-
-#: src/components/data-table/table-toolbar.tsx
-msgid "Press <0>Enter</0> to commit Tier/Tag filters, <1>Esc</1> to clear."
-msgstr "Press <0>Enter</0> to commit Tier/Tag filters, <1>Esc</1> to clear."
 
 #: src/components/crafts/FilterBuilder.tsx
 #: src/lib/table-defs/placeables-table.tsx

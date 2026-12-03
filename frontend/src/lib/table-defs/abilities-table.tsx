@@ -147,5 +147,4 @@ export const AbilityDefs: BitCraftToDataDef<AbilityCustomDesc> = {
         uniqueValuesFilter("Profession Hit", msg`Profession Hit`, compareOptions),
         rangeFilter("Profession Hit Bonus", msg`Profession Hit Bonus`),
     ],
-    searchColumns: ["Name", "Description", "Required Buff", "Input Items", "Output Items", "Spawned Placeables"],
 };

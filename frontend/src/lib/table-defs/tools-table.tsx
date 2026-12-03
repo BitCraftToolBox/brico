@@ -44,5 +44,4 @@ export const ToolDefs: BitCraftToDataDef<ToolDesc> = {
         tierFilter(),
         rarityFilter()
     ],
-    searchColumns: ["Name"],
 };

@@ -102,5 +102,4 @@ export const PlaceableDefs: BitCraftToDataDef<PlaceableDesc> = {
             },
         },
     ],
-    searchColumns: ["Name", "Description"],
 };

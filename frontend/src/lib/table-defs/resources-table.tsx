@@ -59,5 +59,4 @@ export const ResourceDescDefs: BitCraftToDataDef<ResourceDesc> = {
         rangeFilter("Max Health", msg`Max Health`),
         rangeFilter("Scheduled Respawn", msg`Scheduled Respawn`),
     ],
-    searchColumns: ["Name"],
 }

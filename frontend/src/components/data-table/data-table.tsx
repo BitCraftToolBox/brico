@@ -21,6 +21,7 @@ import {TableColumnHeader} from "~/components/data-table/table-column-header";
 import {TableFacetedFilterProps} from "~/components/data-table/table-faceted-filter";
 
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "~/components/ui/table"
+import {useGlobalSearch} from "~/lib/global-search-context";
 import {useLabel} from "~/lib/labels";
 import {useSettings} from "~/lib/settings";
 import {AccessorProp} from "~/lib/table-utils/base";
@@ -36,7 +37,8 @@ type DataTableProps<TData> = {
     columns: ColumnDef<TData>[]
     data: TData[]
     facetedFilters?: FilterSetupProps<TData, any>[]
-    searchColumns?: string[]
+    /** `tableKey` of the global-search table whose documents back the search box; omit for no search. */
+    searchTable?: string
     initialState?: InitialTableState
 }
 
@@ -49,6 +51,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
     const {tableHiddenColumns, tableActionsFirst, getTableSession, tableNaturalSort} = useSettings();
     const [searchParams, setSearchParams] = useSearchParams()
     const label = useLabel();
+    const {tableSearchPks} = useGlobalSearch();
 
     const columns = createMemo(() => {
         const idCol = {
@@ -137,21 +140,14 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
         }
     });
 
-    // Custom global filter function for multi-column search
-    const globalFilterFn: FilterFn<TData> = (row, _columnId, value) => {
-        if (!value || !props.searchColumns || props.searchColumns.length === 0) {
-            return true;
-        }
+    // tanstack's `globalFilter` state is the set of matching row ids rather than the query text (kept
+    // in `globalFilter()`). tanstack only re-filters when that state's reference changes, and this memo
+    // reads both the query and the search index, so a locale switch or late-loading data re-filters too.
+    const searchMatches = createMemo(() =>
+        props.searchTable ? tableSearchPks(props.searchTable, globalFilter()) : undefined
+    );
 
-        const filterValue = String(value).toLowerCase();
-
-        // Search across all specified search columns
-        return props.searchColumns!.some(colId => {
-            const colValue = row.getValue(colId);
-            const valueStr = String(colValue || "").toLowerCase();
-            return valueStr.includes(filterValue);
-        });
-    };
+    const globalFilterFn: FilterFn<TData> = (row, _columnId, matches: Set<unknown>) => matches.has(row.getValue("pk"));
 
     const table = createSolidTable({
         meta: {
@@ -174,7 +170,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
                 return columnFilters()
             },
             get globalFilter() {
-                return globalFilter()
+                return searchMatches()
             },
             get pagination() {
                 return pagination()
@@ -183,6 +179,8 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
         initialState: props.initialState,
         enableRowSelection: false,
         enableGlobalFilter: true,
+        // Only the id column is tested, so the filter runs once per row.
+        getColumnCanGlobalFilter: (column) => column.id === "pk",
         enableMultiSort: true,
         onSortingChange: setSorting,
         onColumnFiltersChange: setColumnFilters,
@@ -227,7 +225,7 @@ export function DataTable<TData>(props: DataTableProps<TData>) {
 
     return (
         <div class="px-2">
-            <TableToolbar table={table} filters={filters()} searchColumns={props.searchColumns}/>
+            <TableToolbar table={table} filters={filters()} searchable={!!props.searchTable} query={globalFilter()}/>
             <div class="rounded-md border mt-2">
                 <Table>
                     <TableHeader>

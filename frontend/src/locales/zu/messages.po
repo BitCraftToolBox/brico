@@ -161,10 +161,6 @@ msgstr "crwdns5650:0crwdne5650:0"
 msgid "Select players…"
 msgstr "crwdns5652:0crwdne5652:0"
 
-#: src/components/data-table/table-toolbar.tsx
-msgid "Search by {otherCols}, or {lastCol}..."
-msgstr "crwdns4356:0{otherCols}crwdnd4356:0{lastCol}crwdne4356:0"
-
 #: src/routes/database/combat/[id].tsx
 msgid "Auto-cast"
 msgstr "crwdns4358:0crwdne4358:0"
@@ -583,10 +579,6 @@ msgstr "crwdns5718:0crwdne5718:0"
 #: src/components/app-sidebar.tsx
 msgid "Alphabetical"
 msgstr "crwdns4426:0crwdne4426:0"
-
-#: src/components/data-table/table-toolbar.tsx
-msgid "Search by {otherCols} or {lastCol}..."
-msgstr "crwdns4428:0{otherCols}crwdnd4428:0{lastCol}crwdne4428:0"
 
 #: src/lib/table-defs/quests-table.tsx
 #: src/routes/database/quest-chain/[id].tsx
@@ -1382,11 +1374,6 @@ msgstr "crwdns4568:0crwdne4568:0"
 #: src/routes/discord/installed.tsx
 msgid "An admin can run <0>/command-mode flat</0> or <1>/command-mode grouped</1> to choose how commands are organized (top-level, or grouped under <2>/brico</2>)."
 msgstr "crwdns5868:0crwdne5868:0"
-
-#. placeholder {0}: props.searchColumns[0]
-#: src/components/data-table/table-toolbar.tsx
-msgid "Search by {0}..."
-msgstr "crwdns4570:0{0}crwdne4570:0"
 
 #: src/routes/tools/crafts/[id].tsx
 msgid "This recipe is not in the loaded game data."
@@ -3269,10 +3256,6 @@ msgstr "crwdns6188:0crwdne6188:0"
 #: src/routes/database/buff/[id].tsx
 msgid "Yes"
 msgstr "crwdns4928:0crwdne4928:0"
-
-#: src/components/data-table/table-toolbar.tsx
-msgid "Press <0>Enter</0> to commit Tier/Tag filters, <1>Esc</1> to clear."
-msgstr "crwdns4930:0crwdne4930:0"
 
 #: src/components/crafts/FilterBuilder.tsx
 #: src/lib/table-defs/placeables-table.tsx

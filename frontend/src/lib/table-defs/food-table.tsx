@@ -61,5 +61,4 @@ export const FoodDefs: BitCraftToDataDef<FoodDesc> = {
         tierFilter(),
         rarityFilter()
     ],
-    searchColumns: ["Name"]
 };

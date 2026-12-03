@@ -12,5 +12,4 @@ export const BiomeDefs: BitCraftToDataDef<BiomeDesc> = {
         {id: "Hazard", meta: {label: msg`Hazard`}, accessorKey: "hazardLevel"},
         rowActions({accessorKey: "biomeType" as any}),
     ],
-    searchColumns: ["Name", "Description"],
 };

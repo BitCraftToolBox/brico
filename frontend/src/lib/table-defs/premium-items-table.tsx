@@ -41,5 +41,4 @@ export const PremiumItemDefs: BitCraftToDataDef<PremiumItemDesc> = {
         rangeFilter("Price", msg`Price`),
         boolFilter("Enabled", msg`Enabled`),
     ],
-    searchColumns: ["Name", "Description"],
 };

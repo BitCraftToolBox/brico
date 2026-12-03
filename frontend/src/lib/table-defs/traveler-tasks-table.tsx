@@ -90,5 +90,4 @@ export const TravelerTaskDefs: BitCraftToDataDef<TravelerTaskDesc> = {
         rangeFilter("Min Level", msg`Min Level`),
         rangeFilter("Max Level", msg`Max Level`),
     ],
-    searchColumns: ["Description"],
 }

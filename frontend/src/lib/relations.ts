@@ -16,6 +16,7 @@ import {
     CargoDesc,
     ClaimTechDesc,
     CollectibleDesc,
+    CompletionCondition,
     ConstructionRecipeDesc,
     ContributionLootDesc,
     CraftingRecipeDesc,
@@ -31,7 +32,9 @@ import {
     ItemListDesc,
     ItemListPossibility,
     ItemStack,
+    ItemStackCompletionCondition,
     ItemType,
+    LevelRequirement,
     PavingTileDesc,
     PillarShapingDesc,
     PlaceableDesc,
@@ -42,6 +45,8 @@ import {
     ProspectingDesc,
     QuestChainDesc,
     QuestDropDesc,
+    QuestRequirement,
+    QuestReward,
     ResourceDesc,
     ResourceGrowthRecipeDesc,
     ResourcePlacementRecipeDesc,
@@ -57,6 +62,7 @@ import {BitCraftTables} from "~/lib/bitcraft-data";
 import {sourceRow} from "~/lib/data-translation";
 import {compareText, trackUILocale} from "~/lib/i18n";
 import {ITEM_LIST_SOURCE_OVERRIDES} from "~/lib/item-list-overrides";
+import {fixFloat} from "~/lib/utils";
 
 const AOC_ID: number = 12345; // Art of Cheating knowledge ID
 
@@ -777,6 +783,43 @@ export function getItemStackName(stack: ItemStack | undefined): string {
         return cargoIndex.get(stack.itemId)?.name ?? "Cargo #" + stack.itemId;
     }
     return t`Unknown`;
+}
+
+/** Union of all quest requirement/reward/condition entry types. */
+export type QuestEntry = QuestRequirement | QuestReward | CompletionCondition;
+
+/** Plain-text name for a single quest requirement, reward, or condition entry. */
+export function reqOrRewardName(r: QuestEntry): string {
+    switch (r.tag) {
+        case "QuestChain":
+            return BitCraftTables.QuestChainDesc.indexedBy("id")().get(r.value as number)?.name ?? `Quest #${r.value}`;
+        case "Achievement":
+            return BitCraftTables.AchievementDesc.indexedBy("id")().get(r.value as number)?.name ?? `Achievement #${r.value}`;
+        case "Collectible":
+            return BitCraftTables.CollectibleDesc.indexedBy("id")().get(r.value as number)?.name ?? `Collectible #${r.value}`;
+        case "Level": {
+            const lr = r.value as LevelRequirement;
+            return `${BitCraftTables.SkillDesc.indexedBy("id")().get(lr.skillId)?.name ?? "Skill"} Lv. ${lr.level}`;
+        }
+        case "Experience": {
+            const e = r.value as { skillId: number; quantity: number };
+            return `${BitCraftTables.SkillDesc.indexedBy("id")().get(e.skillId)?.name ?? "Skill"}: ${fixFloat(e.quantity)}`;
+        }
+        case "ItemStack": {
+            // CompletionCondition.ItemStack wraps ItemStackCompletionCondition; QuestRequirement/QuestReward wraps ItemStack directly
+            const raw = r.value;
+            const stack: ItemStack = "itemStack" in raw ? (raw as ItemStackCompletionCondition).itemStack : raw as ItemStack;
+            return getItemStackName(stack);
+        }
+        case "EquippedItem": {
+            const id = r.value as number;
+            return BitCraftTables.ItemDesc.indexedBy("id")().get(id)?.name ?? `Item #${id}`;
+        }
+        case "SecondaryKnowledge":
+            return BitCraftTables.SecondaryKnowledgeDesc.indexedBy("id")().get(r.value as number)?.name ?? `Knowledge #${r.value}`;
+        default:
+            return "";
+    }
 }
 
 /** Display name for a food byproduct relationship — the name of the food item eaten */

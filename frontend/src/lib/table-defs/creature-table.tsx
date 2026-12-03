@@ -57,5 +57,4 @@ export const CreatureDefs: BitCraftToDataDef<EnemyDesc> = {
         uniqueValuesFilter("Attack Level", msg`Attack Level`),
         uniqueValuesFilter("Defense Level", msg`Defense Level`),
     ],
-    searchColumns: ["Name", "Description"],
 };

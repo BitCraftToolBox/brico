@@ -86,5 +86,4 @@ export const ItemListDescDefs: BitCraftToDataDef<ItemListDesc> = {
         tierFilter(),
         rarityFilter()
     ],
-    searchColumns: ["Name"],
 }

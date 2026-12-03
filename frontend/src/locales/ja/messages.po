@@ -161,10 +161,6 @@ msgstr ""
 msgid "Select players…"
 msgstr ""
 
-#: src/components/data-table/table-toolbar.tsx
-msgid "Search by {otherCols}, or {lastCol}..."
-msgstr "{otherCols} または {lastCol} で検索…"
-
 #: src/routes/database/combat/[id].tsx
 msgid "Auto-cast"
 msgstr "自動適応"
@@ -583,10 +579,6 @@ msgstr ""
 #: src/components/app-sidebar.tsx
 msgid "Alphabetical"
 msgstr "アルファベット順"
-
-#: src/components/data-table/table-toolbar.tsx
-msgid "Search by {otherCols} or {lastCol}..."
-msgstr "{otherCols} または {lastCol} で検索…"
 
 #: src/lib/table-defs/quests-table.tsx
 #: src/routes/database/quest-chain/[id].tsx
@@ -1382,11 +1374,6 @@ msgstr "半径"
 #: src/routes/discord/installed.tsx
 msgid "An admin can run <0>/command-mode flat</0> or <1>/command-mode grouped</1> to choose how commands are organized (top-level, or grouped under <2>/brico</2>)."
 msgstr ""
-
-#. placeholder {0}: props.searchColumns[0]
-#: src/components/data-table/table-toolbar.tsx
-msgid "Search by {0}..."
-msgstr "{0} で検索…"
 
 #: src/routes/tools/crafts/[id].tsx
 msgid "This recipe is not in the loaded game data."
@@ -3269,10 +3256,6 @@ msgstr ""
 #: src/routes/database/buff/[id].tsx
 msgid "Yes"
 msgstr "はい"
-
-#: src/components/data-table/table-toolbar.tsx
-msgid "Press <0>Enter</0> to commit Tier/Tag filters, <1>Esc</1> to clear."
-msgstr ""
 
 #: src/components/crafts/FilterBuilder.tsx
 #: src/lib/table-defs/placeables-table.tsx

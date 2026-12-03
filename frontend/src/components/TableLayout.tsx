@@ -5,6 +5,7 @@ import {Spinner, SpinnerType} from "solid-spinner";
 import {DataTable, FilterSetupProps} from "~/components/data-table/data-table";
 import MainLayout from "~/components/MainLayout";
 import {breadcrumbCurrent} from "~/lib/game-links";
+import {searchTableKeyForRoute} from "~/lib/global-search";
 import {Label, labelSource, useLabel} from "~/lib/labels";
 import {BITCRAFT_TITLE_SUFFIX, tableMetaDescription} from "~/lib/og-meta";
 import {BreadcrumbJsonLd} from "~/lib/structured-data";
@@ -19,7 +20,6 @@ interface TableLayoutProps<TData> {
     colDefs: {
         columns: ColumnDef<TData>[]
         facetedFilters?: FilterSetupProps<TData, any>[]
-        searchColumns?: string[]
     }
 }
 
@@ -54,7 +54,7 @@ export default function TableLayout<TData>(props: TableLayoutProps<TData>) {
                             idAccessor={props.idAccessor ?? {accessorKey: "id"} as AccessorProp<TData, any>}
                             columns={props.colDefs.columns}
                             facetedFilters={props.colDefs.facetedFilters}
-                            searchColumns={props.colDefs.searchColumns}
+                            searchTable={searchTableKeyForRoute(location.pathname)}
                             initialState={props.initialState}
                         />
                     )}
