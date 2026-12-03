@@ -198,6 +198,7 @@ msgstr "Favorites can be set in the <0><1/> Settings</0>"
 #: src/routes/database/item/[id].tsx
 #: src/routes/database/premium-item/[id].tsx
 #: src/routes/database/quest-chain/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Type"
 msgstr "Type"
 
@@ -3811,6 +3812,7 @@ msgstr "Hazard"
 #: src/routes/database/creature/[id].tsx
 #: src/routes/database/paving/[id].tsx
 #: src/routes/tools/crafts/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Tier"
 msgstr "Tier"
 
@@ -5916,12 +5918,13 @@ msgstr "Paving"
 msgid "Accuracy"
 msgstr "Accuracy"
 
+#. placeholder {0}: group.tier
 #. placeholder {0}: p.value
 #. placeholder {0}: props.tier
-#. placeholder {0}: t.value
 #: src/components/shared/GameIcon.tsx
 #: src/lib/crafts/options.ts
 #: src/lib/table-utils/column-builders.tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Tier {0}"
 msgstr "Tier {0}"
 

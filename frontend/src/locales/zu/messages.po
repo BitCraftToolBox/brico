@@ -203,6 +203,7 @@ msgstr "crwdns4362:0crwdne4362:0"
 #: src/routes/database/item/[id].tsx
 #: src/routes/database/premium-item/[id].tsx
 #: src/routes/database/quest-chain/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Type"
 msgstr "crwdns4364:0crwdne4364:0"
 
@@ -3816,6 +3817,7 @@ msgstr "crwdns5046:0crwdne5046:0"
 #: src/routes/database/creature/[id].tsx
 #: src/routes/database/paving/[id].tsx
 #: src/routes/tools/crafts/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Tier"
 msgstr "crwdns5048:0crwdne5048:0"
 
@@ -5921,12 +5923,13 @@ msgstr "crwdns5412:0crwdne5412:0"
 msgid "Accuracy"
 msgstr "crwdns5414:0crwdne5414:0"
 
+#. placeholder {0}: group.tier
 #. placeholder {0}: p.value
 #. placeholder {0}: props.tier
-#. placeholder {0}: t.value
 #: src/components/shared/GameIcon.tsx
 #: src/lib/crafts/options.ts
 #: src/lib/table-utils/column-builders.tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Tier {0}"
 msgstr "crwdns5608:0{0}crwdne5608:0"
 

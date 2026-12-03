@@ -203,6 +203,7 @@ msgstr ""
 #: src/routes/database/item/[id].tsx
 #: src/routes/database/premium-item/[id].tsx
 #: src/routes/database/quest-chain/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Type"
 msgstr ""
 
@@ -3816,6 +3817,7 @@ msgstr ""
 #: src/routes/database/creature/[id].tsx
 #: src/routes/database/paving/[id].tsx
 #: src/routes/tools/crafts/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Tier"
 msgstr "階級"
 
@@ -5921,12 +5923,13 @@ msgstr "鋪路"
 msgid "Accuracy"
 msgstr "命中率"
 
+#. placeholder {0}: group.tier
 #. placeholder {0}: p.value
 #. placeholder {0}: props.tier
-#. placeholder {0}: t.value
 #: src/components/shared/GameIcon.tsx
 #: src/lib/crafts/options.ts
 #: src/lib/table-utils/column-builders.tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Tier {0}"
 msgstr "階級 {0}"
 

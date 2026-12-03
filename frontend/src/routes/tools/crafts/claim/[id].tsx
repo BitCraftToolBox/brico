@@ -5,12 +5,15 @@ import type {BuildingDesc, BuildingTypeDesc} from "@brico/bitcraft-bindings/type
 import {msg} from "@lingui/core/macro";
 import {Plural, Trans} from "@lingui/solid/macro";
 import {A, useParams} from "@solidjs/router";
-import {createComputed, createMemo, For, Show} from "solid-js";
+import {createComputed, createMemo, createSignal, For, Show} from "solid-js";
 import {createStore, reconcile} from "solid-js/store";
 import MainLayout from "~/components/MainLayout";
 import {ConnectionStatusBadge} from "~/components/shared/ConnectionStatusBadge";
+import {BuildingIcon} from "~/components/shared/GameIcon";
 import {Card, CardContent} from "~/components/ui/card";
+import {Tabs, TabsList, TabsTrigger} from "~/components/ui/tabs";
 import {BitCraftTables} from "~/lib/bitcraft-data";
+import {getBuildingTier} from "~/lib/bitcraft-utils";
 import {craftEntriesFrom} from "~/lib/crafts/entries";
 import {createClaimRelay} from "~/lib/crafts/relay";
 import {breadcrumb} from "~/lib/game-links";
@@ -29,18 +32,26 @@ function parseClaimId(raw: string | undefined): bigint | null {
     }
 }
 
+type GroupMode = "type" | "tier";
+
 interface BuildingSummary {
     /** Building entity id as a decimal string; `"0"` groups crafts the relay has no building for. */
     id: string;
     name: string;
+    /** `BuildingDesc` id for the icon; `null` when the desc is unknown. */
+    descId: number | null;
+    tier: number;
     inProgress: number;
     complete: number;
 }
 
 interface BuildingGroup {
-    /** Store key; `BuildingTypeDesc` id, or `0` for buildings without a resolved function type. */
+    /** Store key: `BuildingTypeDesc` id or `tier:<n>`; `"0"` for buildings without a resolved type or desc. */
     id: string;
+    /** Heading text in type mode. */
     typeName: string;
+    /** Building tier in tier mode; `null` for the "Other" group. */
+    tier: number | null;
     buildings: BuildingSummary[];
 }
 
@@ -64,27 +75,35 @@ export default function ClaimCrafts() {
 
     const claimName = createMemo(() => entries().find(entry => entry.claimName)?.claimName ?? null);
 
+    const [mode, setMode] = createSignal<GroupMode>("type");
+
+    const buildingDescs = BitCraftTables.BuildingDesc.indexedBy("id");
+
     const grouped = createMemo((): BuildingGroup[] => {
-        const buildingDescs = BitCraftTables.BuildingDesc.indexedBy("id")();
+        const descs = buildingDescs();
         const typeDescs = BitCraftTables.BuildingTypeDesc.indexedBy("id")();
+        const byTier = mode() === "tier";
         const groups = new Map<string, BuildingGroup>();
         const buildings = new Map<string, BuildingSummary>();
         for (const entry of entries()) {
             let building = buildings.get(entry.buildingEntityId);
             if (!building) {
-                const desc = buildingDescs.get(entry.buildingDescId);
+                const desc = descs.get(entry.buildingDescId);
                 building = {
                     id: entry.buildingEntityId,
                     name: desc?.name ?? `Building #${entry.buildingDescId}`,
+                    descId: desc ? desc.id : null,
+                    tier: desc ? getBuildingTier(desc) : 0,
                     inProgress: 0,
                     complete: 0,
                 };
                 buildings.set(entry.buildingEntityId, building);
-                const type = buildingTypeOf(desc, typeDescs);
-                const groupId = String(type?.id ?? 0);
+                const type = byTier ? undefined : buildingTypeOf(desc, typeDescs);
+                const tier = byTier && desc ? getBuildingTier(desc) : null;
+                const groupId = byTier ? (tier === null ? "0" : `tier:${tier}`) : String(type?.id ?? 0);
                 let group = groups.get(groupId);
                 if (!group) {
-                    group = {id: groupId, typeName: type?.name ?? "", buildings: []};
+                    group = {id: groupId, typeName: type?.name ?? "", tier, buildings: []};
                     groups.set(groupId, group);
                 }
                 group.buildings.push(building);
@@ -94,11 +113,13 @@ export default function ClaimCrafts() {
         }
         const byName = (a: string, b: string) => a.localeCompare(b, uiLocale());
         for (const group of groups.values()) {
-            group.buildings.sort((a, b) => byName(a.name, b.name) || byName(a.id, b.id));
+            group.buildings.sort((a, b) =>
+                b.tier - a.tier || byName(a.name, b.name) || byName(a.id, b.id));
         }
-        // The untyped group sorts last.
+        // The "Other" group sorts last; tiers run highest first.
         return [...groups.values()].sort((a, b) =>
-            (a.id === "0" ? 1 : 0) - (b.id === "0" ? 1 : 0) || byName(a.typeName, b.typeName));
+            (a.id === "0" ? 1 : 0) - (b.id === "0" ? 1 : 0)
+            || (byTier ? (b.tier ?? 0) - (a.tier ?? 0) : byName(a.typeName, b.typeName)));
     });
 
     // Reconciled by `id` so a snapshot updates the existing rows in place; handing `For` fresh objects
@@ -134,6 +155,13 @@ export default function ClaimCrafts() {
                     </div>
                 </div>
 
+                <Tabs value={mode()} onChange={v => setMode(v as GroupMode)}>
+                    <TabsList>
+                        <TabsTrigger value="type"><Trans>Type</Trans></TabsTrigger>
+                        <TabsTrigger value="tier"><Trans>Tier</Trans></TabsTrigger>
+                    </TabsList>
+                </Tabs>
+
                 <Show
                     when={groups.length > 0}
                     fallback={
@@ -151,7 +179,9 @@ export default function ClaimCrafts() {
                             <section class="space-y-2">
                                 <h2 class="text-xl font-semibold text-foreground">
                                     <Show when={group.id !== "0"} fallback={<Trans>Other</Trans>}>
-                                        {group.typeName}
+                                        <Show when={group.tier !== null} fallback={group.typeName}>
+                                            <Trans>Tier {group.tier}</Trans>
+                                        </Show>
                                     </Show>
                                 </h2>
                                 <div class="grid gap-3 sm:grid-cols-2">
@@ -181,13 +211,20 @@ export default function ClaimCrafts() {
 }
 
 function BuildingCard(props: {building: BuildingSummary}) {
+    const desc = () => {
+        const id = props.building.descId;
+        return id === null ? undefined : BitCraftTables.BuildingDesc.indexedBy("id")().get(id);
+    };
     return (
         <Card class="h-full transition-colors hover:bg-muted/50">
-            <CardContent class="flex flex-col gap-1 p-4">
-                <span class="truncate font-medium">{props.building.name}</span>
-                <span class="text-sm text-muted-foreground">
-                    <Trans>{props.building.inProgress} in progress · {props.building.complete} ready to pickup</Trans>
-                </span>
+            <CardContent class="flex items-start gap-3 p-4">
+                <Show when={desc()}>{d => <BuildingIcon building={d()} noInteract/>}</Show>
+                <div class="flex min-w-0 flex-1 flex-col gap-1">
+                    <span class="truncate font-medium">{props.building.name}</span>
+                    <span class="text-sm text-muted-foreground">
+                        <Trans>{props.building.inProgress} in progress · {props.building.complete} ready to pickup</Trans>
+                    </span>
+                </div>
             </CardContent>
         </Card>
     );
