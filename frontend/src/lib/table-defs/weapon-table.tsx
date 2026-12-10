@@ -55,6 +55,5 @@ export const WeaponDefs: BitCraftToDataDef<WeaponDesc> = {
         rangeFilter("Cooldown", gameText(msg`Cooldown`)),
         rangeFilter("Stamina Use Multiplier", msg`Stamina Use Multiplier`),
     ],
-    searchColumns: ["Name"],
 };
 

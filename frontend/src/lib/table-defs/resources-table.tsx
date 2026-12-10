@@ -4,8 +4,23 @@ import {Trans} from "@lingui/solid/macro";
 import {Show} from "solid-js";
 import {ResourceIcon} from "~/components/shared/GameIcon";
 import {Tooltip, TooltipContent, TooltipTrigger} from "~/components/ui/tooltip.tsx";
+import {sourceRow} from "~/lib/data-translation";
+import {BiomeLink, LinkedList} from "~/lib/game-links";
+import {gameText} from "~/lib/labels";
+import {biomesForResource} from "~/lib/relations";
 import {BitCraftToDataDef} from "~/lib/table-utils/base";
-import {headerColumn, rangeFilter, rarityColumn, rarityFilter, rowActions, tagColumn, tagFilter, tierColumn, tierFilter} from "~/lib/table-utils/column-builders";
+import {
+    headerColumn,
+    rangeFilter,
+    rarityColumn,
+    rarityFilter,
+    rowActions,
+    tagColumn,
+    tagFilter,
+    tierColumn,
+    tierFilter,
+    uniqueValuesFilter
+} from "~/lib/table-utils/column-builders";
 import {readableSeconds} from "~/lib/utils.ts";
 
 
@@ -50,6 +65,21 @@ export const ResourceDescDefs: BitCraftToDataDef<ResourceDesc> = {
                 </Tooltip>
             )
         },
+        {
+            id: "Biomes",
+            meta: {label: gameText(msg`Biomes`)},
+            // Canonical English names as the value (filter state / shared URLs); the cell links
+            // the live, localized rows.
+            accessorFn: res => biomesForResource(res.id).map(b => sourceRow(b).name),
+            getUniqueValues: res => biomesForResource(res.id).map(b => sourceRow(b).name),
+            filterFn: "arrIncludesSome",
+            enableSorting: false,
+            cell: (props) => (
+                <LinkedList>
+                    {biomesForResource(props.row.original.id).map(b => <BiomeLink biomeType={b.biomeType} name={b.name} showIcon={false}/>)}
+                </LinkedList>
+            ),
+        },
         rowActions(undefined, "res", "resourceId"),
     ],
     facetedFilters: [
@@ -58,6 +88,6 @@ export const ResourceDescDefs: BitCraftToDataDef<ResourceDesc> = {
         rarityFilter(),
         rangeFilter("Max Health", msg`Max Health`),
         rangeFilter("Scheduled Respawn", msg`Scheduled Respawn`),
+        uniqueValuesFilter("Biomes", gameText(msg`Biomes`)),
     ],
-    searchColumns: ["Name"],
 }

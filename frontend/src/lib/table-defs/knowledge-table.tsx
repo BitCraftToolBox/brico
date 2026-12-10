@@ -60,6 +60,5 @@ export const KnowledgeDefs: BitCraftToDataDef<SecondaryKnowledgeDesc> = {
         boolFilter("Auto Collect", msg`Auto Collect`),
         statsFilter(),
     ],
-    searchColumns: ["Name", "Description", "Title"],
 };
 

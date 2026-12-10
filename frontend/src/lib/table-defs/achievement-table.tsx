@@ -39,5 +39,4 @@ export const AchievementDefs: BitCraftToDataDef<AchievementDesc> = {
     facetedFilters: [
         rangeFilter("Points", gameText(msg`Achievement Points`))
     ],
-    searchColumns: ["Name", "Description", "Prerequisites"],
 };

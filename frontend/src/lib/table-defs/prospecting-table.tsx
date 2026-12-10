@@ -75,5 +75,4 @@ export const ProspectingDefs: BitCraftToDataDef<ProspectingDesc> = {
         },
         rowActions(),
     ],
-    searchColumns: ["Name", "Description"],
 };

@@ -63,7 +63,7 @@ and reusing those names would imply otherwise.
   (`/.well-known/openid-configuration`) rather than hardcoding BitAuth's `/connect/*` paths, and
   validates the returned ID token against the issuer's live JWKS with
   [`jose`](https://github.com/panva/jose). **The `iss` claim BitAuth's discovery document declares
-  is `https://auth.trinit.is/` (trailing slash) — the JWT verification issuer is always read from
+  is `https://auth.rumbagh.app/` (trailing slash) — the JWT verification issuer is always read from
   that discovery document, never from the configured `BITAUTH_ISSUER` string, so this can't silently
   mismatch.**
 - `/auth/discord/login?linkCode=<code>` and `/auth/discord/callback` — Discord's OAuth-handshake

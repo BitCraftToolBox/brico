@@ -4,7 +4,8 @@
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {A, useParams} from "@solidjs/router";
-import {createMemo, For, Show} from "solid-js";
+import {createComputed, createMemo, For, Show} from "solid-js";
+import {createStore, reconcile} from "solid-js/store";
 import {ProgressBar} from "~/components/crafts/craft-columns";
 import {OutputIcon} from "~/components/crafts/OutputIcon";
 import MainLayout from "~/components/MainLayout";
@@ -13,7 +14,7 @@ import {Badge} from "~/components/ui/badge";
 import {Card, CardContent} from "~/components/ui/card";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {createBountyAssignments} from "~/lib/crafts/bounty";
-import {craftEntriesFrom} from "~/lib/crafts/entries";
+import {craftEntriesFrom, type CraftEntry} from "~/lib/crafts/entries";
 import {createBuildingRelay} from "~/lib/crafts/relay";
 import {breadcrumb} from "~/lib/game-links";
 import {uiLocale} from "~/lib/i18n";
@@ -39,17 +40,24 @@ export default function BuildingCrafts() {
     const relay = createBuildingRelay(buildingId);
     const bountyAssignments = createBountyAssignments();
 
-    const entries = createMemo(() =>
+    const sorted = createMemo(() =>
         craftEntriesFrom(relay.snapshot(), bountyAssignments())
             .sort((a, b) => a.recipeName.localeCompare(b.recipeName, uiLocale())),
     );
+    // Reconciled by `id` so a snapshot updates the existing cards in place; handing `For` fresh
+    // objects each time would tear down and rebuild every card (and drop hover state) on every relay tick.
+    const [entries, setEntries] = createStore<CraftEntry[]>([]);
+    createComputed(() => setEntries(reconcile(sorted(), {key: "id"})));
 
     const buildingName = createMemo(() => {
-        const descId = entries().at(0)?.buildingDescId;
+        const descId = entries.at(0)?.buildingDescId;
         if (descId === undefined) return label(msg`Building`);
         return BitCraftTables.BuildingDesc.indexedBy("id")().get(descId)?.name ?? `Building #${descId}`;
     });
-    const claimName = () => entries().find(entry => entry.claimName)?.claimName ?? null;
+    const claim = () => {
+        const entry = entries.find(e => e.claimName && e.claimEntityId !== "0");
+        return entry ? {id: entry.claimEntityId, name: entry.claimName!} : null;
+    };
 
     return (
         <MainLayout
@@ -62,8 +70,12 @@ export default function BuildingCrafts() {
                 <div class="flex flex-wrap items-center gap-3">
                     <div>
                         <h1 class="text-3xl font-bold text-foreground">{buildingName()}</h1>
-                        <Show when={claimName()}>
-                            {name => <p class="text-muted-foreground">{name()}</p>}
+                        <Show when={claim()}>
+                            {c => (
+                                <p class="text-muted-foreground">
+                                    <A href={`/tools/crafts/claim/${c().id}`} class="hover:underline">{c().name}</A>
+                                </p>
+                            )}
                         </Show>
                     </div>
                     <div class="ml-auto flex flex-row gap-2">
@@ -72,7 +84,7 @@ export default function BuildingCrafts() {
                 </div>
 
                 <Show
-                    when={entries().length > 0}
+                    when={entries.length > 0}
                     fallback={
                         <p class="text-muted-foreground">
                             <Show when={buildingId() !== null} fallback={<Trans>That is not a building id.</Trans>}>
@@ -84,7 +96,7 @@ export default function BuildingCrafts() {
                     }
                 >
                     <div class="grid gap-3 sm:grid-cols-2">
-                        <For each={entries()}>
+                        <For each={entries}>
                             {entry => (
                                 <A href={`/tools/crafts/${entry.id}`} class="block">
                                     <Card class="h-full transition-colors hover:bg-muted/50">
@@ -114,7 +126,14 @@ export default function BuildingCrafts() {
                     </div>
                 </Show>
 
-                <p class="text-sm text-muted-foreground">
+                <p class="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
+                    <Show when={claim()}>
+                        {c => (
+                            <A href={`/tools/crafts/claim/${c().id}`} class="hover:underline">
+                                <Trans>← Back to {c().name}</Trans>
+                            </A>
+                        )}
+                    </Show>
                     <A href={BROWSE_HREF} class="hover:underline">
                         <Trans>← Back to the craft browser</Trans>
                     </A>

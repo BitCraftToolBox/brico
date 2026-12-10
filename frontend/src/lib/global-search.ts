@@ -7,9 +7,9 @@ import Fuse, {FuseResult, IFuseOptions} from "fuse.js";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {parseChatLink, resolveChatLink} from "~/lib/chat-links";
 import {sourceRow} from "~/lib/data-translation";
-import {deployableTypeLabel} from "~/lib/game-strings";
+import {collectibleTypeLabel, deployableTypeLabel} from "~/lib/game-strings";
 import {type Label} from "~/lib/labels";
-import {getTravelerTaskName, getTravelerTradeName} from "~/lib/relations";
+import {getTravelerTaskName, getTravelerTradeName, type QuestEntry, reqOrRewardName} from "~/lib/relations";
 import {PAGE_TITLE_LABELS, type SidebarHrefs} from "~/lib/sidebar-items";
 import {getBuildingTier} from "./bitcraft-utils";
 
@@ -44,10 +44,15 @@ export interface GroupedResults {
     totalMatches: number;
 }
 
-export interface GlobalSearchIndex {
+interface TableSearchIndex {
     fuse: Fuse<SearchDocument>;
-    metadataByTableName: Map<string, SearchDocumentMeta>;
     documents: SearchDocument[];
+    meta: SearchDocumentMeta;
+}
+
+/** One Fuse index per searchable table, keyed by `tableKey`, so a table page only scans its own documents. */
+export interface GlobalSearchIndex {
+    tables: Map<string, TableSearchIndex>;
 }
 
 // ─── Searchable Table Declarations ──────────────────────────────
@@ -90,7 +95,11 @@ export const searchableTables: SearchableTable[] = [
     {
         route: "/database/collectible", tableKey: "CollectibleDesc",
         pk: "id", name: (r) => r.name,
-        fields: [{field: "description", get: (r) => r.description}],
+        fields: [
+            {field: "description", get: (r) => r.description},
+            {field: "tag", get: (r) => r.tag},
+            {field: "type", get: (r) => collectibleTypeLabel(r.collectibleType.tag)},
+        ],
         rarity: (r) => r.collectibleRarity,
     },
     {
@@ -109,12 +118,13 @@ export const searchableTables: SearchableTable[] = [
     {
         route: "/database/claim-research", tableKey: "ClaimTechDesc",
         pk: "id", name: (r) => r.name,
-        fields: [{field: "description", get: (r) => r.description}],
+        fields: [{field: "description", get: (r) => r.description}, {field: "type", get: (r) => r.techType.tag}],
         tier: (r) => r.tier,
     },
     {
         route: "/database/biome", tableKey: "BiomeDesc",
         pk: "biomeType", name: (r) => r.name,
+        fields: [{field: "description", get: (r) => r.description}],
     },
     {
         route: "/database/item-list", tableKey: "ItemListDesc",
@@ -123,7 +133,16 @@ export const searchableTables: SearchableTable[] = [
     {
         route: "/database/achievement", tableKey: "AchievementDesc",
         pk: "id", name: (r) => r.name,
-        fields: [{field: "description", get: (r) => r.description}],
+        fields: [
+            {field: "description", get: (r) => r.description},
+            {
+                field: "requires",
+                get: (r) => {
+                    const achievements = BitCraftTables.AchievementDesc.indexedBy("id")();
+                    return r.requisites?.map((id: number) => achievements.get(id)?.name).filter(Boolean).join(", ");
+                },
+            },
+        ],
     },
     {
         route: "/database/prospecting", tableKey: "ProspectingDesc",
@@ -165,6 +184,10 @@ export const searchableTables: SearchableTable[] = [
     {
         route: "/database/knowledge", tableKey: "SecondaryKnowledgeDesc",
         pk: "id", name: (r) => r.name,
+        fields: [
+            {field: "tag", get: (r) => BitCraftTables.KnowledgeScrollDesc.indexedBy("secondaryKnowledgeId")().get(r.id)?.tag},
+            {field: "title", get: (r) => BitCraftTables.KnowledgeScrollDesc.indexedBy("secondaryKnowledgeId")().get(r.id)?.title},
+        ],
     },
     {
         route: "/database/skill", tableKey: "SkillDesc",
@@ -174,14 +197,23 @@ export const searchableTables: SearchableTable[] = [
     {
         route: "/database/quest-chain", tableKey: "QuestChainDesc",
         pk: "id", name: (r) => r.name,
+        fields: [
+            {field: "requirements", get: (r) => questEntryNames(r.requirements)},
+            {field: "rewards", get: (r) => questEntryNames([...(r.rewards ?? []), ...(r.implicitRewards ?? [])])},
+        ],
     },
     {
         route: "/database/placeable", tableKey: "PlaceableDesc",
         pk: "id", name: (r) => r.name,
+        fields: [{field: "description", get: (r) => r.description}, {field: "tag", get: (r) => r.tag}],
         tier: (r) => r.tier,
         rarity: (r) => r.rarity,
     },
 ];
+
+function questEntryNames(entries: QuestEntry[] | undefined): string {
+    return (entries ?? []).filter((e) => e.tag !== "PaddingNone").map(reqOrRewardName).join(", ");
+}
 
 interface SearchDocument {
     id: string;
@@ -330,12 +362,12 @@ function lookupByPk(table: SearchableTable, pk: number): any {
     return BitCraftTables[table.tableKey].indexedBy(table.pk)().get(pk);
 }
 
-function collectPkExactMatches(query: string): ObjectMatch[] {
+function collectPkExactMatches(query: string, tables: SearchableTable[]): ObjectMatch[] {
     const parsed = parseNumberAsPK(query);
     if (parsed === null) return [];
 
     const matches: ObjectMatch[] = [];
-    for (const table of searchableTables) {
+    for (const table of tables) {
         const row = lookupByPk(table, parsed);
         if (row) matches.push(exactMatch(table, row));
     }
@@ -344,30 +376,23 @@ function collectPkExactMatches(query: string): ObjectMatch[] {
 }
 
 /** An in-game chat link like `(item=123)` matches the single page it points at. */
-function collectChatLinkMatches(query: string): ObjectMatch[] {
+function collectChatLinkMatches(query: string, tables: SearchableTable[]): ObjectMatch[] {
     const link = parseChatLink(query);
     const target = link && resolveChatLink(link);
     if (!target) return [];
 
-    const table = searchableTables.find((t) => t.route === target.route);
+    const table = tables.find((t) => t.route === target.route);
     const row = table && lookupByPk(table, target.pk);
     return table && row ? [exactMatch(table, row)] : [];
 }
 
 export function createGlobalSearchIndex(): GlobalSearchIndex {
-    const documents: SearchDocument[] = [];
-    const metadataByTableName = new Map<string, SearchDocumentMeta>();
+    const tables = new Map<string, TableSearchIndex>();
 
     for (const table of searchableTables) {
-        metadataByTableName.set(table.tableKey, {
-            label: PAGE_TITLE_LABELS[table.route],
-            routePrefix: table.route,
-        });
+        const documents: SearchDocument[] = [];
 
-        const data = BitCraftTables[table.tableKey].get();
-        if (!data) continue;
-
-        for (const row of data) {
+        for (const row of BitCraftTables[table.tableKey].get() ?? []) {
             const primaryKey = (row as any)[table.pk] as string | number | undefined;
             if (primaryKey === undefined || primaryKey === null) continue;
 
@@ -407,14 +432,124 @@ export function createGlobalSearchIndex(): GlobalSearchIndex {
                 rarity: table.rarity?.(row),
             });
         }
+
+        // Every table shares the same key set, so a document scores identically here and in a
+        // combined index (Fuse normalizes key weights over the whole key list).
+        tables.set(table.tableKey, {
+            fuse: new Fuse(documents, fuseOptions, Fuse.createIndex<SearchDocument>(fuseKeys ?? [], documents)),
+            documents,
+            meta: {label: PAGE_TITLE_LABELS[table.route], routePrefix: table.route},
+        });
     }
 
-    const fuseIndex = Fuse.createIndex<SearchDocument>(fuseKeys ?? [], documents);
+    return {tables};
+}
+
+function docMatch(
+    doc: SearchDocument,
+    meta: SearchDocumentMeta,
+    matchField: string,
+    matchValue: string,
+    score: number,
+): ObjectMatch {
     return {
-        fuse: new Fuse(documents, fuseOptions, fuseIndex),
-        metadataByTableName,
-        documents,
+        tableName: doc.tableName,
+        label: meta.label,
+        route: `${meta.routePrefix}/${doc.primaryKey}`,
+        primaryKey: doc.primaryKey,
+        displayName: doc.name,
+        matchField,
+        matchValue,
+        score,
+        tier: doc.tier,
+        rarity: doc.rarity,
     };
+}
+
+/** Best match per document id for `q` across `tableKeys` (every table when omitted). */
+function collectMatches(
+    index: GlobalSearchIndex,
+    q: string,
+    tableKeys: ReadonlySet<string> | undefined,
+    scoreCutoff: number,
+): Map<string, ObjectMatch> {
+    const scope = tableKeys ? searchableTables.filter((t) => tableKeys.has(t.tableKey)) : searchableTables;
+    const targets = scope.flatMap((t) => index.tables.get(t.tableKey) ?? []);
+
+    const matchByDocId = new Map<string, ObjectMatch>();
+    for (const exact of [...collectPkExactMatches(q, scope), ...collectChatLinkMatches(q, scope)]) {
+        matchByDocId.set(buildDocId(exact.tableName, exact.primaryKey), exact);
+    }
+
+    // Tier is pulled out of the query text and matched by exact equality on a
+    // dedicated (non-fuzzy) field — Fuse can't cross-match a tier token against
+    // one field and free text against another, so this can't be done in-index.
+    const {tier, remainder} = extractTierFilter(q);
+
+    if (tier !== undefined && !remainder) {
+        for (const {documents, meta} of targets) {
+            for (const doc of documents) {
+                if (doc.tier !== tier) continue;
+
+                const existing = matchByDocId.get(doc.id);
+                if (existing && existing.score <= TIER_EXACT_SCORE) continue;
+
+                matchByDocId.set(doc.id, docMatch(doc, meta, "tier", formatTier(tier), TIER_EXACT_SCORE));
+            }
+        }
+    } else {
+        for (const {fuse, meta} of targets) {
+            for (const result of fuse.search(tier !== undefined ? remainder : q)) {
+                if (tier !== undefined && result.item.tier !== tier) continue;
+
+                const score = result.score ?? FALLBACK_SCORE;
+                if (score > scoreCutoff) continue;
+
+                const existing = matchByDocId.get(result.item.id);
+                if (existing && existing.score <= score) continue;
+
+                const {matchField, matchValue} = resolveMatchField(result);
+                matchByDocId.set(result.item.id, docMatch(result.item, meta, matchField, matchValue, score));
+            }
+        }
+    }
+
+    return matchByDocId;
+}
+
+/**
+ * Primary keys of every row in `tableKey` that matches `query`, for filtering a table page.
+ * `undefined` means "no filter" (empty query, or the index isn't built yet).
+ */
+export function tableSearchPks(
+    index: GlobalSearchIndex | null,
+    tableKey: string,
+    query: string,
+    scoreCutoff = 0.2,
+): Set<string | number> | undefined {
+    const q = query.trim();
+    if (!q || !index) return undefined;
+
+    const pks = new Set<string | number>();
+    for (const match of collectMatches(index, q, new Set([tableKey]), scoreCutoff).values()) {
+        pks.add(match.primaryKey);
+    }
+    return pks;
+}
+
+/** Item-derived tables key their rows by `itemId` and search as items. */
+const ITEM_BACKED_ROUTES: ReadonlySet<string> = new Set([
+    "/database/equipment",
+    "/database/food",
+    "/database/tool",
+    "/database/weapon",
+]);
+
+/** The searchable table whose documents back the table page at `route`, if the page is searchable. */
+export function searchTableKeyForRoute(route: string): string | undefined {
+    const path = route.replace(/\/+$/, "");
+    const searchRoute = ITEM_BACKED_ROUTES.has(path) ? "/database/item" : path;
+    return searchableTables.find((t) => t.route === searchRoute)?.tableKey;
 }
 
 export function globalSearch(
@@ -429,68 +564,7 @@ export function globalSearch(
 
     if (!q || !index) return {groups, totalMatches};
 
-    const matchByDocId = new Map<string, ObjectMatch>();
-    for (const exact of [...collectPkExactMatches(q), ...collectChatLinkMatches(q)]) {
-        matchByDocId.set(buildDocId(exact.tableName, exact.primaryKey), exact);
-    }
-
-    // Tier is pulled out of the query text and matched by exact equality on a
-    // dedicated (non-fuzzy) field — Fuse can't cross-match a tier token against
-    // one field and free text against another, so this can't be done in-index.
-    const {tier, remainder} = extractTierFilter(q);
-
-    if (tier !== undefined && !remainder) {
-        for (const doc of index.documents) {
-            if (doc.tier !== tier) continue;
-
-            const metadata = index.metadataByTableName.get(doc.tableName);
-            if (!metadata) continue;
-
-            const existing = matchByDocId.get(doc.id);
-            if (existing && existing.score <= TIER_EXACT_SCORE) continue;
-
-            matchByDocId.set(doc.id, {
-                tableName: doc.tableName,
-                label: metadata.label,
-                route: `${metadata.routePrefix}/${doc.primaryKey}`,
-                primaryKey: doc.primaryKey,
-                displayName: doc.name,
-                matchField: "tier",
-                matchValue: formatTier(tier),
-                score: TIER_EXACT_SCORE,
-                tier: doc.tier,
-                rarity: doc.rarity,
-            });
-        }
-    } else {
-        const fuzzyMatches = index.fuse.search(tier !== undefined ? remainder : q);
-        for (const result of fuzzyMatches) {
-            if (tier !== undefined && result.item.tier !== tier) continue;
-
-            const score = result.score ?? FALLBACK_SCORE;
-            if (score > scoreCutoff) continue;
-
-            const metadata = index.metadataByTableName.get(result.item.tableName);
-            if (!metadata) continue;
-
-            const existing = matchByDocId.get(result.item.id);
-            if (existing && existing.score <= score) continue;
-
-            const {matchField, matchValue} = resolveMatchField(result);
-            matchByDocId.set(result.item.id, {
-                tableName: result.item.tableName,
-                label: metadata.label,
-                route: `${metadata.routePrefix}/${result.item.primaryKey}`,
-                primaryKey: result.item.primaryKey,
-                displayName: result.item.name,
-                matchField,
-                matchValue,
-                score,
-                tier: result.item.tier,
-                rarity: result.item.rarity,
-            });
-        }
-    }
+    const matchByDocId = collectMatches(index, q, undefined, scoreCutoff);
 
     const groupedMatches = new Map<string, { label: Label; matches: ObjectMatch[] }>();
     for (const match of matchByDocId.values()) {

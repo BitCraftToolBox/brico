@@ -27,5 +27,4 @@ export const ClaimResearchDefs: BitCraftToDataDef<ClaimTechDesc> = {
         boolFilter("Researchable", msg`Researchable`),
         boolFilter("Hidden", msg`Hidden`),
     ],
-    searchColumns: ["Name", "Description"],
 };

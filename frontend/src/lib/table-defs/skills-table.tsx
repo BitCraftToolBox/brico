@@ -33,5 +33,4 @@ export const SkillDefs: BitCraftToDataDef<SkillDesc> = {
         uniqueValuesFilter("Category", msg`Category`, undefined, undefined, skillCategoryLabel),
         rangeFilter("Max Level", msg`Max Level`),
     ],
-    searchColumns: ["Name", "Description", "Title"],
 };

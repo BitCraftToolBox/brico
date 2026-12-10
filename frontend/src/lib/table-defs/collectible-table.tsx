@@ -60,5 +60,4 @@ export const CollectibleDefs: BitCraftToDataDef<CollectibleDesc> = {
         boolFilter("Auto Collect", msg`Auto Collect`),
         boolFilter("Locked", msg`Locked`),
     ],
-    searchColumns: ["Name", "Description"],
 };

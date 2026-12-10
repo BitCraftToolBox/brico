@@ -47,5 +47,4 @@ export const BuffDefs: BitCraftToDataDef<BuffDesc> = {
         rangeFilter("Duration", msg`Duration`),
         rangeFilter("Priority", msg`Priority`)
     ],
-    searchColumns: ["Name"],
 };

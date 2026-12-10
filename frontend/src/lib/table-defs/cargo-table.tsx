@@ -42,5 +42,4 @@ export const CargoDescDefs: BitCraftToDataDef<CargoDesc> = {
         rarityFilter(),
         rangeFilter("Supply", msg`Supplies`),
     ],
-    searchColumns: ["Name", "Description"],
 }

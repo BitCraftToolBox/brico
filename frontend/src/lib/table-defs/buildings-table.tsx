@@ -114,5 +114,4 @@ export const BuildingDescDefs: BitCraftToDataDef<BuildingDesc> = {
         uniqueValuesFilter("Housing Slots", msg`Housing Slots`, compareOptions),
         uniqueValuesFilter("Housing Income", msg`Housing Income`, compareOptions),
     ],
-    searchColumns: ["Name"],
 }

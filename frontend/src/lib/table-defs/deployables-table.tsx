@@ -224,5 +224,4 @@ export const DeployableDescDefs: BitCraftToDataDef<DeployableDesc> = {
         uniqueValuesFilter("Affected By Wind", msg`Affected By Wind`, compareOptions),
         statsFilter(),
     ],
-    searchColumns: ["Name"],
 }

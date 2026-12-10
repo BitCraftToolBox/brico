@@ -23,5 +23,4 @@ export const PavingDefs: BitCraftToDataDef<PavingTileDesc> = {
         statsFilter(),
         uniqueValuesFilter("Required Knowledge", msg`Required Knowledge`, compareOptions)
     ],
-    searchColumns: ["Name", "Description"],
 };

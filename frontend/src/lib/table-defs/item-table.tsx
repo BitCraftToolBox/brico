@@ -91,5 +91,4 @@ export const ItemDescDefs: BitCraftToDataDef<ItemDesc> = {
         rangeFilter("Volume", msg`Volume`),
         boolFilter("Is Item List", msg`Is Item List`)
     ],
-    searchColumns: ["Name", "Description"],
 }

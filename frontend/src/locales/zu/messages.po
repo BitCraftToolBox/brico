@@ -8,7 +8,7 @@ msgstr ""
 "Language: zu\n"
 "Project-Id-Version: brico\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-11-27 13:28\n"
+"PO-Revision-Date: 2026-12-04 13:52\n"
 "Last-Translator: \n"
 "Language-Team: Zulu\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
@@ -62,6 +62,7 @@ msgid "Total Passive Slots"
 msgstr "crwdns4340:0crwdne4340:0"
 
 #: src/lib/premium-items.ts
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Other"
 msgstr "crwdns6838:0crwdne6838:0"
 
@@ -161,10 +162,6 @@ msgstr "crwdns5650:0crwdne5650:0"
 msgid "Select players…"
 msgstr "crwdns5652:0crwdne5652:0"
 
-#: src/components/data-table/table-toolbar.tsx
-msgid "Search by {otherCols}, or {lastCol}..."
-msgstr "crwdns4356:0{otherCols}crwdnd4356:0{lastCol}crwdne4356:0"
-
 #: src/routes/database/combat/[id].tsx
 msgid "Auto-cast"
 msgstr "crwdns4358:0crwdne4358:0"
@@ -206,12 +203,17 @@ msgstr "crwdns4362:0crwdne4362:0"
 #: src/routes/database/item/[id].tsx
 #: src/routes/database/premium-item/[id].tsx
 #: src/routes/database/quest-chain/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Type"
 msgstr "crwdns4364:0crwdne4364:0"
 
 #: src/lib/table-utils/detail-tab-builders.tsx
 msgid "In Item Lists"
 msgstr "crwdns4366:0crwdne4366:0"
+
+#: src/routes/database/building/[id].tsx
+msgid "Fuel Label"
+msgstr ""
 
 #: src/routes/database/buff/[id].tsx
 msgid "Warn Time"
@@ -503,6 +505,7 @@ msgid "{0} <0/> / effort"
 msgstr "crwdns5706:0{0}crwdne5706:0"
 
 #: src/routes/tools/crafts/building/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Loading crafts…"
 msgstr "crwdns7292:0crwdne7292:0"
 
@@ -584,10 +587,6 @@ msgstr "crwdns5718:0crwdne5718:0"
 msgid "Alphabetical"
 msgstr "crwdns4426:0crwdne4426:0"
 
-#: src/components/data-table/table-toolbar.tsx
-msgid "Search by {otherCols} or {lastCol}..."
-msgstr "crwdns4428:0{otherCols}crwdnd4428:0{lastCol}crwdne4428:0"
-
 #: src/lib/table-defs/quests-table.tsx
 #: src/routes/database/quest-chain/[id].tsx
 msgid "Is Hint"
@@ -596,6 +595,10 @@ msgstr "crwdns4430:0crwdne4430:0"
 #: src/routes/discord/installed.tsx
 msgid "Brico.app is now in your Discord server"
 msgstr "crwdns5720:0crwdne5720:0"
+
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "No open crafts in this claim."
+msgstr "crwdns7300:0crwdne7300:0"
 
 #: src/routes/account/bounties.tsx
 msgid "Get paid for helping with other players' crafts."
@@ -742,6 +745,10 @@ msgstr "crwdns4444:0crwdne4444:0"
 msgid "now matches"
 msgstr "crwdns5764:0crwdne5764:0"
 
+#: src/routes/database/resource/[id].tsx
+msgid "Found in"
+msgstr ""
+
 #: src/routes/account/loyalty.tsx
 msgid "Could not delete loyalty reward"
 msgstr "crwdns5766:0crwdne5766:0"
@@ -860,6 +867,10 @@ msgstr "crwdns4470:0crwdne4470:0"
 #: src/routes/account/payees.tsx
 msgid "Payment"
 msgstr "crwdns5788:0crwdne5788:0"
+
+#: src/routes/database/building/[id].tsx
+msgid "Fuel Drain per Hour"
+msgstr ""
 
 #: src/lib/sidebar-items.ts
 #: src/routes/account/bounties.tsx
@@ -1144,6 +1155,11 @@ msgstr "crwdns4514:0crwdne4514:0"
 msgid "Secret"
 msgstr "crwdns4516:0crwdne4516:0"
 
+#: src/routes/database/building/[id].tsx
+#: src/routes/database/resource/[id].tsx
+msgid "Spawn Points"
+msgstr ""
+
 #: src/lib/table-defs/creature-table.tsx
 #: src/routes/database/creature/[id].tsx
 msgid "Evasion"
@@ -1235,6 +1251,11 @@ msgstr "crwdns4532:0crwdne4532:0"
 msgid "Yields when eaten"
 msgstr "crwdns5550:0crwdne5550:0"
 
+#: src/routes/database/cargo/[id].tsx
+#: src/routes/database/item/[id].tsx
+msgid "Can list on marketplace"
+msgstr ""
+
 #: src/lib/table-defs/premium-items-table.tsx
 #: src/routes/database/collectible/[id].tsx
 #: src/routes/database/premium-item/[id].tsx
@@ -1244,6 +1265,10 @@ msgstr "crwdns6858:0crwdne6858:0"
 #: src/lib/sidebar-items.ts
 msgid "Item Details"
 msgstr "crwdns4534:0crwdne4534:0"
+
+#: src/routes/database/building/[id].tsx
+msgid "Interior Spawns"
+msgstr ""
 
 #: src/lib/crafts/funding-vocab.ts
 msgid "Funded"
@@ -1323,6 +1348,10 @@ msgstr "crwdns4550:0crwdne4550:0"
 msgid "% Nodes for Max Contribution"
 msgstr "crwdns4552:0crwdne4552:0"
 
+#: src/lib/recipe-stats.tsx
+msgid "Mass Place Knowledge"
+msgstr ""
+
 #: src/routes/account/settings.tsx
 msgid "Show a toast when someone replies to your comment."
 msgstr "crwdns7002:0crwdne7002:0"
@@ -1374,6 +1403,7 @@ msgstr "crwdns5866:0crwdne5866:0"
 
 #: src/components/shared/RecipeDisplay.tsx
 #: src/routes/database/ability/[id].tsx
+#: src/routes/database/building/[id].tsx
 #: src/routes/database/creature/[id].tsx
 #: src/routes/database/deployable/[id].tsx
 msgid "Radius"
@@ -1382,11 +1412,6 @@ msgstr "crwdns4568:0crwdne4568:0"
 #: src/routes/discord/installed.tsx
 msgid "An admin can run <0>/command-mode flat</0> or <1>/command-mode grouped</1> to choose how commands are organized (top-level, or grouped under <2>/brico</2>)."
 msgstr "crwdns5868:0crwdne5868:0"
-
-#. placeholder {0}: props.searchColumns[0]
-#: src/components/data-table/table-toolbar.tsx
-msgid "Search by {0}..."
-msgstr "crwdns4570:0{0}crwdne4570:0"
 
 #: src/routes/tools/crafts/[id].tsx
 msgid "This recipe is not in the loaded game data."
@@ -1609,6 +1634,7 @@ msgid "Diff"
 msgstr "crwdns7014:0crwdne7014:0"
 
 #: src/lib/table-utils/detail-tab-builders.tsx
+#: src/routes/database/building/[id].tsx
 msgid "Interactions"
 msgstr "crwdns4602:0crwdne4602:0"
 
@@ -1707,6 +1733,11 @@ msgstr "crwdns5924:0crwdne5924:0"
 #: src/routes/settings.tsx
 msgid "Moves the <0/> menu to the first column instead of the last."
 msgstr "crwdns4620:0crwdne4620:0"
+
+#. placeholder {0}: crafts().length
+#: src/routes/bounty-dashboard.tsx
+msgid "{0, plural, one {# craft} other {# crafts}}"
+msgstr "crwdns7302:00={0}crwdne7302:0"
 
 #: src/components/comments/admin/AdminLayout.tsx
 msgid "Recent"
@@ -1910,6 +1941,7 @@ msgctxt "not equals"
 msgid "{field} {cmpEl} {value}"
 msgstr "crwdns5964:0{field}crwdnd5964:0{cmpEl}crwdnd5964:0{value}crwdne5964:0"
 
+#: src/lib/recipe-stats.tsx
 #: src/routes/database/quest-chain/[id].tsx
 msgid "(consumed)"
 msgstr "crwdns4664:0crwdne4664:0"
@@ -1925,6 +1957,10 @@ msgstr "crwdns6738:0crwdne6738:0"
 #: src/lib/crafts/error-vocab.ts
 msgid "That end date is out of range."
 msgstr "crwdns7038:0crwdne7038:0"
+
+#: src/routes/database/cargo/[id].tsx
+msgid "Can store in deployables"
+msgstr ""
 
 #: src/routes/database/item/[id].tsx
 msgid "Durability"
@@ -1978,6 +2014,10 @@ msgstr "crwdns6868:0crwdne6868:0"
 #: src/components/account/ApiKeysCard.tsx
 msgid "Done"
 msgstr "crwdns6796:0crwdne6796:0"
+
+#: src/routes/database/building/[id].tsx
+msgid "Max Fuel"
+msgstr ""
 
 #: src/lib/crafts/error-vocab.ts
 msgid "That link code is unknown or has expired."
@@ -2108,6 +2148,7 @@ msgid "Estimated completion: Collecting data…"
 msgstr "crwdns6872:0crwdne6872:0"
 
 #: src/components/model-viewer/DressingRoom.tsx
+#: src/components/shared/BiomeResourceGrid.tsx
 #: src/components/shared/RecipeDisplay.tsx
 #: src/routes/admin/comments/commenter.tsx
 #: src/routes/database/building/[id].tsx
@@ -2145,6 +2186,10 @@ msgstr "crwdns4714:0crwdne4714:0"
 #: src/lib/table-defs/prospecting-table.tsx
 msgid "Contribution"
 msgstr "crwdns4716:0crwdne4716:0"
+
+#: src/lib/recipe-stats.tsx
+msgid "Platforms"
+msgstr ""
 
 #: src/components/crafts/FundingStatus.tsx
 msgid "Held for crafters:"
@@ -2463,6 +2508,7 @@ msgstr "crwdns4782:0crwdne4782:0"
 msgid "Light, dark, or follow your system preference."
 msgstr "crwdns4784:0crwdne4784:0"
 
+#: src/routes/database/building/[id].tsx
 #: src/routes/database/creature/[id].tsx
 msgid "Output"
 msgstr "crwdns4786:0crwdne4786:0"
@@ -2634,6 +2680,7 @@ msgstr "crwdns6880:0crwdne6880:0"
 #: src/components/crafts/QuickFilterGrid.tsx
 #: src/lib/crafts/filter-vocab.ts
 #: src/routes/tools/crafts/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Claim"
 msgstr "crwdns6076:0crwdne6076:0"
 
@@ -2794,6 +2841,11 @@ msgstr "crwdns4842:0crwdne4842:0"
 msgid "HP"
 msgstr "crwdns4844:0crwdne4844:0"
 
+#. placeholder {0}: buildingCount()
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "{0, plural, one {# building} other {# buildings}}"
+msgstr "crwdns7304:00={0}crwdne7304:0"
+
 #: src/components/comments/CommentItem.tsx
 msgid "Reply"
 msgstr "crwdns7088:0crwdne7088:0"
@@ -2935,6 +2987,10 @@ msgstr "crwdns6806:0crwdne6806:0"
 #: src/routes/settings.tsx
 msgid "Choose the languages used for Brico's own text and for in-game text."
 msgstr "crwdns4872:0crwdne4872:0"
+
+#: src/routes/database/cargo/[id].tsx
+msgid "Can store in buildings"
+msgstr ""
 
 #: src/lib/crafts/error-vocab.ts
 msgid "Only Stelo currencies use a funding wallet."
@@ -3210,6 +3266,10 @@ msgstr "crwdns4922:0{0}crwdne4922:0"
 msgid "For contributors"
 msgstr "crwdns6180:0crwdne6180:0"
 
+#: src/routes/database/building/[id].tsx
+msgid "Allowed Biomes"
+msgstr ""
+
 #: src/components/data-table/table-faceted-filter.tsx
 msgid "No stats found."
 msgstr "crwdns4924:0crwdne4924:0"
@@ -3224,6 +3284,7 @@ msgstr "crwdns6182:0crwdne6182:0"
 
 #: src/lib/table-defs/achievement-table.tsx
 #: src/routes/database/achievement/[id].tsx
+#: src/routes/database/collectible/[id].tsx
 msgid "Achievement Points"
 msgstr "crwdns4926:0crwdne4926:0"
 
@@ -3264,10 +3325,6 @@ msgstr "crwdns6188:0crwdne6188:0"
 #: src/routes/database/buff/[id].tsx
 msgid "Yes"
 msgstr "crwdns4928:0crwdne4928:0"
-
-#: src/components/data-table/table-toolbar.tsx
-msgid "Press <0>Enter</0> to commit Tier/Tag filters, <1>Esc</1> to clear."
-msgstr "crwdns4930:0crwdne4930:0"
 
 #: src/components/crafts/FilterBuilder.tsx
 #: src/lib/table-defs/placeables-table.tsx
@@ -3427,10 +3484,15 @@ msgstr "crwdns6216:0crwdne6216:0"
 msgid "That filter is too large (maximum {MAX_FILTER_JSON_LENGTH} bytes)."
 msgstr "crwdns6218:0{MAX_FILTER_JSON_LENGTH}crwdne6218:0"
 
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "That is not a claim id."
+msgstr "crwdns7306:0crwdne7306:0"
+
 #: src/lib/crafts/error-vocab.ts
 msgid "Unclaimed money can only roll over to a manually recorded currency."
 msgstr "crwdns6220:0crwdne6220:0"
 
+#: src/lib/recipe-stats.tsx
 #: src/lib/table-defs/abilities-table.tsx
 msgid "Required Buff"
 msgstr "crwdns6752:0crwdne6752:0"
@@ -3568,6 +3630,11 @@ msgstr "crwdns5002:0crwdne5002:0"
 msgid "Bounty rules"
 msgstr "crwdns6238:0crwdne6238:0"
 
+#. placeholder {0}: entries().length
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "{0, plural, one {# open craft} other {# open crafts}}"
+msgstr "crwdns7308:00={0}crwdne7308:0"
+
 #: src/lib/table-defs/buildings-table.tsx
 #: src/routes/database/building/[id].tsx
 msgid "Crafting Slots"
@@ -3580,6 +3647,10 @@ msgstr "crwdns6240:0crwdne6240:0"
 #: src/routes/account/profile.tsx
 msgid "BitCraft characters"
 msgstr "crwdns6242:0crwdne6242:0"
+
+#: src/routes/database/building/[id].tsx
+msgid "Infrastructure"
+msgstr ""
 
 #. placeholder {0}: sink.channelName ?? sink.channelId
 #: src/routes/account/settings.tsx
@@ -3659,6 +3730,10 @@ msgstr "crwdns5010:0crwdne5010:0"
 msgid "Press Link."
 msgstr "crwdns6266:0crwdne6266:0"
 
+#: src/routes/database/building/[id].tsx
+msgid "Max per Player"
+msgstr ""
+
 #: src/components/crafts/EffortChart.tsx
 msgid "Craft complete."
 msgstr "crwdns6886:0crwdne6886:0"
@@ -3668,6 +3743,10 @@ msgstr "crwdns6886:0crwdne6886:0"
 #: src/routes/search.tsx
 msgid "All"
 msgstr "crwdns5012:0crwdne5012:0"
+
+#: src/routes/bounty-dashboard.tsx
+msgid "No crafts match this link."
+msgstr "crwdns7310:0crwdne7310:0"
 
 #: src/routes/database/buff/[id].tsx
 msgid "Online Timestamp"
@@ -3803,6 +3882,7 @@ msgstr "crwdns5046:0crwdne5046:0"
 #: src/routes/database/creature/[id].tsx
 #: src/routes/database/paving/[id].tsx
 #: src/routes/tools/crafts/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Tier"
 msgstr "crwdns5048:0crwdne5048:0"
 
@@ -3859,6 +3939,7 @@ msgstr "crwdns5062:0crwdne5062:0"
 msgid "Max Damage"
 msgstr "crwdns5064:0crwdne5064:0"
 
+#: src/routes/database/building/[id].tsx
 #: src/routes/database/creature/[id].tsx
 msgid "Resource"
 msgstr "crwdns6756:0crwdne6756:0"
@@ -4068,6 +4149,12 @@ msgstr "crwdns5098:0crwdne5098:0"
 msgid "Favorite items"
 msgstr "crwdns5100:0crwdne5100:0"
 
+#. placeholder {0}: props.building.inProgress
+#. placeholder {1}: props.building.complete
+#: src/routes/tools/crafts/claim/[id].tsx
+msgid "{0} in progress · {1} ready to pickup"
+msgstr "crwdns7312:0{0}crwdnd7312:0{1}crwdne7312:0"
+
 #: src/lib/crafts/filter-vocab.ts
 msgid "Member"
 msgstr "crwdns6330:0crwdne6330:0"
@@ -4099,6 +4186,7 @@ msgstr "crwdns5110:0crwdne5110:0"
 
 #: src/lib/crafts/filter-vocab.ts
 #: src/lib/recipe-stats.tsx
+#: src/routes/database/resource/[id].tsx
 #: src/routes/tools/crafts/[id].tsx
 #: src/routes/tools/crafts/building/[id].tsx
 msgid "Building"
@@ -4109,6 +4197,7 @@ msgid "Log in for additional options such as Discord notifications."
 msgstr "crwdns6338:0crwdne6338:0"
 
 #: src/components/crafts/craft-columns.tsx
+#: src/components/shared/BiomeResourceGrid.tsx
 #: src/lib/crafts/filter-vocab.ts
 #: src/lib/recipe-stats.tsx
 #: src/lib/table-defs/equipment-table.tsx
@@ -4164,6 +4253,10 @@ msgstr "crwdns6348:0{MAX_DISPLAY_NAME_LENGTH}crwdne6348:0"
 #: src/lib/sidebar-items.ts
 msgid "Skills"
 msgstr "crwdns5116:0crwdne5116:0"
+
+#: src/routes/database/building/[id].tsx
+msgid "Fuel"
+msgstr ""
 
 #: src/lib/table-defs/abilities-table.tsx
 #: src/lib/table-defs/equipment-table.tsx
@@ -4452,6 +4545,10 @@ msgstr "crwdns6384:0crwdne6384:0"
 msgid "Requirements"
 msgstr "crwdns5166:0crwdne5166:0"
 
+#: src/routes/database/building/[id].tsx
+msgid "Max Water Depth"
+msgstr ""
+
 #: src/components/account/SteloWalletsCard.tsx
 msgid "Open the account, then Add Permission, App, and add the app <0>Brico.app <1>· wiz</1></0>. Payers must grant <2>Write</2> permissions to the app. Receiving payouts only needs <3>Read</3>, or use the option below to skip verification."
 msgstr "crwdns6386:0crwdne6386:0"
@@ -4702,6 +4799,7 @@ msgid "cereal - Raw Data Browser"
 msgstr "crwdns5202:0crwdne5202:0"
 
 #: src/lib/sidebar-items.ts
+#: src/routes/database/biome/[id].tsx
 #: src/routes/database/skill/[id].tsx
 msgid "Resources"
 msgstr "crwdns5206:0crwdne5206:0"
@@ -4887,11 +4985,16 @@ msgstr "crwdns5620:0{maxHp}crwdne5620:0"
 msgid "Rewarded from Quests"
 msgstr "crwdns5238:0crwdne5238:0"
 
+#: src/routes/bounty-dashboard.tsx
+msgid "This share link is invalid or has expired."
+msgstr "crwdns7314:0crwdne7314:0"
+
 #: src/components/data-table/table-pagination.tsx
 msgid "Go to previous page"
 msgstr "crwdns6762:0crwdne6762:0"
 
 #: src/lib/sidebar-items.ts
+#: src/routes/database/collectible/[id].tsx
 #: src/routes/database/skill/[id].tsx
 msgid "Achievements"
 msgstr "crwdns5240:0crwdne5240:0"
@@ -5090,6 +5193,11 @@ msgstr "crwdns7204:0crwdne7204:0"
 msgid "{0, plural, one {# result} other {# results}}"
 msgstr "crwdns5270:00={0}crwdne5270:0"
 
+#. placeholder {0}: c().name
+#: src/routes/tools/crafts/building/[id].tsx
+msgid "← Back to {0}"
+msgstr "crwdns7316:0{0}crwdne7316:0"
+
 #: src/routes/database/deployable/[id].tsx
 msgid "Wind Multiplier"
 msgstr "crwdns5272:0crwdne5272:0"
@@ -5240,6 +5348,7 @@ msgstr "crwdns6534:0crwdne6534:0"
 msgid "Hide and resolve"
 msgstr "crwdns7214:0crwdne7214:0"
 
+#: src/components/shared/BiomeResourceGrid.tsx
 #: src/lib/table-defs/knowledge-table.tsx
 #: src/routes/database/item/[id].tsx
 #: src/routes/database/knowledge/[id].tsx
@@ -5285,6 +5394,7 @@ msgstr "crwdns7218:0crwdne7218:0"
 
 #: src/routes/tools/crafts/[id].tsx
 #: src/routes/tools/crafts/building/[id].tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "← Back to the craft browser"
 msgstr "crwdns6540:0crwdne6540:0"
 
@@ -5379,6 +5489,10 @@ msgstr "crwdns6554:0crwdne6554:0"
 msgid "Paid"
 msgstr "crwdns6556:0crwdne6556:0"
 
+#: src/routes/database/building/[id].tsx
+msgid "Target Elevation"
+msgstr ""
+
 #: src/routes/database/deployable/[id].tsx
 msgid "Placeable on Land"
 msgstr "crwdns5318:0crwdne5318:0"
@@ -5467,6 +5581,7 @@ msgstr "crwdns7224:0crwdne7224:0"
 
 #: src/lib/table-defs/quests-table.tsx
 #: src/lib/table-utils/detail-tab-builders.tsx
+#: src/routes/database/collectible/[id].tsx
 msgid "Achievement"
 msgstr "crwdns5332:0crwdne5332:0"
 
@@ -5651,6 +5766,10 @@ msgstr "crwdns6604:0crwdne6604:0"
 msgid "Housing Slots"
 msgstr "crwdns5368:0crwdne5368:0"
 
+#: src/routes/database/building/[id].tsx
+msgid "Supports Buildings"
+msgstr ""
+
 #: src/routes/database/ability/[id].tsx
 msgid "Probability"
 msgstr "crwdns6764:0crwdne6764:0"
@@ -5793,6 +5912,10 @@ msgstr "crwdns6624:0crwdne6624:0"
 msgid "Notifications for every saved filter configured here will stop. You can link it again later with <0>/notify link</0>."
 msgstr "crwdns6626:0crwdne6626:0"
 
+#: src/routes/database/building/[id].tsx
+msgid "Interaction"
+msgstr ""
+
 #: src/lib/crafts/error-vocab.ts
 msgid "This craft's bounty is already funded."
 msgstr "crwdns6628:0crwdne6628:0"
@@ -5871,9 +5994,15 @@ msgstr "crwdns5408:0crwdne5408:0"
 #: src/lib/recipe-stats.tsx
 #: src/lib/sidebar-items.ts
 #: src/lib/table-defs/prospecting-table.tsx
+#: src/lib/table-defs/resources-table.tsx
 #: src/routes/database/prospecting/[id].tsx
+#: src/routes/database/resource/[id].tsx
 msgid "Biomes"
 msgstr "crwdns5410:0crwdne5410:0"
+
+#: src/lib/recipe-stats.tsx
+msgid "Mass Placeable"
+msgstr ""
 
 #: src/lib/crafts/error-vocab.ts
 msgid "Too many filters selected (maximum {MAX_SHARED_FILTER_IDS})."
@@ -5892,12 +6021,13 @@ msgstr "crwdns5412:0crwdne5412:0"
 msgid "Accuracy"
 msgstr "crwdns5414:0crwdne5414:0"
 
+#. placeholder {0}: group.tier
 #. placeholder {0}: p.value
 #. placeholder {0}: props.tier
-#. placeholder {0}: t.value
 #: src/components/shared/GameIcon.tsx
 #: src/lib/crafts/options.ts
 #: src/lib/table-utils/column-builders.tsx
+#: src/routes/tools/crafts/claim/[id].tsx
 msgid "Tier {0}"
 msgstr "crwdns5608:0{0}crwdne5608:0"
 
@@ -5953,6 +6083,14 @@ msgstr "crwdns6656:0{0}crwdne6656:0"
 #: src/routes/database/deployable/[id].tsx
 msgid "Mounting Radius"
 msgstr "crwdns5424:0crwdne5424:0"
+
+#: src/routes/database/building/[id].tsx
+msgid "Input"
+msgstr ""
+
+#: src/routes/database/buff/[id].tsx
+msgid "Used by"
+msgstr ""
 
 #: src/components/crafts/FundingWalletSelect.tsx
 msgid "Funding wallet"
@@ -6024,6 +6162,10 @@ msgstr "crwdns6670:0crwdne6670:0"
 #: src/routes/tools/placeable-graph.tsx
 msgid "← Back to list"
 msgstr "crwdns5440:0crwdne5440:0"
+
+#: src/routes/database/building/[id].tsx
+msgid "Fuels"
+msgstr ""
 
 #: src/routes/database/collectible/[id].tsx
 #: src/routes/database/premium-item/[id].tsx
@@ -6099,6 +6241,10 @@ msgstr "crwdns5456:0crwdne5456:0"
 msgid "Unlocks hidden easter-egg features scattered across the site."
 msgstr "crwdns5458:0crwdne5458:0"
 
+#: src/lib/recipe-stats.tsx
+msgid "Mass Place Level"
+msgstr ""
+
 #: src/components/comments/ModeratorControls.tsx
 msgid "Restore"
 msgstr "crwdns7252:0crwdne7252:0"
@@ -6167,6 +6313,10 @@ msgstr "crwdns7262:0crwdne7262:0"
 #: src/components/model-viewer/ModelViewer.tsx
 msgid "3D rendering is not available in this browser."
 msgstr "crwdns7264:0crwdne7264:0"
+
+#: src/routes/database/building/[id].tsx
+msgid "Floating Platform"
+msgstr ""
 
 #: src/routes/database/resource/[id].tsx
 msgid "Not Respawning"
@@ -6395,4 +6545,3 @@ msgstr "crwdns5532:0crwdne5532:0"
 #: src/lib/relations.ts
 msgid "Deconstruct {buildingName}"
 msgstr "crwdns5506:0{buildingName}crwdne5506:0"
-

@@ -14,6 +14,7 @@ import {
     ClothingDesc,
     CollectibleDesc,
     CombatActionDesc,
+    CompendiumResourceBiome,
     ConstructionRecipeDesc,
     ContributionLootDesc,
     CraftingRecipeDesc,
@@ -26,8 +27,13 @@ import {
     EnemyScalingDesc,
     EquipmentDesc,
     ExtractionRecipeDesc,
+    FloatingPlatformDesc,
     FoodDesc,
     GateDesc,
+    InteriorInstanceDesc,
+    InteriorNetworkDesc,
+    InteriorSpawnDesc,
+    InteriorSpawnRandomGroupDesc,
     ItemConversionRecipeDesc,
     ItemDesc,
     ItemListDesc,
@@ -368,6 +374,7 @@ export const BitCraftTables = {
     'ClothingDesc': cache<ClothingDesc>('clothing_desc', ClothingDesc),
     'ElevatorDesc': cache<ElevatorDesc>('elevator_desc', ElevatorDesc),
     'GateDesc': cache<GateDesc>('gate_desc', GateDesc),
+    'FloatingPlatformDesc': cache<FloatingPlatformDesc>('floating_platform_desc', FloatingPlatformDesc),
     'WallDesc': cache<WallDesc>('wall_desc', WallDesc),
     'CollectibleDesc': cache<CollectibleDesc>('collectible_desc', CollectibleDesc),
     'DeployableDesc': cache<DeployableDesc>('deployable_desc', DeployableDesc),
@@ -420,6 +427,11 @@ export const BitCraftTables = {
     'AbilityCustomDesc': cache<AbilityCustomDesc>('ability_custom_desc', AbilityCustomDesc),
     'AbilityUnlockDesc': cache<AbilityUnlockDesc>('ability_unlock_desc', AbilityUnlockDesc),
     'SkillLevelKnowledgeDesc': cache<SkillLevelKnowledgeDesc>('skill_level_knowledge_desc', SkillLevelKnowledgeDesc),
+    'InteriorNetworkDesc': cache<InteriorNetworkDesc>('interior_network_desc', InteriorNetworkDesc),
+    'InteriorInstanceDesc': cache<InteriorInstanceDesc>('interior_instance_desc', InteriorInstanceDesc),
+    'InteriorSpawnDesc': cache<InteriorSpawnDesc>('interior_spawn_desc', InteriorSpawnDesc),
+    'InteriorSpawnRandomGroupDesc': cache<InteriorSpawnRandomGroupDesc>('interior_spawn_random_group_desc', InteriorSpawnRandomGroupDesc),
+    'CompendiumResourceBiomes': cache<CompendiumResourceBiome>('compendium_resource_biomes', CompendiumResourceBiome)
 };
 
 // ── Preloads ──────────────────────────────────────────────────

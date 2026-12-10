@@ -129,6 +129,17 @@ export function craftBuildingResource(buildingEntityId: bigint): ResourceSpec<Pr
     };
 }
 
+/** The crafts of one claim, plus all progress rows (`craft_progress` has no claim column to narrow by). */
+export function craftClaimResource(claimEntityId: bigint): ResourceSpec<PrismQuery> {
+    return {
+        key: `crafts:claim:${claimEntityId}`,
+        tables: [
+            prismRows(tables.craftMeta, tables.craftMeta.where(row => row.claimEntityId.eq(claimEntityId))),
+            prismTable(tables.craftProgress),
+        ],
+    };
+}
+
 export interface CraftSnapshot {
     /** Crafts in scope. The browser's snapshot holds only `Active` ones — see `readSnapshot`. */
     crafts: CraftMeta[];
@@ -241,6 +252,12 @@ export function readCraftSnapshot(conn: PrismConnection, craftId: bigint): Craft
 /** The open crafts in one building entity, resolved against the reference tables. */
 export function readBuildingSnapshot(conn: PrismConnection, buildingEntityId: bigint): CraftSnapshot {
     const crafts = conn.db.craftMeta.iter().filter(row => row.buildingEntityId === buildingEntityId && isActive(row)).toArray();
+    return {...readReference(conn), crafts};
+}
+
+/** The open crafts in one claim, resolved against the reference tables. */
+export function readClaimSnapshot(conn: PrismConnection, claimEntityId: bigint): CraftSnapshot {
+    const crafts = conn.db.craftMeta.iter().filter(row => row.claimEntityId === claimEntityId && isActive(row)).toArray();
     return {...readReference(conn), crafts};
 }
 
@@ -516,6 +533,47 @@ export function createBuildingRelay(buildingId: Accessor<bigint | null>): CraftR
         setReady(false);
         if (id === null) return;
         const request = connection.requestResource(craftBuildingResource(id), scheduleRebuild);
+        createEffect(() => {
+            const isReady = request.ready();
+            if (isReady) rebuild();
+            setReady(isReady);
+        });
+    });
+
+    return {
+        snapshot,
+        ready,
+        status: connection.status,
+        error: connection.error,
+        reconnect: connection.reconnect,
+    };
+}
+
+/**
+ * Opens the relay for one claim: the reference tables plus that claim's open crafts.
+ * `claimId` is an accessor because the route param is one; the per-claim resource follows it.
+ */
+export function createClaimRelay(claimId: Accessor<bigint | null>): CraftRelay {
+    const [snapshot, setSnapshot] = createSignal<CraftSnapshot>(EMPTY_SNAPSHOT);
+    const [ready, setReady] = createSignal(false);
+    const connection = useConnection(PRISM_SERVER);
+
+    const rebuild = () => {
+        const conn = connection.active();
+        const id = claimId();
+        if (conn && id !== null) setSnapshot(readClaimSnapshot(conn, id));
+    };
+    const scheduleRebuild = leadingAndTrailing(throttle, rebuild, REBUILD_INTERVAL_MS);
+    onCleanup(() => scheduleRebuild.clear());
+
+    onMount(() => connection.requestResource(CRAFT_REFERENCE_RESOURCE, scheduleRebuild));
+
+    createEffect(() => {
+        const id = claimId();
+        setSnapshot(EMPTY_SNAPSHOT);
+        setReady(false);
+        if (id === null) return;
+        const request = connection.requestResource(craftClaimResource(id), scheduleRebuild);
         createEffect(() => {
             const isReady = request.ready();
             if (isReady) rebuild();

@@ -46,5 +46,4 @@ export const CombatDefs: BitCraftToDataDef<CombatActionDesc> = {
         uniqueValuesFilter("Weapon Type", msg`Weapon Type`),
         //rangeFilter("Max Range"),
     ],
-    searchColumns: ["Name"],
 };

@@ -55,6 +55,8 @@ export interface CraftEntry {
      */
     complete: boolean;
     claimName: string | null;
+    /** Claim entity id as a decimal string; `"0"` when the craft is not in a claim. */
+    claimEntityId: string;
     ownerName: string | null;
     /** Building entity id as a decimal string; `"0"` when the relay has no building for the craft. */
     buildingEntityId: string;
@@ -192,6 +194,7 @@ export function craftEntriesFrom(snapshot: CraftSnapshot, bountyAssignments?: Re
             fraction: subject.effortTotal > 0 ? Math.min(effortDone / subject.effortTotal, 1) : 0,
             complete: subject.complete,
             claimName: claim ? claimDisplayName(claim.name) : null,
+            claimEntityId: craft.claimEntityId.toString(),
             ownerName: owner?.name ?? null,
             buildingEntityId: craft.buildingEntityId.toString(),
             buildingDescId: craft.buildingDescId,

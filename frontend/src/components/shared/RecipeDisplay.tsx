@@ -124,7 +124,7 @@ export const RecipeVisual: Component<RecipeVisualProps> = (props) => {
                 </div>
             </Show>
             <Show when={outputs()}>
-                <div class="flex flex-row flex-wrap sm:flex-nowrap justify-center">
+                <div class="flex flex-row flex-wrap justify-center">
                     {outputs()}
                 </div>
             </Show>

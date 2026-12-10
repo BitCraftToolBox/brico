@@ -19,7 +19,6 @@ import {
     filtersEqual,
     type FilterValue,
     openWorkFilter,
-    parseFilter,
     quickWorkFilter,
     type QuickWorkFilterState,
     quickWorkFilterState,
@@ -65,6 +64,7 @@ import {craftEntriesFrom, type CraftEntry} from "~/lib/crafts/entries";
 import {claimAccessFlagLabel, currencyData} from "~/lib/crafts/filter-vocab";
 import {byLabel, craftStaticOptions, SKILL_ORDER} from "~/lib/crafts/options";
 import {type CraftSnapshot, createCraftRelay, EMPTY_SNAPSHOT} from "~/lib/crafts/relay";
+import {redeemSharedFilter} from "~/lib/crafts/shared-filter";
 import {useShownCurrencies} from "~/lib/crafts/shown-currencies";
 import {createCraftWatchRunner, type WatchNotification} from "~/lib/crafts/watches";
 import {breadcrumbCurrent} from "~/lib/game-links";
@@ -256,21 +256,9 @@ export default function CraftBrowser() {
         const active = shareConn.active();
         if (typeof code !== "string" || !active) return;
         setSearchParams({share: undefined}, {replace: true});
-        active.procedures.readSharedFilters({code: code.trim().toUpperCase()})
-            .then(result => {
-                for (const row of result.filters) {
-                    let parsedJson: unknown;
-                    try {
-                        parsedJson = JSON.parse(row.filterJson);
-                    } catch {
-                        continue;
-                    }
-                    const parsed = parseFilter(parsedJson);
-                    if (parsed) {
-                        setFilter(parsed);
-                        return;
-                    }
-                }
+        redeemSharedFilter(active, code)
+            .then(parsed => {
+                if (parsed) setFilter(parsed.filter);
             })
             .catch(() => {/* an invalid/expired code just leaves the filter as it was */});
     });

@@ -12,10 +12,12 @@ import {
     AbilityCustomDesc,
     AbilityUnlockDesc,
     AchievementDesc,
+    BiomeDesc,
     BuildingDesc,
     CargoDesc,
     ClaimTechDesc,
     CollectibleDesc,
+    CompletionCondition,
     ConstructionRecipeDesc,
     ContributionLootDesc,
     CraftingRecipeDesc,
@@ -31,7 +33,9 @@ import {
     ItemListDesc,
     ItemListPossibility,
     ItemStack,
+    ItemStackCompletionCondition,
     ItemType,
+    LevelRequirement,
     PavingTileDesc,
     PillarShapingDesc,
     PlaceableDesc,
@@ -42,6 +46,8 @@ import {
     ProspectingDesc,
     QuestChainDesc,
     QuestDropDesc,
+    QuestRequirement,
+    QuestReward,
     ResourceDesc,
     ResourceGrowthRecipeDesc,
     ResourcePlacementRecipeDesc,
@@ -57,6 +63,7 @@ import {BitCraftTables} from "~/lib/bitcraft-data";
 import {sourceRow} from "~/lib/data-translation";
 import {compareText, trackUILocale} from "~/lib/i18n";
 import {ITEM_LIST_SOURCE_OVERRIDES} from "~/lib/item-list-overrides";
+import {fixFloat} from "~/lib/utils";
 
 const AOC_ID: number = 12345; // Art of Cheating knowledge ID
 
@@ -456,6 +463,73 @@ export function placeablesSpawningEnemy(enemyType: number): PlaceableDesc[] {
     return all.filter(p => p.enemyParamsId?.some(id => ids.has(id)));
 }
 
+/** Biomes a resource spawns in, ordered by biome type. */
+export function biomesForResource(resourceId: number): BiomeDesc[] {
+    const rows = BitCraftTables.CompendiumResourceBiomes.indexedByMulti("resourceId")().get(resourceId);
+    if (!rows) return [];
+    const biomes = BitCraftTables.BiomeDesc.indexedBy("biomeType", true)();
+    return [...new Set(rows.map(r => r.biome))]
+        .sort((a, b) => a - b)
+        .flatMap(id => biomes.get(id) ?? []);
+}
+
+/** Resources that spawn in a given biome. */
+export function resourcesInBiome(biomeType: number): ResourceDesc[] {
+    const rows = BitCraftTables.CompendiumResourceBiomes.indexedByMulti("biome", true)().get(biomeType);
+    if (!rows) return [];
+    const resources = BitCraftTables.ResourceDesc.indexedBy("id")();
+    return [...new Set(rows.map(r => r.resourceId))].flatMap(id => resources.get(id) ?? []);
+}
+
+/** A resource that spawns inside a building's interior, with how many spawn points can produce it. */
+export type InteriorResourceSpawn = { building: BuildingDesc; resource: ResourceDesc; spawnPoints: number };
+
+/**
+ * Building → network → instances → spawns → resource clump (direct, or via a random group's clumps) → resources.
+ * Optionally restricted to one building and/or resource; one entry per building/resource pair.
+ */
+function interiorResourceSpawns(buildingId?: number, resourceId?: number): InteriorResourceSpawn[] {
+    const networks = BitCraftTables.InteriorNetworkDesc.get();
+    if (!networks) return [];
+    const spawnsByInstance = BitCraftTables.InteriorSpawnDesc.indexedByMulti("interiorInstanceId")();
+    const clumps = BitCraftTables.ResourceClumpDesc.indexedBy("id")();
+    const groups = BitCraftTables.InteriorSpawnRandomGroupDesc.indexedBy("id")();
+    const buildings = BitCraftTables.BuildingDesc.indexedBy("id")();
+    const resources = BitCraftTables.ResourceDesc.indexedBy("id")();
+
+    const result: InteriorResourceSpawn[] = [];
+    for (const network of networks) {
+        if (buildingId !== undefined && network.buildingId !== buildingId) continue;
+        const building = buildings.get(network.buildingId);
+        if (!building) continue;
+        const counts = new Map<number, number>();
+        for (const instanceId of network.childInteriorInstances) {
+            for (const spawn of spawnsByInstance.get(instanceId) ?? []) {
+                const clumpIds = spawn.resourceClumpId > 0
+                    ? [spawn.resourceClumpId]
+                    : groups.get(spawn.interiorSpawnRandomGroupId)?.resourceClumpIds ?? [];
+                const ids = new Set(clumpIds.flatMap(c => clumps.get(c)?.resourceId ?? []));
+                for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+            }
+        }
+        for (const [id, spawnPoints] of counts) {
+            const resource = resources.get(id);
+            if (resource && (resourceId === undefined || id === resourceId)) result.push({building, resource, spawnPoints});
+        }
+    }
+    return result;
+}
+
+/** Resources that spawn inside this building's interior (empty if it isn't an interior portal). */
+export function interiorResourcesForBuilding(buildingId: number): InteriorResourceSpawn[] {
+    return interiorResourceSpawns(buildingId).sort((a, b) => compareText(a.resource.name, b.resource.name));
+}
+
+/** Buildings whose interior spawns this resource. */
+export function interiorBuildingsForResource(resourceId: number): InteriorResourceSpawn[] {
+    return interiorResourceSpawns(undefined, resourceId).sort((a, b) => compareText(a.building.name, b.building.name));
+}
+
 /** Prospecting entries for a given biome */
 export function prospectingForBiome(biomeType: number): ProspectingDesc[] {
     const all = BitCraftTables.ProspectingDesc.get();
@@ -549,6 +623,13 @@ export function collectibleRewards(collectibleIds: number[]): CollectibleDesc[] 
     if (!collectibleIds?.length) return [];
     const idx = BitCraftTables.CollectibleDesc.indexedBy("id")();
     return collectibleIds.map(id => idx.get(id)).filter((v): v is CollectibleDesc => !!v);
+}
+
+/** Achievements that reward this collectible */
+export function achievementsRewarding(collectibleId: number): AchievementDesc[] {
+    const all = BitCraftTables.AchievementDesc.get();
+    if (!all) return [];
+    return all.filter(a => a.collectibleRewards?.includes(collectibleId));
 }
 
 /** Premium items that include this collectible */
@@ -777,6 +858,43 @@ export function getItemStackName(stack: ItemStack | undefined): string {
         return cargoIndex.get(stack.itemId)?.name ?? "Cargo #" + stack.itemId;
     }
     return t`Unknown`;
+}
+
+/** Union of all quest requirement/reward/condition entry types. */
+export type QuestEntry = QuestRequirement | QuestReward | CompletionCondition;
+
+/** Plain-text name for a single quest requirement, reward, or condition entry. */
+export function reqOrRewardName(r: QuestEntry): string {
+    switch (r.tag) {
+        case "QuestChain":
+            return BitCraftTables.QuestChainDesc.indexedBy("id")().get(r.value as number)?.name ?? `Quest #${r.value}`;
+        case "Achievement":
+            return BitCraftTables.AchievementDesc.indexedBy("id")().get(r.value as number)?.name ?? `Achievement #${r.value}`;
+        case "Collectible":
+            return BitCraftTables.CollectibleDesc.indexedBy("id")().get(r.value as number)?.name ?? `Collectible #${r.value}`;
+        case "Level": {
+            const lr = r.value as LevelRequirement;
+            return `${BitCraftTables.SkillDesc.indexedBy("id")().get(lr.skillId)?.name ?? "Skill"} Lv. ${lr.level}`;
+        }
+        case "Experience": {
+            const e = r.value as { skillId: number; quantity: number };
+            return `${BitCraftTables.SkillDesc.indexedBy("id")().get(e.skillId)?.name ?? "Skill"}: ${fixFloat(e.quantity)}`;
+        }
+        case "ItemStack": {
+            // CompletionCondition.ItemStack wraps ItemStackCompletionCondition; QuestRequirement/QuestReward wraps ItemStack directly
+            const raw = r.value;
+            const stack: ItemStack = "itemStack" in raw ? (raw as ItemStackCompletionCondition).itemStack : raw as ItemStack;
+            return getItemStackName(stack);
+        }
+        case "EquippedItem": {
+            const id = r.value as number;
+            return BitCraftTables.ItemDesc.indexedBy("id")().get(id)?.name ?? `Item #${id}`;
+        }
+        case "SecondaryKnowledge":
+            return BitCraftTables.SecondaryKnowledgeDesc.indexedBy("id")().get(r.value as number)?.name ?? `Knowledge #${r.value}`;
+        default:
+            return "";
+    }
 }
 
 /** Display name for a food byproduct relationship — the name of the food item eaten */

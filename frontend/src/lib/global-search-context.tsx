@@ -7,11 +7,17 @@ import {
     type GroupedResults,
     type ObjectMatch,
     quickSearch as runQuickSearch,
+    tableSearchPks as runTableSearchPks,
 } from "~/lib/global-search";
 
 interface GlobalSearchContextValue {
     globalSearch: (query: string, maxPerTable?: number, scoreCutoff?: number) => GroupedResults;
     quickSearch: (query: string, maxResults?: number) => ObjectMatch[];
+    /**
+     * Primary keys of the rows of `tableKey` matching `query`; `undefined` means no filter. Reactive
+     * in the index, so it re-evaluates when the data locale changes or data finishes loading.
+     */
+    tableSearchPks: (tableKey: string, query: string) => Set<string | number> | undefined;
 }
 
 const GlobalSearchContext = createContext<GlobalSearchContextValue>();
@@ -36,6 +42,7 @@ export function GlobalSearchProvider(props: { children: JSX.Element; isReady: Ac
             runGlobalSearch(index(), query, maxPerTable, scoreCutoff)
         ),
         quickSearch: (query, maxResults = 15) => runQuickSearch(index(), query, maxResults),
+        tableSearchPks: (tableKey, query) => runTableSearchPks(index(), tableKey, query),
     };
 
     return (

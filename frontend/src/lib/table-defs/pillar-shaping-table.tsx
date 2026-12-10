@@ -20,5 +20,4 @@ export const PillarShapingDefs: BitCraftToDataDef<PillarShapingDesc> = {
         tierFilter(),
         uniqueValuesFilter("Required Knowledge", msg`Required Knowledge`, compareOptions),
     ],
-    searchColumns: ["Name", "Description"],
 };

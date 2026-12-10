@@ -114,5 +114,4 @@ export const EquipmentDefs: BitCraftToDataDef<EquipmentDesc> = {
         tierFilter(),
         rarityFilter()
     ],
-    searchColumns: ["Name"],
 };

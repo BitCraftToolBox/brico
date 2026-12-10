@@ -1,24 +1,13 @@
-import {
-    CompletionCondition,
-    ItemStack,
-    ItemStackCompletionCondition,
-    ItemType,
-    LevelRequirement,
-    QuestChainDesc,
-    QuestRequirement,
-    QuestReward
-} from "@brico/bitcraft-bindings/types";
+import {ItemStack, ItemStackCompletionCondition, ItemType, LevelRequirement, QuestChainDesc, QuestRequirement, QuestReward} from "@brico/bitcraft-bindings/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {AchievementLink, CollectibleLinkById, ItemStackLink, KnowledgeLinkById, LinkedList, QuestChainLinkById, SkillLinkById,} from "~/lib/game-links";
 import {gameText, Label} from "~/lib/labels";
+import {QuestEntry, reqOrRewardName} from "~/lib/relations";
 import {BitCraftToDataDef} from "~/lib/table-utils/base";
 import {boolColumn, boolFilter, headerColumn, rangeFilter, rowActions} from "~/lib/table-utils/column-builders";
 import {fixFloat} from "~/lib/utils";
-
-/** Union of all quest requirement/reward/condition entry types. */
-export type QuestEntry = QuestRequirement | QuestReward | CompletionCondition;
 
 /** Human-readable label for a requirement/reward/condition tag. Resolve with `useLabel()`. */
 export function reqOrRewardTagLabel(tag: string): Label | string {
@@ -32,46 +21,6 @@ export function reqOrRewardTagLabel(tag: string): Label | string {
         case "Experience":        return msg`Experience`;
         case "EquippedItem":      return msg`Equipped Item`;
         default:                  return tag;
-    }
-}
-
-/**
- * Plain-text name for a single requirement, reward, or condition entry.
- * Must be called inside a reactive context (reads SpacetimeDB stores).
- */
-export function reqOrRewardName(r: QuestEntry): string {
-    switch (r.tag) {
-        case "QuestChain":
-            return BitCraftTables.QuestChainDesc.indexedBy("id")().get(r.value as number)?.name ?? `Quest #${r.value}`;
-        case "Achievement":
-            return BitCraftTables.AchievementDesc.indexedBy("id")().get(r.value as number)?.name ?? `Achievement #${r.value}`;
-        case "Collectible":
-            return BitCraftTables.CollectibleDesc.indexedBy("id")().get(r.value as number)?.name ?? `Collectible #${r.value}`;
-        case "Level": {
-            const lr = r.value as LevelRequirement;
-            return `${BitCraftTables.SkillDesc.indexedBy("id")().get(lr.skillId)?.name ?? "Skill"} Lv. ${lr.level}`;
-        }
-        case "Experience": {
-            const e = r.value as { skillId: number; quantity: number };
-            return `${BitCraftTables.SkillDesc.indexedBy("id")().get(e.skillId)?.name ?? "Skill"}: ${fixFloat(e.quantity)}`;
-        }
-        case "ItemStack": {
-            // CompletionCondition.ItemStack wraps ItemStackCompletionCondition; QuestRequirement/QuestReward wraps ItemStack directly
-            const raw = r.value;
-            const stack: ItemStack = "itemStack" in raw ? (raw as ItemStackCompletionCondition).itemStack : raw as ItemStack;
-            if (stack.itemType.tag === ItemType.Cargo.tag) {
-                return BitCraftTables.CargoDesc.indexedBy("id")().get(stack.itemId)?.name ?? `Cargo #${stack.itemId}`;
-            }
-            return BitCraftTables.ItemDesc.indexedBy("id")().get(stack.itemId)?.name ?? `Item #${stack.itemId}`;
-        }
-        case "EquippedItem": {
-            const id = r.value as number;
-            return BitCraftTables.ItemDesc.indexedBy("id")().get(id)?.name ?? `Item #${id}`;
-        }
-        case "SecondaryKnowledge":
-            return BitCraftTables.SecondaryKnowledgeDesc.indexedBy("id")().get(r.value as number)?.name ?? `Knowledge #${r.value}`;
-        default:
-            return "";
     }
 }
 
@@ -170,5 +119,4 @@ export const QuestChainDefs: BitCraftToDataDef<QuestChainDesc> = {
         boolFilter("Unstartable", msg`Unstartable`),
         boolFilter("Is Secret", gameText(msg`Secret`)),
     ],
-    searchColumns: ["Name", "Requirements", "Rewards"],
 };

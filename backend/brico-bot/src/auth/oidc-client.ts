@@ -1,6 +1,6 @@
 /**
  * oidc-client.ts — a minimal Authorization Code + PKCE (S256) relying-party client against any
- * spec-compliant OIDC issuer, used for BitAuth (`https://auth.trinit.is`).
+ * spec-compliant OIDC issuer, used for BitAuth (`https://auth.rumbagh.app`).
  *
  * Deliberately generic rather than hardcoding BitAuth's `/connect/*` paths: those are that specific
  * issuer's routes, but OIDC discovery (`/.well-known/openid-configuration`) is the standard way to
@@ -11,7 +11,7 @@ import {createRemoteJWKSet, jwtVerify} from "jose";
 
 interface OidcDiscovery {
     /** The issuer's own canonical self-identification — not necessarily byte-identical to the
-     * configured base URL (BitAuth's discovery document declares `https://auth.trinit.is/`, with a
+     * configured base URL (BitAuth's discovery document declares `https://auth.rumbagh.app/`, with a
      * trailing slash, verified against its live `/.well-known/openid-configuration`). This is what
      * must be checked against an ID token's `iss` claim, never the configured value — see below. */
     issuer: string;
@@ -22,7 +22,7 @@ interface OidcDiscovery {
 
 export interface OidcClientConfig {
     /** Base URL discovery is fetched from (`<issuer>/.well-known/openid-configuration`), e.g.
-     * `https://auth.trinit.is` — need not exactly match the `issuer` an ID token actually carries;
+     * `https://auth.rumbagh.app` — need not exactly match the `issuer` an ID token actually carries;
      * that value is read from the discovery document itself (see `OidcDiscovery.issuer`), never
      * from this config, since the two can differ by a trailing slash. */
     issuer: string;

@@ -1,4 +1,4 @@
-import {CollectibleDesc, CollectibleType, DeployableDesc, PremiumItemDesc, SecondaryKnowledgeDesc} from "@brico/bitcraft-bindings/types";
+import {AchievementDesc, CollectibleDesc, CollectibleType, DeployableDesc, PremiumItemDesc, SecondaryKnowledgeDesc} from "@brico/bitcraft-bindings/types";
 import {msg} from "@lingui/core/macro";
 import {useParams} from "@solidjs/router";
 import {createMemo, Show} from "solid-js";
@@ -10,12 +10,12 @@ import {KnowledgeTable} from "~/components/shared/RelTablePresets";
 import {BitCraftTables, useTablesLoading} from "~/lib/bitcraft-data";
 import {chatLink} from "~/lib/chat-links";
 import {translateGameText} from "~/lib/data-translation";
-import {IconLink, ItemLink, pageIcon, PremiumItemLink} from "~/lib/game-links";
+import {AchievementLink, IconLink, ItemLink, pageIcon, PremiumItemLink} from "~/lib/game-links";
 import {collectibleTypeLabel} from "~/lib/game-strings";
 import {gameText} from "~/lib/labels";
 import {collectibleDressingRoomHref, collectibleModelPath, HAIR_COLOR_PREVIEW_STYLE, hairColorPreview, MASK_PATTERN_PARTS,} from "~/lib/models";
 import {ogImageForAsset} from "~/lib/og-meta";
-import {premiumItemsIncluding, questsRequiring, questsRewarding, questsWithStageCondition} from "~/lib/relations";
+import {achievementsRewarding, premiumItemsIncluding, questsRequiring, questsRewarding, questsWithStageCondition} from "~/lib/relations";
 import {questRequirementsTab, questRewardsTab} from "~/lib/table-utils/detail-tab-builders";
 
 export default function CollectibleDetail() {
@@ -69,6 +69,11 @@ export default function CollectibleDetail() {
     const premiumItems = createMemo(() => {
         const c = collectible();
         return c ? premiumItemsIncluding(c.id) : [];
+    });
+
+    const achievements = createMemo(() => {
+        const c = collectible();
+        return c ? achievementsRewarding(c.id) : [];
     });
 
     const deployables = createMemo(() => {
@@ -138,6 +143,18 @@ export default function CollectibleDetail() {
                             {header: msg`Quantity`, cell: p => <span>{p.collectibleIds.filter(id => id === collectible()?.id).length * p.quantity}</span>},
                             {header: msg`Price`, cell: p => <HexiteShardPrice amount={p.price}/>},
                             {header: msg`Enabled`, cell: p => <>{translateGameText(p.isEnabled ? "Yes" : "No")}</>},
+                        ]}/>
+                    )
+                },
+                {
+                    id: "achievements",
+                    label: gameText(msg`Achievements`),
+                    count: achievements().length,
+                    showWhenEmpty: false,
+                    content: () => (
+                        <RelTable<AchievementDesc> data={achievements()} columns={[
+                            {header: gameText(msg`Achievement`), cell: a => <AchievementLink id={a.id} name={a.name}/>},
+                            {header: gameText(msg`Achievement Points`), cell: a => <span>{a.pointsReward}</span>},
                         ]}/>
                     )
                 },

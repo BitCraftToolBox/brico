@@ -89,7 +89,7 @@ export default function BuffDetail() {
             }
         }
         for (const ability of BitCraftTables.AbilityCustomDesc.get() ?? []) {
-            if (ability.buffs.some(e => e.buffId === b.id) || ability.requiredBuffIds?.includes(b.id)) {
+            if (ability.buffs.some(e => e.buffId === b.id)) {
                 entries.push({
                     href: `/database/ability/${ability.id}`,
                     iconPage: "Abilities",
@@ -118,6 +118,17 @@ export default function BuffDetail() {
                 })
             }
         }
+        const resources = BitCraftTables.ResourceDesc.indexedBy("id")();
+        for (const extraction of BitCraftTables.ExtractionRecipeDesc.get() ?? []) {
+            if (extraction.selfBuffs?.some(e => e.buffId === b.id)) {
+                const resource = resources.get(extraction.resourceId);
+                entries.push({
+                    href: `/database/resource/${extraction.resourceId}`,
+                    iconPage: "Resources",
+                    name: resource?.name ?? `Resource #${extraction.resourceId}`,
+                })
+            }
+        }
         const equips = BitCraftTables.EquipmentDesc.indexedByMulti("equipmentBuffId")().get(b.id);
         if (equips?.length) {
             entries.push(...equips.map(eq => {
@@ -127,6 +138,35 @@ export default function BuffDetail() {
                     name: itemIdx.get(eq.itemId)?.name ?? `Equipment #${eq.itemId}`,
                 } satisfies SourceEntry
             }));
+        }
+        return entries;
+    });
+
+    const usedBy = createMemo((): SourceEntry[] => {
+        const b = buff();
+        if (!b) return [];
+        const entries: SourceEntry[] = [];
+        const resources = BitCraftTables.ResourceDesc.indexedBy("id")();
+        const seenResources = new Set<number>();
+        for (const extraction of BitCraftTables.ExtractionRecipeDesc.get() ?? []) {
+            if (seenResources.has(extraction.resourceId)) continue;
+            if (extraction.requiredBuffs?.some(e => e.buffId === b.id)) {
+                seenResources.add(extraction.resourceId);
+                entries.push({
+                    href: `/database/resource/${extraction.resourceId}`,
+                    iconPage: "Resources",
+                    name: resources.get(extraction.resourceId)?.name ?? `Resource #${extraction.resourceId}`,
+                });
+            }
+        }
+        for (const ability of BitCraftTables.AbilityCustomDesc.get() ?? []) {
+            if (ability.requiredBuffIds?.includes(b.id)) {
+                entries.push({
+                    href: `/database/ability/${ability.id}`,
+                    iconPage: "Abilities",
+                    name: ability.abilityName || `Ability #${ability.id}`,
+                });
+            }
         }
         return entries;
     });
@@ -155,6 +195,19 @@ export default function BuffDetail() {
                         data={sources()}
                         columns={[{
                             header: msg`Source`,
+                            cell: row => <IconLink href={row.href} icon={pageIcon(row.iconPage)}>{row.name}</IconLink>,
+                        }]}
+                    />,
+                },
+                {
+                    id: "used-by",
+                    label: msg`Used by`,
+                    count: usedBy().length,
+                    showWhenEmpty: false,
+                    content: () => <RelTable
+                        data={usedBy()}
+                        columns={[{
+                            header: msg`Used by`,
                             cell: row => <IconLink href={row.href} icon={pageIcon(row.iconPage)}>{row.name}</IconLink>,
                         }]}
                     />,

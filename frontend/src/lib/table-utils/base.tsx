@@ -16,7 +16,6 @@ declare module "@tanstack/table-core" {
 export type BitCraftToDataDef<T> = {
     columns: ColumnDef<T, any>[];
     facetedFilters?: FilterSetupProps<T, any>[];
-    searchColumns?: string[];
 };
 
 export type AccessorKey<T, V = any> = {
