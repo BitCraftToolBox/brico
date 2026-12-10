@@ -358,7 +358,6 @@ export const ItemListDisplay: Component<{
                                     stack={{itemId: avg.itemId, itemType: avg.itemType, quantity: avg.avgQty} as ItemStack}
                                     displayQty={displayQtyFor(avg)}
                                     small={props.small ?? true}
-                                    noInteract
                                 />
                             )}
                         </For>
