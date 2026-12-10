@@ -745,6 +745,10 @@ msgstr "crwdns4444:0crwdne4444:0"
 msgid "now matches"
 msgstr "crwdns5764:0crwdne5764:0"
 
+#: src/routes/database/resource/[id].tsx
+msgid "Found in"
+msgstr ""
+
 #: src/routes/account/loyalty.tsx
 msgid "Could not delete loyalty reward"
 msgstr "crwdns5766:0crwdne5766:0"
@@ -1151,6 +1155,11 @@ msgstr "crwdns4514:0crwdne4514:0"
 msgid "Secret"
 msgstr "crwdns4516:0crwdne4516:0"
 
+#: src/routes/database/building/[id].tsx
+#: src/routes/database/resource/[id].tsx
+msgid "Spawn Points"
+msgstr ""
+
 #: src/lib/table-defs/creature-table.tsx
 #: src/routes/database/creature/[id].tsx
 msgid "Evasion"
@@ -1256,6 +1265,10 @@ msgstr "crwdns6858:0crwdne6858:0"
 #: src/lib/sidebar-items.ts
 msgid "Item Details"
 msgstr "crwdns4534:0crwdne4534:0"
+
+#: src/routes/database/building/[id].tsx
+msgid "Interior Spawns"
+msgstr ""
 
 #: src/lib/crafts/funding-vocab.ts
 msgid "Funded"
@@ -3926,6 +3939,7 @@ msgstr "crwdns5062:0crwdne5062:0"
 msgid "Max Damage"
 msgstr "crwdns5064:0crwdne5064:0"
 
+#: src/routes/database/building/[id].tsx
 #: src/routes/database/creature/[id].tsx
 msgid "Resource"
 msgstr "crwdns6756:0crwdne6756:0"
@@ -4172,6 +4186,7 @@ msgstr "crwdns5110:0crwdne5110:0"
 
 #: src/lib/crafts/filter-vocab.ts
 #: src/lib/recipe-stats.tsx
+#: src/routes/database/resource/[id].tsx
 #: src/routes/tools/crafts/[id].tsx
 #: src/routes/tools/crafts/building/[id].tsx
 msgid "Building"

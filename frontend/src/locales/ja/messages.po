@@ -745,6 +745,10 @@ msgstr "プレイヤーアビリティ"
 msgid "now matches"
 msgstr ""
 
+#: src/routes/database/resource/[id].tsx
+msgid "Found in"
+msgstr ""
+
 #: src/routes/account/loyalty.tsx
 msgid "Could not delete loyalty reward"
 msgstr ""
@@ -1151,6 +1155,11 @@ msgstr "武器"
 msgid "Secret"
 msgstr "秘密"
 
+#: src/routes/database/building/[id].tsx
+#: src/routes/database/resource/[id].tsx
+msgid "Spawn Points"
+msgstr ""
+
 #: src/lib/table-defs/creature-table.tsx
 #: src/routes/database/creature/[id].tsx
 msgid "Evasion"
@@ -1256,6 +1265,10 @@ msgstr ""
 #: src/lib/sidebar-items.ts
 msgid "Item Details"
 msgstr "アイテムの詳細"
+
+#: src/routes/database/building/[id].tsx
+msgid "Interior Spawns"
+msgstr ""
 
 #: src/lib/crafts/funding-vocab.ts
 msgid "Funded"
@@ -3926,6 +3939,7 @@ msgstr "取得時間"
 msgid "Max Damage"
 msgstr "最大ダメージ"
 
+#: src/routes/database/building/[id].tsx
 #: src/routes/database/creature/[id].tsx
 msgid "Resource"
 msgstr ""
@@ -4172,6 +4186,7 @@ msgstr "タグ"
 
 #: src/lib/crafts/filter-vocab.ts
 #: src/lib/recipe-stats.tsx
+#: src/routes/database/resource/[id].tsx
 #: src/routes/tools/crafts/[id].tsx
 #: src/routes/tools/crafts/building/[id].tsx
 msgid "Building"

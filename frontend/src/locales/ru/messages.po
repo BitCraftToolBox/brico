@@ -745,6 +745,10 @@ msgstr ""
 msgid "now matches"
 msgstr ""
 
+#: src/routes/database/resource/[id].tsx
+msgid "Found in"
+msgstr ""
+
 #: src/routes/account/loyalty.tsx
 msgid "Could not delete loyalty reward"
 msgstr ""
@@ -1151,6 +1155,11 @@ msgstr "Оружие"
 msgid "Secret"
 msgstr "Секрет"
 
+#: src/routes/database/building/[id].tsx
+#: src/routes/database/resource/[id].tsx
+msgid "Spawn Points"
+msgstr ""
+
 #: src/lib/table-defs/creature-table.tsx
 #: src/routes/database/creature/[id].tsx
 msgid "Evasion"
@@ -1256,6 +1265,10 @@ msgstr ""
 #: src/lib/sidebar-items.ts
 msgid "Item Details"
 msgstr "Описание предметов"
+
+#: src/routes/database/building/[id].tsx
+msgid "Interior Spawns"
+msgstr ""
 
 #: src/lib/crafts/funding-vocab.ts
 msgid "Funded"
@@ -3926,6 +3939,7 @@ msgstr ""
 msgid "Max Damage"
 msgstr ""
 
+#: src/routes/database/building/[id].tsx
 #: src/routes/database/creature/[id].tsx
 msgid "Resource"
 msgstr ""
@@ -4172,6 +4186,7 @@ msgstr "Теги"
 
 #: src/lib/crafts/filter-vocab.ts
 #: src/lib/recipe-stats.tsx
+#: src/routes/database/resource/[id].tsx
 #: src/routes/tools/crafts/[id].tsx
 #: src/routes/tools/crafts/building/[id].tsx
 msgid "Building"

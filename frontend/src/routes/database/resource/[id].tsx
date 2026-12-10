@@ -11,10 +11,19 @@ import {ResourceIcon} from "~/components/shared/GameIcon";
 import {ExtractionRecipePanel, RecipeSelect, ResourceDepletionPanel, ResourceGrowthPanel} from "~/components/shared/RecipeDisplay";
 import {BitCraftTables, useTablesLoading} from "~/lib/bitcraft-data";
 import {chatLink} from "~/lib/chat-links";
-import {BiomeLink, IconLink} from "~/lib/game-links";
+import {BiomeLink, BuildingLink, IconLink} from "~/lib/game-links";
 import {ogImageForAsset} from "~/lib/og-meta";
 import {prospectingForResource} from "~/lib/recipe-stats";
-import {biomesForResource, enemiesForResource, extractionRecipeForResource, resourceGrowthFrom, resourceGrowthInto, resourcesYieldingResource} from "~/lib/relations";
+import {
+    biomesForResource,
+    enemiesForResource,
+    extractionRecipeForResource,
+    interiorBuildingsForResource,
+    InteriorResourceSpawn,
+    resourceGrowthFrom,
+    resourceGrowthInto,
+    resourcesYieldingResource
+} from "~/lib/relations";
 import {useSettings} from "~/lib/settings";
 import {enemySpawnsTab} from "~/lib/table-utils/detail-tab-builders.tsx";
 import {readableSeconds} from "~/lib/utils";
@@ -50,6 +59,7 @@ export default function ResourceDetail() {
     });
 
     const biomes = createMemo(() => resource() ? biomesForResource(resource()!.id) : []);
+    const interiorBuildings = createMemo(() => resource() ? interiorBuildingsForResource(resource()!.id) : []);
 
     const hasDepletion = createMemo(() => (resource()?.onDestroyYield?.length ?? 0) > 0);
     const hasDepletionResource = createMemo(() => (resource()?.onDestroyYieldResourceId ?? 0) > 0);
@@ -198,6 +208,21 @@ export default function ResourceDetail() {
                             columns={[
                                 {header: msg`Name`, cell: (row) => <BiomeLink biomeType={row.biomeType} name={row.name}/>},
                                 {header: msg`Description`, cell: (row) => <span class="text-muted-foreground text-xs">{row.description}</span>},
+                            ]}
+                        />
+                    ),
+                },
+                {
+                    id: "found-in",
+                    label: msg`Found in`,
+                    count: interiorBuildings().length,
+                    showWhenEmpty: false,
+                    content: () => (
+                        <RelTable<InteriorResourceSpawn>
+                            data={interiorBuildings()}
+                            columns={[
+                                {header: msg`Building`, cell: row => <BuildingLink id={row.building.id} name={row.building.name}/>},
+                                {header: msg`Spawn Points`, cell: row => row.spawnPoints},
                             ]}
                         />
                     ),

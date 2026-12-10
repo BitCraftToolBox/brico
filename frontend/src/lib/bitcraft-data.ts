@@ -30,6 +30,10 @@ import {
     FloatingPlatformDesc,
     FoodDesc,
     GateDesc,
+    InteriorInstanceDesc,
+    InteriorNetworkDesc,
+    InteriorSpawnDesc,
+    InteriorSpawnRandomGroupDesc,
     ItemConversionRecipeDesc,
     ItemDesc,
     ItemListDesc,
@@ -423,6 +427,10 @@ export const BitCraftTables = {
     'AbilityCustomDesc': cache<AbilityCustomDesc>('ability_custom_desc', AbilityCustomDesc),
     'AbilityUnlockDesc': cache<AbilityUnlockDesc>('ability_unlock_desc', AbilityUnlockDesc),
     'SkillLevelKnowledgeDesc': cache<SkillLevelKnowledgeDesc>('skill_level_knowledge_desc', SkillLevelKnowledgeDesc),
+    'InteriorNetworkDesc': cache<InteriorNetworkDesc>('interior_network_desc', InteriorNetworkDesc),
+    'InteriorInstanceDesc': cache<InteriorInstanceDesc>('interior_instance_desc', InteriorInstanceDesc),
+    'InteriorSpawnDesc': cache<InteriorSpawnDesc>('interior_spawn_desc', InteriorSpawnDesc),
+    'InteriorSpawnRandomGroupDesc': cache<InteriorSpawnRandomGroupDesc>('interior_spawn_random_group_desc', InteriorSpawnRandomGroupDesc),
     'CompendiumResourceBiomes': cache<CompendiumResourceBiome>('compendium_resource_biomes', CompendiumResourceBiome)
 };
 

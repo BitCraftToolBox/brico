@@ -481,6 +481,55 @@ export function resourcesInBiome(biomeType: number): ResourceDesc[] {
     return [...new Set(rows.map(r => r.resourceId))].flatMap(id => resources.get(id) ?? []);
 }
 
+/** A resource that spawns inside a building's interior, with how many spawn points can produce it. */
+export type InteriorResourceSpawn = { building: BuildingDesc; resource: ResourceDesc; spawnPoints: number };
+
+/**
+ * Building → network → instances → spawns → resource clump (direct, or via a random group's clumps) → resources.
+ * Optionally restricted to one building and/or resource; one entry per building/resource pair.
+ */
+function interiorResourceSpawns(buildingId?: number, resourceId?: number): InteriorResourceSpawn[] {
+    const networks = BitCraftTables.InteriorNetworkDesc.get();
+    if (!networks) return [];
+    const spawnsByInstance = BitCraftTables.InteriorSpawnDesc.indexedByMulti("interiorInstanceId")();
+    const clumps = BitCraftTables.ResourceClumpDesc.indexedBy("id")();
+    const groups = BitCraftTables.InteriorSpawnRandomGroupDesc.indexedBy("id")();
+    const buildings = BitCraftTables.BuildingDesc.indexedBy("id")();
+    const resources = BitCraftTables.ResourceDesc.indexedBy("id")();
+
+    const result: InteriorResourceSpawn[] = [];
+    for (const network of networks) {
+        if (buildingId !== undefined && network.buildingId !== buildingId) continue;
+        const building = buildings.get(network.buildingId);
+        if (!building) continue;
+        const counts = new Map<number, number>();
+        for (const instanceId of network.childInteriorInstances) {
+            for (const spawn of spawnsByInstance.get(instanceId) ?? []) {
+                const clumpIds = spawn.resourceClumpId > 0
+                    ? [spawn.resourceClumpId]
+                    : groups.get(spawn.interiorSpawnRandomGroupId)?.resourceClumpIds ?? [];
+                const ids = new Set(clumpIds.flatMap(c => clumps.get(c)?.resourceId ?? []));
+                for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+            }
+        }
+        for (const [id, spawnPoints] of counts) {
+            const resource = resources.get(id);
+            if (resource && (resourceId === undefined || id === resourceId)) result.push({building, resource, spawnPoints});
+        }
+    }
+    return result;
+}
+
+/** Resources that spawn inside this building's interior (empty if it isn't an interior portal). */
+export function interiorResourcesForBuilding(buildingId: number): InteriorResourceSpawn[] {
+    return interiorResourceSpawns(buildingId).sort((a, b) => compareText(a.resource.name, b.resource.name));
+}
+
+/** Buildings whose interior spawns this resource. */
+export function interiorBuildingsForResource(resourceId: number): InteriorResourceSpawn[] {
+    return interiorResourceSpawns(undefined, resourceId).sort((a, b) => compareText(a.building.name, b.building.name));
+}
+
 /** Prospecting entries for a given biome */
 export function prospectingForBiome(biomeType: number): ProspectingDesc[] {
     const all = BitCraftTables.ProspectingDesc.get();

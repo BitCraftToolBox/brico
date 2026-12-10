@@ -15,12 +15,12 @@ import {BitCraftTables, useTablesLoading} from "~/lib/bitcraft-data";
 import {getBuildingTier} from "~/lib/bitcraft-utils";
 import {chatLink} from "~/lib/chat-links";
 import {sourceRow} from "~/lib/data-translation";
-import {BiomeLink, BuffLinkById, LinkedList, PlaceableLink} from "~/lib/game-links";
+import {BiomeLink, BuffLinkById, LinkedList, PlaceableLink, ResourceLink} from "~/lib/game-links";
 import {trackUILocale} from "~/lib/i18n";
 import {gateParts, wallRunParts} from "~/lib/models";
 import {ogImageForAsset} from "~/lib/og-meta";
 import {getInteractionName} from "~/lib/placeables";
-import {constructionRecipeForBuilding, deconstructionRecipeForBuilding, resourcesSpawningBuilding} from "~/lib/relations";
+import {constructionRecipeForBuilding, deconstructionRecipeForBuilding, interiorResourcesForBuilding, InteriorResourceSpawn, resourcesSpawningBuilding} from "~/lib/relations";
 import {constructionCombinedSingleTab} from "~/lib/table-utils/detail-tab-builders";
 import {fixFloat, readableSeconds, undefinedIfZero} from "~/lib/utils";
 
@@ -64,6 +64,11 @@ export default function BuildingDetail() {
         const b = building();
         if (!b) return [];
         return resourcesSpawningBuilding(b.id);
+    });
+
+    const interiorResources = createMemo(() => {
+        const b = building();
+        return b ? interiorResourcesForBuilding(b.id) : [];
     });
 
     const buffCount = createMemo(() =>
@@ -264,6 +269,21 @@ export default function BuildingDetail() {
                             recipes={extractedFrom()}
                             nameFor={r => r.name}
                             render={r => <ResourceDepletionPanel resource={r}/>}
+                        />
+                    ),
+                },
+                {
+                    id: "interior-spawns",
+                    label: msg`Interior Spawns`,
+                    count: interiorResources().length,
+                    showWhenEmpty: false,
+                    content: () => (
+                        <RelTable<InteriorResourceSpawn>
+                            data={interiorResources()}
+                            columns={[
+                                {header: msg`Resource`, cell: row => <ResourceLink id={row.resource.id} name={row.resource.name}/>},
+                                {header: msg`Spawn Points`, cell: row => row.spawnPoints},
+                            ]}
                         />
                     ),
                 },

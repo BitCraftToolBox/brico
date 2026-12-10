@@ -740,6 +740,10 @@ msgstr "Player Ability"
 msgid "now matches"
 msgstr "now matches"
 
+#: src/routes/database/resource/[id].tsx
+msgid "Found in"
+msgstr "Found in"
+
 #: src/routes/account/loyalty.tsx
 msgid "Could not delete loyalty reward"
 msgstr "Could not delete loyalty reward"
@@ -1146,6 +1150,11 @@ msgstr "Weapons"
 msgid "Secret"
 msgstr "Secret"
 
+#: src/routes/database/building/[id].tsx
+#: src/routes/database/resource/[id].tsx
+msgid "Spawn Points"
+msgstr "Spawn Points"
+
 #: src/lib/table-defs/creature-table.tsx
 #: src/routes/database/creature/[id].tsx
 msgid "Evasion"
@@ -1251,6 +1260,10 @@ msgstr "Price"
 #: src/lib/sidebar-items.ts
 msgid "Item Details"
 msgstr "Item Details"
+
+#: src/routes/database/building/[id].tsx
+msgid "Interior Spawns"
+msgstr "Interior Spawns"
 
 #: src/lib/crafts/funding-vocab.ts
 msgid "Funded"
@@ -3921,6 +3934,7 @@ msgstr "Pick Up Time"
 msgid "Max Damage"
 msgstr "Max Damage"
 
+#: src/routes/database/building/[id].tsx
 #: src/routes/database/creature/[id].tsx
 msgid "Resource"
 msgstr "Resource"
@@ -4167,6 +4181,7 @@ msgstr "Tags"
 
 #: src/lib/crafts/filter-vocab.ts
 #: src/lib/recipe-stats.tsx
+#: src/routes/database/resource/[id].tsx
 #: src/routes/tools/crafts/[id].tsx
 #: src/routes/tools/crafts/building/[id].tsx
 msgid "Building"
