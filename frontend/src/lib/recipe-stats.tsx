@@ -14,6 +14,7 @@ import {
     CraftingRecipeDesc,
     DeconstructionRecipeDesc,
     ExperienceStackF32,
+    ExtractionBuffRequirement,
     ExtractionRecipeDesc,
     ItemConversionRecipeDesc,
     ItemStack,
@@ -38,7 +39,19 @@ import {Trans} from "@lingui/solid/macro";
 import {JSX, Show} from "solid-js";
 import {Tooltip, TooltipContent, TooltipTrigger} from "~/components/ui/tooltip";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {BiomeLink, IconLink, IconSpan, KnowledgeLinkById, knowledgeStatIcon, LinkedList, pageIcon, SkillLink, skillStatIcon, toolStatIcon,} from "~/lib/game-links";
+import {
+    BiomeLink,
+    BuildingLinkById,
+    IconLink,
+    IconSpan,
+    KnowledgeLinkById,
+    knowledgeStatIcon,
+    LinkedList,
+    pageIcon,
+    SkillLink,
+    skillStatIcon,
+    toolStatIcon,
+} from "~/lib/game-links";
 import {skillCategoryLabel} from "~/lib/game-strings";
 import {trackUILocale} from "~/lib/i18n";
 import {gameText, useLabel} from "~/lib/labels";
@@ -299,6 +312,7 @@ export function extractionStatLines(recipe: ExtractionRecipeDesc, resource?: Res
     addSkillProgressInfo(lines, recipe);
     addKnowledgeRequirements(lines, recipe);
     addPlaceableSelfBuffs(lines, recipe.selfBuffs);
+    addRequiredBuffs(lines, recipe.requiredBuffs);
     return lines;
 }
 
@@ -465,6 +479,15 @@ export function placementStatLines(placement: PlaceablePlacementDesc): StatLine[
             </LinkedList>
         ]);
     }
+    if (placement.acceptableRiverPlatforms?.length) {
+        const platformIds = placement.acceptableRiverPlatforms;
+        lines.push([
+            () => <IconSpan icon={pageIcon("Structures")}><Trans>Platforms</Trans></IconSpan>,
+            () => <LinkedList>
+                {platformIds.map(id => <BuildingLinkById id={id} showIcon={false}/>)}
+            </LinkedList>
+        ]);
+    }
     if (placement.requiredInteriorTier > 0) {
         lines.push([t`Interior Tier`, placement.requiredInteriorTier]);
     }
@@ -484,6 +507,23 @@ export function placementStatLines(placement: PlaceablePlacementDesc): StatLine[
         if (pair) lines.push(pair as StatLine);
     });
     addKnowledgeRequirements(lines, placement);
+
+    lines.push([t`Mass Placeable`, placement.massPlaceable ? t`Yes` : t`No`]);
+    if (placement.massPlaceable) {
+        placement.massPlaceLevelRequirements?.forEach(req => {
+            const pair = skillReqPair(req, skillData);
+            if (pair) lines.push([t`Mass Place Level`, pair[1]]);
+        });
+        if (placement.massPlaceRequiredKnowledges?.length) {
+            const ids = Array.from(new Set(placement.massPlaceRequiredKnowledges));
+            lines.push([
+                () => <IconSpan icon={knowledgeStatIcon()}><Trans>Mass Place Knowledge</Trans></IconSpan>,
+                () => <LinkedList>
+                    {ids.map(id => <KnowledgeLinkById id={id} showIcon={false}/>)}
+                </LinkedList>
+            ]);
+        }
+    }
 
     const groupIdx = BitCraftTables.PlaceableGroupDesc.get();
     const groupLimits = (groupIdx ?? [])
@@ -541,6 +581,27 @@ function addPlaceableSelfBuffs(lines: StatLine[], placeableBuffs: PlaceableSelfB
                             </TooltipContent>
                         </Tooltip>
                     }
+                </IconLink>
+            )
+        ] satisfies StatLine;
+    }));
+}
+
+function addRequiredBuffs(lines: StatLine[], requiredBuffs: ExtractionBuffRequirement[] | undefined) {
+    if (!requiredBuffs?.length) {
+        return;
+    }
+    const buffIdx = BitCraftTables.BuffDesc.indexedBy("id")();
+    lines.push(...requiredBuffs.map(b => {
+        const buff = buffIdx.get(b.buffId);
+        return [
+            () => (
+                <IconSpan icon={pageIcon("Buffs")}><Trans>Required Buff</Trans></IconSpan>
+            ),
+            () => (
+                <IconLink href={`/database/buff/${b.buffId}`}>
+                    {buff?.description ?? `Buff #${b.buffId}`}
+                    {b.consume ? <span class="text-muted-foreground"><Trans>(consumed)</Trans></span> : null}
                 </IconLink>
             )
         ] satisfies StatLine;

@@ -206,6 +206,10 @@ msgstr "Type"
 msgid "In Item Lists"
 msgstr "In Item Lists"
 
+#: src/routes/database/building/[id].tsx
+msgid "Fuel Label"
+msgstr "Fuel Label"
+
 #: src/routes/database/buff/[id].tsx
 msgid "Warn Time"
 msgstr "Warn Time"
@@ -855,6 +859,10 @@ msgstr "Step Height"
 msgid "Payment"
 msgstr "Payment"
 
+#: src/routes/database/building/[id].tsx
+msgid "Fuel Drain per Hour"
+msgstr "Fuel Drain per Hour"
+
 #: src/lib/sidebar-items.ts
 #: src/routes/account/bounties.tsx
 #: src/routes/settings.tsx
@@ -1229,6 +1237,11 @@ msgstr "Quests"
 msgid "Yields when eaten"
 msgstr "Yields when eaten"
 
+#: src/routes/database/cargo/[id].tsx
+#: src/routes/database/item/[id].tsx
+msgid "Can list on marketplace"
+msgstr "Can list on marketplace"
+
 #: src/lib/table-defs/premium-items-table.tsx
 #: src/routes/database/collectible/[id].tsx
 #: src/routes/database/premium-item/[id].tsx
@@ -1317,6 +1330,10 @@ msgstr "<0>Shift</0>+<1>Enter</1> for full results · ←→ switch tabs"
 msgid "% Nodes for Max Contribution"
 msgstr "% Nodes for Max Contribution"
 
+#: src/lib/recipe-stats.tsx
+msgid "Mass Place Knowledge"
+msgstr "Mass Place Knowledge"
+
 #: src/routes/account/settings.tsx
 msgid "Show a toast when someone replies to your comment."
 msgstr "Show a toast when someone replies to your comment."
@@ -1368,6 +1385,7 @@ msgstr "Released"
 
 #: src/components/shared/RecipeDisplay.tsx
 #: src/routes/database/ability/[id].tsx
+#: src/routes/database/building/[id].tsx
 #: src/routes/database/creature/[id].tsx
 #: src/routes/database/deployable/[id].tsx
 msgid "Radius"
@@ -1598,6 +1616,7 @@ msgid "Diff"
 msgstr "Diff"
 
 #: src/lib/table-utils/detail-tab-builders.tsx
+#: src/routes/database/building/[id].tsx
 msgid "Interactions"
 msgstr "Interactions"
 
@@ -1904,6 +1923,7 @@ msgctxt "not equals"
 msgid "{field} {cmpEl} {value}"
 msgstr "{field} {cmpEl} {value}"
 
+#: src/lib/recipe-stats.tsx
 #: src/routes/database/quest-chain/[id].tsx
 msgid "(consumed)"
 msgstr "(consumed)"
@@ -1919,6 +1939,10 @@ msgstr "Go to last page"
 #: src/lib/crafts/error-vocab.ts
 msgid "That end date is out of range."
 msgstr "That end date is out of range."
+
+#: src/routes/database/cargo/[id].tsx
+msgid "Can store in deployables"
+msgstr "Can store in deployables"
 
 #: src/routes/database/item/[id].tsx
 msgid "Durability"
@@ -1972,6 +1996,10 @@ msgstr "Minimum distance to Claims"
 #: src/components/account/ApiKeysCard.tsx
 msgid "Done"
 msgstr "Done"
+
+#: src/routes/database/building/[id].tsx
+msgid "Max Fuel"
+msgstr "Max Fuel"
 
 #: src/lib/crafts/error-vocab.ts
 msgid "That link code is unknown or has expired."
@@ -2140,6 +2168,10 @@ msgstr "Click to toggle between percentage and weight"
 #: src/lib/table-defs/prospecting-table.tsx
 msgid "Contribution"
 msgstr "Contribution"
+
+#: src/lib/recipe-stats.tsx
+msgid "Platforms"
+msgstr "Platforms"
 
 #: src/components/crafts/FundingStatus.tsx
 msgid "Held for crafters:"
@@ -2458,6 +2490,7 @@ msgstr "Max Range"
 msgid "Light, dark, or follow your system preference."
 msgstr "Light, dark, or follow your system preference."
 
+#: src/routes/database/building/[id].tsx
 #: src/routes/database/creature/[id].tsx
 msgid "Output"
 msgstr "Output"
@@ -2937,6 +2970,10 @@ msgstr "Read Payouts"
 msgid "Choose the languages used for Brico's own text and for in-game text."
 msgstr "Choose the languages used for Brico's own text and for in-game text."
 
+#: src/routes/database/cargo/[id].tsx
+msgid "Can store in buildings"
+msgstr "Can store in buildings"
+
 #: src/lib/crafts/error-vocab.ts
 msgid "Only Stelo currencies use a funding wallet."
 msgstr "Only Stelo currencies use a funding wallet."
@@ -3211,6 +3248,10 @@ msgstr "Lvl. {0}"
 msgid "For contributors"
 msgstr "For contributors"
 
+#: src/routes/database/building/[id].tsx
+msgid "Allowed Biomes"
+msgstr "Allowed Biomes"
+
 #: src/components/data-table/table-faceted-filter.tsx
 msgid "No stats found."
 msgstr "No stats found."
@@ -3433,6 +3474,7 @@ msgstr "That is not a claim id."
 msgid "Unclaimed money can only roll over to a manually recorded currency."
 msgstr "Unclaimed money can only roll over to a manually recorded currency."
 
+#: src/lib/recipe-stats.tsx
 #: src/lib/table-defs/abilities-table.tsx
 msgid "Required Buff"
 msgstr "Required Buff"
@@ -3588,6 +3630,10 @@ msgstr "Confirm and link"
 msgid "BitCraft characters"
 msgstr "BitCraft characters"
 
+#: src/routes/database/building/[id].tsx
+msgid "Infrastructure"
+msgstr "Infrastructure"
+
 #. placeholder {0}: sink.channelName ?? sink.channelId
 #: src/routes/account/settings.tsx
 msgid "Customize settings for {0}"
@@ -3665,6 +3711,10 @@ msgstr "Deaggro Health"
 #: src/components/account/SteloWalletsCard.tsx
 msgid "Press Link."
 msgstr "Press Link."
+
+#: src/routes/database/building/[id].tsx
+msgid "Max per Player"
+msgstr "Max per Player"
 
 #: src/components/crafts/EffortChart.tsx
 msgid "Craft complete."
@@ -4184,6 +4234,10 @@ msgstr "That name is too long (maximum {MAX_DISPLAY_NAME_LENGTH} characters)."
 msgid "Skills"
 msgstr "Skills"
 
+#: src/routes/database/building/[id].tsx
+msgid "Fuel"
+msgstr "Fuel"
+
 #: src/lib/table-defs/abilities-table.tsx
 #: src/lib/table-defs/equipment-table.tsx
 #: src/lib/table-utils/column-builders.tsx
@@ -4470,6 +4524,10 @@ msgstr "Remove group"
 #: src/routes/database/quest-chain/[id].tsx
 msgid "Requirements"
 msgstr "Requirements"
+
+#: src/routes/database/building/[id].tsx
+msgid "Max Water Depth"
+msgstr "Max Water Depth"
 
 #: src/components/account/SteloWalletsCard.tsx
 msgid "Open the account, then Add Permission, App, and add the app <0>Brico.app <1>· wiz</1></0>. Payers must grant <2>Write</2> permissions to the app. Receiving payouts only needs <3>Read</3>, or use the option below to skip verification."
@@ -5411,6 +5469,10 @@ msgstr "Couldn't add Brico"
 msgid "Paid"
 msgstr "Paid"
 
+#: src/routes/database/building/[id].tsx
+msgid "Target Elevation"
+msgstr "Target Elevation"
+
 #: src/routes/database/deployable/[id].tsx
 msgid "Placeable on Land"
 msgstr "Placeable on Land"
@@ -5684,6 +5746,10 @@ msgstr "Local groupings"
 msgid "Housing Slots"
 msgstr "Housing Slots"
 
+#: src/routes/database/building/[id].tsx
+msgid "Supports Buildings"
+msgstr "Supports Buildings"
+
 #: src/routes/database/ability/[id].tsx
 msgid "Probability"
 msgstr "Probability"
@@ -5826,6 +5892,10 @@ msgstr "Input item tag"
 msgid "Notifications for every saved filter configured here will stop. You can link it again later with <0>/notify link</0>."
 msgstr "Notifications for every saved filter configured here will stop. You can link it again later with <0>/notify link</0>."
 
+#: src/routes/database/building/[id].tsx
+msgid "Interaction"
+msgstr "Interaction"
+
 #: src/lib/crafts/error-vocab.ts
 msgid "This craft's bounty is already funded."
 msgstr "This craft's bounty is already funded."
@@ -5910,6 +5980,10 @@ msgstr "Timed Node"
 msgid "Biomes"
 msgstr "Biomes"
 
+#: src/lib/recipe-stats.tsx
+msgid "Mass Placeable"
+msgstr "Mass Placeable"
+
 #: src/lib/crafts/error-vocab.ts
 msgid "Too many filters selected (maximum {MAX_SHARED_FILTER_IDS})."
 msgstr "Too many filters selected (maximum {MAX_SHARED_FILTER_IDS})."
@@ -5990,6 +6064,14 @@ msgstr "Get a share link for {0}"
 msgid "Mounting Radius"
 msgstr "Mounting Radius"
 
+#: src/routes/database/building/[id].tsx
+msgid "Input"
+msgstr "Input"
+
+#: src/routes/database/buff/[id].tsx
+msgid "Used by"
+msgstr "Used by"
+
 #: src/components/crafts/FundingWalletSelect.tsx
 msgid "Funding wallet"
 msgstr "Funding wallet"
@@ -6060,6 +6142,10 @@ msgstr "New rule"
 #: src/routes/tools/placeable-graph.tsx
 msgid "← Back to list"
 msgstr "← Back to list"
+
+#: src/routes/database/building/[id].tsx
+msgid "Fuels"
+msgstr "Fuels"
 
 #: src/routes/database/collectible/[id].tsx
 #: src/routes/database/premium-item/[id].tsx
@@ -6135,6 +6221,10 @@ msgstr "Despawn Time"
 msgid "Unlocks hidden easter-egg features scattered across the site."
 msgstr "Unlocks hidden easter-egg features scattered across the site."
 
+#: src/lib/recipe-stats.tsx
+msgid "Mass Place Level"
+msgstr "Mass Place Level"
+
 #: src/components/comments/ModeratorControls.tsx
 msgid "Restore"
 msgstr "Restore"
@@ -6203,6 +6293,10 @@ msgstr "Replace display name"
 #: src/components/model-viewer/ModelViewer.tsx
 msgid "3D rendering is not available in this browser."
 msgstr "3D rendering is not available in this browser."
+
+#: src/routes/database/building/[id].tsx
+msgid "Floating Platform"
+msgstr "Floating Platform"
 
 #: src/routes/database/resource/[id].tsx
 msgid "Not Respawning"

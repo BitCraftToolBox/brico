@@ -136,6 +136,9 @@ export default function CargoDetail() {
                 {label: msg`Blocks Path`, value: cargo()?.blocksPath},
                 {label: msg`Not Pickupable`, value: cargo()?.notPickupable ? true : undefined},
                 //{label: "Despawn Time", value: readableSeconds(fixFloat(cargo()?.despawnTime))}, // game doesn't actually use this anymore, cargo are just DroppedItems now
+                {label: msg`Can store in buildings`, value: cargo()?.cannotStoreInBuildings ? false : undefined},
+                {label: msg`Can store in deployables`, value: cargo()?.cannotStoreInDeployables ? false : undefined},
+                {label: msg`Can list on marketplace`, value: cargo()?.cannotListOnMarketplace ? false : undefined},
             ]}
             rawData={cargo()}
             spacetimeTable={BitCraftTables.CargoDesc.spacetimeName}

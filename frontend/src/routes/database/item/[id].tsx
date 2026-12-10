@@ -211,6 +211,7 @@ export default function ItemDetail() {
                 )},
                 {label: msg`Durability`, value: i.durability > 0 ? i.durability : undefined},
                 {label: msg`Compendium Entry`, value: !i.compendiumEntry ? false : undefined},
+                {label: msg`Can list on marketplace`, value: i.cannotListOnMarketplace ? false : undefined},
             ],
         });
 

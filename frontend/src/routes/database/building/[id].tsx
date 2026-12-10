@@ -8,20 +8,21 @@ import {createMemo, Show} from "solid-js";
 import {modelTab} from "~/components/model-viewer/model-tab";
 import {DetailGroup, DetailPageLayout, DetailProperty, RelTable} from "~/components/shared/DetailPageLayout";
 import {BuildingIcon} from "~/components/shared/GameIcon";
-import {ItemStackIcon} from "~/components/shared/ItemStacks";
+import {ItemStackArray, ItemStackIcon} from "~/components/shared/ItemStacks";
 import {RecipeSelect, ResourceDepletionPanel} from "~/components/shared/RecipeDisplay";
 import {Tooltip, TooltipContent, TooltipTrigger} from "~/components/ui/tooltip";
 import {BitCraftTables, useTablesLoading} from "~/lib/bitcraft-data";
 import {getBuildingTier} from "~/lib/bitcraft-utils";
 import {chatLink} from "~/lib/chat-links";
 import {sourceRow} from "~/lib/data-translation";
-import {BuffLinkById, LinkedList} from "~/lib/game-links";
+import {BiomeLink, BuffLinkById, LinkedList, PlaceableLink} from "~/lib/game-links";
 import {trackUILocale} from "~/lib/i18n";
 import {gateParts, wallRunParts} from "~/lib/models";
 import {ogImageForAsset} from "~/lib/og-meta";
+import {getInteractionName} from "~/lib/placeables";
 import {constructionRecipeForBuilding, deconstructionRecipeForBuilding, resourcesSpawningBuilding} from "~/lib/relations";
 import {constructionCombinedSingleTab} from "~/lib/table-utils/detail-tab-builders";
-import {fixFloat, readableSeconds} from "~/lib/utils";
+import {fixFloat, readableSeconds, undefinedIfZero} from "~/lib/utils";
 
 export default function BuildingDetail() {
     const {_} = useLingui();
@@ -32,6 +33,8 @@ export default function BuildingDetail() {
     const wallIndex = BitCraftTables.WallDesc.indexedBy("buildingId");
     const gateIndex = BitCraftTables.GateDesc.indexedBy("buildingId");
     const elevatorIndex = BitCraftTables.ElevatorDesc.indexedBy("buildingId");
+    const floatingPlatformIndex = BitCraftTables.FloatingPlatformDesc.indexedBy("buildingId");
+    const placeableInteractionIndex = BitCraftTables.PlaceableInteractionDesc.indexedBy("id");
 
     const building = createMemo(() => {
         const id = parseInt(params.id as string ?? "", 10);
@@ -71,6 +74,33 @@ export default function BuildingDetail() {
     const empireCurrencyId = createMemo(() =>
         BitCraftTables.ItemDesc.get()?.find(i => sourceRow(i).tag === "Empire Currency")?.id
     );
+
+    const floatingPlatform = createMemo(() => {
+        const b = building();
+        return b ? floatingPlatformIndex().get(b.id) : undefined;
+    });
+
+    const platformBiomes = createMemo(() => {
+        const platform = floatingPlatform();
+        if (!platform) return [];
+        const ordinals = BitCraftTables.FloatingPlatformDesc.tagToOrdinal("allowedBiomes");
+        const biomeIndex = BitCraftTables.BiomeDesc.indexedBy("biomeType", true)();
+        return platform.allowedBiomes.map(biome => {
+            const biomeType = ordinals.get(biome.tag);
+            return {tag: biome.tag, biomeType, name: biomeType === undefined ? undefined : biomeIndex.get(biomeType)?.name};
+        });
+    });
+
+    const infrastructureFuels = createMemo(() => building()?.infrastructureFuels ?? []);
+
+    const infrastructureInteractions = createMemo(() => {
+        const ids = building()?.infrastructurePlaceableInteractionIds ?? [];
+        const interactions = placeableInteractionIndex();
+        return ids.flatMap(id => {
+            const interaction = interactions.get(id);
+            return interaction ? [interaction] : [];
+        });
+    });
 
     const functionNames = createMemo(() => {
         const b = building();
@@ -139,6 +169,31 @@ export default function BuildingDetail() {
                 groups.push({heading: t`${funcName} Lvl ${f.level}`, properties: funcProps});
             }
         });
+
+        const platform = floatingPlatform();
+        if (platform) {
+            groups.push({
+                heading: t`Floating Platform`,
+                properties: [
+                    {label: msg`Max Water Depth`, value: platform.maxWaterDepth},
+                    {label: msg`Supports Buildings`, value: platform.supportsBuildings},
+                    {label: msg`Target Elevation`, value: platform.targetElevation},
+                    {label: msg`Max per Player`, value: undefinedIfZero(platform.maxPerPlayer)},
+                ],
+            });
+        }
+
+        if (b.infrastructureRadius > 0) {
+            groups.push({
+                heading: t`Infrastructure`,
+                properties: [
+                    {label: msg`Radius`, value: b.infrastructureRadius},
+                    {label: msg`Max Fuel`, value: undefinedIfZero(fixFloat(b.infrastructureMaxFuel))},
+                    {label: msg`Fuel Drain per Hour`, value: undefinedIfZero(fixFloat(b.infrastructureFuelDrainPerHour))},
+                    {label: msg`Fuel Label`, value: b.infrastructureFuelLabel || undefined},
+                ],
+            });
+        }
 
         return groups;
     });
@@ -209,6 +264,59 @@ export default function BuildingDetail() {
                             recipes={extractedFrom()}
                             nameFor={r => r.name}
                             render={r => <ResourceDepletionPanel resource={r}/>}
+                        />
+                    ),
+                },
+                {
+                    id: "platform-biomes",
+                    label: msg`Allowed Biomes`,
+                    count: platformBiomes().length,
+                    showWhenEmpty: false,
+                    content: () => (
+                        <LinkedList>
+                            {platformBiomes().map(b => b.biomeType === undefined
+                                ? b.tag
+                                : <BiomeLink biomeType={b.biomeType} name={b.name}/>)}
+                        </LinkedList>
+                    ),
+                },
+                {
+                    id: "infrastructure-fuels",
+                    label: msg`Fuels`,
+                    count: infrastructureFuels().length,
+                    showWhenEmpty: false,
+                    content: () => (
+                        <RelTable
+                            data={infrastructureFuels()}
+                            columns={[
+                                {header: msg`Input`, cell: row => (
+                                    <ItemStackArray
+                                        stacks={[{itemId: row.itemId, quantity: 1, itemType: ItemType.Item as any, durability: undefined}]}
+                                    />
+                                )},
+                                {
+                                    header: msg`Output`,
+                                    cell: row => <ItemStackArray stacks={row.outputs}/>
+                                },
+                                {header: msg`Fuel`, cell: row => fixFloat(row.fuel)},
+                            ]}
+                        />
+                    ),
+                },
+                {
+                    id: "infrastructure-interactions",
+                    label: msg`Interactions`,
+                    count: infrastructureInteractions().length,
+                    showWhenEmpty: false,
+                    content: () => (
+                        <RelTable
+                            data={infrastructureInteractions()}
+                            columns={[
+                                {
+                                    header: msg`Interaction`,
+                                    cell: row => <PlaceableLink id={row.placeableId} name={getInteractionName(row)}/>,
+                                },
+                            ]}
                         />
                     ),
                 },

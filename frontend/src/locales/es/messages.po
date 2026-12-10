@@ -211,6 +211,10 @@ msgstr ""
 msgid "In Item Lists"
 msgstr ""
 
+#: src/routes/database/building/[id].tsx
+msgid "Fuel Label"
+msgstr ""
+
 #: src/routes/database/buff/[id].tsx
 msgid "Warn Time"
 msgstr ""
@@ -860,6 +864,10 @@ msgstr ""
 msgid "Payment"
 msgstr ""
 
+#: src/routes/database/building/[id].tsx
+msgid "Fuel Drain per Hour"
+msgstr ""
+
 #: src/lib/sidebar-items.ts
 #: src/routes/account/bounties.tsx
 #: src/routes/settings.tsx
@@ -1234,6 +1242,11 @@ msgstr "Misiones"
 msgid "Yields when eaten"
 msgstr ""
 
+#: src/routes/database/cargo/[id].tsx
+#: src/routes/database/item/[id].tsx
+msgid "Can list on marketplace"
+msgstr ""
+
 #: src/lib/table-defs/premium-items-table.tsx
 #: src/routes/database/collectible/[id].tsx
 #: src/routes/database/premium-item/[id].tsx
@@ -1322,6 +1335,10 @@ msgstr ""
 msgid "% Nodes for Max Contribution"
 msgstr ""
 
+#: src/lib/recipe-stats.tsx
+msgid "Mass Place Knowledge"
+msgstr ""
+
 #: src/routes/account/settings.tsx
 msgid "Show a toast when someone replies to your comment."
 msgstr ""
@@ -1373,6 +1390,7 @@ msgstr ""
 
 #: src/components/shared/RecipeDisplay.tsx
 #: src/routes/database/ability/[id].tsx
+#: src/routes/database/building/[id].tsx
 #: src/routes/database/creature/[id].tsx
 #: src/routes/database/deployable/[id].tsx
 msgid "Radius"
@@ -1603,6 +1621,7 @@ msgid "Diff"
 msgstr ""
 
 #: src/lib/table-utils/detail-tab-builders.tsx
+#: src/routes/database/building/[id].tsx
 msgid "Interactions"
 msgstr ""
 
@@ -1909,6 +1928,7 @@ msgctxt "not equals"
 msgid "{field} {cmpEl} {value}"
 msgstr ""
 
+#: src/lib/recipe-stats.tsx
 #: src/routes/database/quest-chain/[id].tsx
 msgid "(consumed)"
 msgstr ""
@@ -1923,6 +1943,10 @@ msgstr ""
 
 #: src/lib/crafts/error-vocab.ts
 msgid "That end date is out of range."
+msgstr ""
+
+#: src/routes/database/cargo/[id].tsx
+msgid "Can store in deployables"
 msgstr ""
 
 #: src/routes/database/item/[id].tsx
@@ -1976,6 +2000,10 @@ msgstr ""
 
 #: src/components/account/ApiKeysCard.tsx
 msgid "Done"
+msgstr ""
+
+#: src/routes/database/building/[id].tsx
+msgid "Max Fuel"
 msgstr ""
 
 #: src/lib/crafts/error-vocab.ts
@@ -2144,6 +2172,10 @@ msgstr ""
 
 #: src/lib/table-defs/prospecting-table.tsx
 msgid "Contribution"
+msgstr ""
+
+#: src/lib/recipe-stats.tsx
+msgid "Platforms"
 msgstr ""
 
 #: src/components/crafts/FundingStatus.tsx
@@ -2463,6 +2495,7 @@ msgstr ""
 msgid "Light, dark, or follow your system preference."
 msgstr ""
 
+#: src/routes/database/building/[id].tsx
 #: src/routes/database/creature/[id].tsx
 msgid "Output"
 msgstr ""
@@ -2942,6 +2975,10 @@ msgstr ""
 msgid "Choose the languages used for Brico's own text and for in-game text."
 msgstr ""
 
+#: src/routes/database/cargo/[id].tsx
+msgid "Can store in buildings"
+msgstr ""
+
 #: src/lib/crafts/error-vocab.ts
 msgid "Only Stelo currencies use a funding wallet."
 msgstr ""
@@ -3216,6 +3253,10 @@ msgstr ""
 msgid "For contributors"
 msgstr ""
 
+#: src/routes/database/building/[id].tsx
+msgid "Allowed Biomes"
+msgstr ""
+
 #: src/components/data-table/table-faceted-filter.tsx
 msgid "No stats found."
 msgstr ""
@@ -3438,6 +3479,7 @@ msgstr ""
 msgid "Unclaimed money can only roll over to a manually recorded currency."
 msgstr ""
 
+#: src/lib/recipe-stats.tsx
 #: src/lib/table-defs/abilities-table.tsx
 msgid "Required Buff"
 msgstr ""
@@ -3593,6 +3635,10 @@ msgstr ""
 msgid "BitCraft characters"
 msgstr ""
 
+#: src/routes/database/building/[id].tsx
+msgid "Infrastructure"
+msgstr ""
+
 #. placeholder {0}: sink.channelName ?? sink.channelId
 #: src/routes/account/settings.tsx
 msgid "Customize settings for {0}"
@@ -3669,6 +3715,10 @@ msgstr ""
 
 #: src/components/account/SteloWalletsCard.tsx
 msgid "Press Link."
+msgstr ""
+
+#: src/routes/database/building/[id].tsx
+msgid "Max per Player"
 msgstr ""
 
 #: src/components/crafts/EffortChart.tsx
@@ -4189,6 +4239,10 @@ msgstr ""
 msgid "Skills"
 msgstr "Habilidades"
 
+#: src/routes/database/building/[id].tsx
+msgid "Fuel"
+msgstr ""
+
 #: src/lib/table-defs/abilities-table.tsx
 #: src/lib/table-defs/equipment-table.tsx
 #: src/lib/table-utils/column-builders.tsx
@@ -4474,6 +4528,10 @@ msgstr ""
 #: src/routes/database/prospecting/[id].tsx
 #: src/routes/database/quest-chain/[id].tsx
 msgid "Requirements"
+msgstr ""
+
+#: src/routes/database/building/[id].tsx
+msgid "Max Water Depth"
 msgstr ""
 
 #: src/components/account/SteloWalletsCard.tsx
@@ -5416,6 +5474,10 @@ msgstr ""
 msgid "Paid"
 msgstr ""
 
+#: src/routes/database/building/[id].tsx
+msgid "Target Elevation"
+msgstr ""
+
 #: src/routes/database/deployable/[id].tsx
 msgid "Placeable on Land"
 msgstr ""
@@ -5689,6 +5751,10 @@ msgstr ""
 msgid "Housing Slots"
 msgstr ""
 
+#: src/routes/database/building/[id].tsx
+msgid "Supports Buildings"
+msgstr ""
+
 #: src/routes/database/ability/[id].tsx
 msgid "Probability"
 msgstr ""
@@ -5831,6 +5897,10 @@ msgstr ""
 msgid "Notifications for every saved filter configured here will stop. You can link it again later with <0>/notify link</0>."
 msgstr ""
 
+#: src/routes/database/building/[id].tsx
+msgid "Interaction"
+msgstr ""
+
 #: src/lib/crafts/error-vocab.ts
 msgid "This craft's bounty is already funded."
 msgstr ""
@@ -5915,6 +5985,10 @@ msgstr ""
 msgid "Biomes"
 msgstr "Biomas"
 
+#: src/lib/recipe-stats.tsx
+msgid "Mass Placeable"
+msgstr ""
+
 #: src/lib/crafts/error-vocab.ts
 msgid "Too many filters selected (maximum {MAX_SHARED_FILTER_IDS})."
 msgstr ""
@@ -5995,6 +6069,14 @@ msgstr ""
 msgid "Mounting Radius"
 msgstr ""
 
+#: src/routes/database/building/[id].tsx
+msgid "Input"
+msgstr ""
+
+#: src/routes/database/buff/[id].tsx
+msgid "Used by"
+msgstr ""
+
 #: src/components/crafts/FundingWalletSelect.tsx
 msgid "Funding wallet"
 msgstr ""
@@ -6064,6 +6146,10 @@ msgstr ""
 
 #: src/routes/tools/placeable-graph.tsx
 msgid "← Back to list"
+msgstr ""
+
+#: src/routes/database/building/[id].tsx
+msgid "Fuels"
 msgstr ""
 
 #: src/routes/database/collectible/[id].tsx
@@ -6140,6 +6226,10 @@ msgstr ""
 msgid "Unlocks hidden easter-egg features scattered across the site."
 msgstr ""
 
+#: src/lib/recipe-stats.tsx
+msgid "Mass Place Level"
+msgstr ""
+
 #: src/components/comments/ModeratorControls.tsx
 msgid "Restore"
 msgstr ""
@@ -6207,6 +6297,10 @@ msgstr ""
 
 #: src/components/model-viewer/ModelViewer.tsx
 msgid "3D rendering is not available in this browser."
+msgstr ""
+
+#: src/routes/database/building/[id].tsx
+msgid "Floating Platform"
 msgstr ""
 
 #: src/routes/database/resource/[id].tsx
