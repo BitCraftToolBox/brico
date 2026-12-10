@@ -12,6 +12,7 @@ import {
     AbilityCustomDesc,
     AbilityUnlockDesc,
     AchievementDesc,
+    BiomeDesc,
     BuildingDesc,
     CargoDesc,
     ClaimTechDesc,
@@ -460,6 +461,24 @@ export function placeablesSpawningEnemy(enemyType: number): PlaceableDesc[] {
     const ids = paramIdsForEnemy(enemyType);
     if (!ids.size) return [];
     return all.filter(p => p.enemyParamsId?.some(id => ids.has(id)));
+}
+
+/** Biomes a resource spawns in, ordered by biome type. */
+export function biomesForResource(resourceId: number): BiomeDesc[] {
+    const rows = BitCraftTables.CompendiumResourceBiomes.indexedByMulti("resourceId")().get(resourceId);
+    if (!rows) return [];
+    const biomes = BitCraftTables.BiomeDesc.indexedBy("biomeType", true)();
+    return [...new Set(rows.map(r => r.biome))]
+        .sort((a, b) => a - b)
+        .flatMap(id => biomes.get(id) ?? []);
+}
+
+/** Resources that spawn in a given biome. */
+export function resourcesInBiome(biomeType: number): ResourceDesc[] {
+    const rows = BitCraftTables.CompendiumResourceBiomes.indexedByMulti("biome", true)().get(biomeType);
+    if (!rows) return [];
+    const resources = BitCraftTables.ResourceDesc.indexedBy("id")();
+    return [...new Set(rows.map(r => r.resourceId))].flatMap(id => resources.get(id) ?? []);
 }
 
 /** Prospecting entries for a given biome */

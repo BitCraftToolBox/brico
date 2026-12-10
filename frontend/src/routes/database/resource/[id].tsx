@@ -1,4 +1,4 @@
-import {ProspectingDesc} from "@brico/bitcraft-bindings/types";
+import {BiomeDesc, ProspectingDesc} from "@brico/bitcraft-bindings/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {useParams} from "@solidjs/router";
@@ -11,10 +11,10 @@ import {ResourceIcon} from "~/components/shared/GameIcon";
 import {ExtractionRecipePanel, RecipeSelect, ResourceDepletionPanel, ResourceGrowthPanel} from "~/components/shared/RecipeDisplay";
 import {BitCraftTables, useTablesLoading} from "~/lib/bitcraft-data";
 import {chatLink} from "~/lib/chat-links";
-import {IconLink} from "~/lib/game-links";
+import {BiomeLink, IconLink} from "~/lib/game-links";
 import {ogImageForAsset} from "~/lib/og-meta";
 import {prospectingForResource} from "~/lib/recipe-stats";
-import {enemiesForResource, extractionRecipeForResource, resourceGrowthFrom, resourceGrowthInto, resourcesYieldingResource} from "~/lib/relations";
+import {biomesForResource, enemiesForResource, extractionRecipeForResource, resourceGrowthFrom, resourceGrowthInto, resourcesYieldingResource} from "~/lib/relations";
 import {useSettings} from "~/lib/settings";
 import {enemySpawnsTab} from "~/lib/table-utils/detail-tab-builders.tsx";
 import {readableSeconds} from "~/lib/utils";
@@ -22,7 +22,7 @@ import {readableSeconds} from "~/lib/utils";
 export default function ResourceDetail() {
     const params = useParams();
     const { easterEggs } = useSettings();
-    const isLoading = useTablesLoading(BitCraftTables.ResourceDesc);
+    const isLoading = useTablesLoading(BitCraftTables.ResourceDesc, BitCraftTables.CompendiumResourceBiomes, BitCraftTables.BiomeDesc);
     const resourceIndex = BitCraftTables.ResourceDesc.indexedBy("id");
 
     const resource = createMemo(() => {
@@ -48,6 +48,8 @@ export default function ResourceDetail() {
        if (!r) return [];
        return prospectingForResource(r.id);
     });
+
+    const biomes = createMemo(() => resource() ? biomesForResource(resource()!.id) : []);
 
     const hasDepletion = createMemo(() => (resource()?.onDestroyYield?.length ?? 0) > 0);
     const hasDepletionResource = createMemo(() => (resource()?.onDestroyYieldResourceId ?? 0) > 0);
@@ -180,6 +182,21 @@ export default function ResourceDetail() {
                                         {row.name}
                                     </IconLink>
                                 )},
+                                {header: msg`Description`, cell: (row) => <span class="text-muted-foreground text-xs">{row.description}</span>},
+                            ]}
+                        />
+                    ),
+                },
+                {
+                    id: "biomes",
+                    label: msg`Biomes`,
+                    count: biomes().length,
+                    showWhenEmpty: false,
+                    content: () => (
+                        <RelTable<BiomeDesc>
+                            data={biomes()}
+                            columns={[
+                                {header: msg`Name`, cell: (row) => <BiomeLink biomeType={row.biomeType} name={row.name}/>},
                                 {header: msg`Description`, cell: (row) => <span class="text-muted-foreground text-xs">{row.description}</span>},
                             ]}
                         />

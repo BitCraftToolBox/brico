@@ -2102,6 +2102,7 @@ msgid "Estimated completion: Collecting data…"
 msgstr "Estimated completion: Collecting data…"
 
 #: src/components/model-viewer/DressingRoom.tsx
+#: src/components/shared/BiomeResourceGrid.tsx
 #: src/components/shared/RecipeDisplay.tsx
 #: src/routes/admin/comments/commenter.tsx
 #: src/routes/database/building/[id].tsx
@@ -4126,6 +4127,7 @@ msgid "Log in for additional options such as Discord notifications."
 msgstr "Log in for additional options such as Discord notifications."
 
 #: src/components/crafts/craft-columns.tsx
+#: src/components/shared/BiomeResourceGrid.tsx
 #: src/lib/crafts/filter-vocab.ts
 #: src/lib/recipe-stats.tsx
 #: src/lib/table-defs/equipment-table.tsx
@@ -4719,6 +4721,7 @@ msgid "cereal - Raw Data Browser"
 msgstr "cereal - Raw Data Browser"
 
 #: src/lib/sidebar-items.ts
+#: src/routes/database/biome/[id].tsx
 #: src/routes/database/skill/[id].tsx
 msgid "Resources"
 msgstr "Resources"
@@ -5267,6 +5270,7 @@ msgstr "Unclaimed money moved"
 msgid "Hide and resolve"
 msgstr "Hide and resolve"
 
+#: src/components/shared/BiomeResourceGrid.tsx
 #: src/lib/table-defs/knowledge-table.tsx
 #: src/routes/database/item/[id].tsx
 #: src/routes/database/knowledge/[id].tsx
@@ -5900,7 +5904,9 @@ msgstr "Timed Node"
 #: src/lib/recipe-stats.tsx
 #: src/lib/sidebar-items.ts
 #: src/lib/table-defs/prospecting-table.tsx
+#: src/lib/table-defs/resources-table.tsx
 #: src/routes/database/prospecting/[id].tsx
+#: src/routes/database/resource/[id].tsx
 msgid "Biomes"
 msgstr "Biomes"
 

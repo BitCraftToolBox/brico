@@ -14,6 +14,7 @@ import {
     ClothingDesc,
     CollectibleDesc,
     CombatActionDesc,
+    CompendiumResourceBiome,
     ConstructionRecipeDesc,
     ContributionLootDesc,
     CraftingRecipeDesc,
@@ -420,6 +421,7 @@ export const BitCraftTables = {
     'AbilityCustomDesc': cache<AbilityCustomDesc>('ability_custom_desc', AbilityCustomDesc),
     'AbilityUnlockDesc': cache<AbilityUnlockDesc>('ability_unlock_desc', AbilityUnlockDesc),
     'SkillLevelKnowledgeDesc': cache<SkillLevelKnowledgeDesc>('skill_level_knowledge_desc', SkillLevelKnowledgeDesc),
+    'CompendiumResourceBiomes': cache<CompendiumResourceBiome>('compendium_resource_biomes', CompendiumResourceBiome)
 };
 
 // ── Preloads ──────────────────────────────────────────────────
