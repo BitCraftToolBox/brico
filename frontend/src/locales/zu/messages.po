@@ -8,7 +8,7 @@ msgstr ""
 "Language: zu\n"
 "Project-Id-Version: brico\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-04 13:52\n"
+"PO-Revision-Date: 2026-12-11 20:27\n"
 "Last-Translator: \n"
 "Language-Team: Zulu\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
@@ -213,7 +213,7 @@ msgstr "crwdns4366:0crwdne4366:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Fuel Label"
-msgstr ""
+msgstr "crwdns7318:0crwdne7318:0"
 
 #: src/routes/database/buff/[id].tsx
 msgid "Warn Time"
@@ -747,7 +747,7 @@ msgstr "crwdns5764:0crwdne5764:0"
 
 #: src/routes/database/resource/[id].tsx
 msgid "Found in"
-msgstr ""
+msgstr "crwdns7320:0crwdne7320:0"
 
 #: src/routes/account/loyalty.tsx
 msgid "Could not delete loyalty reward"
@@ -870,7 +870,7 @@ msgstr "crwdns5788:0crwdne5788:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Fuel Drain per Hour"
-msgstr ""
+msgstr "crwdns7322:0crwdne7322:0"
 
 #: src/lib/sidebar-items.ts
 #: src/routes/account/bounties.tsx
@@ -1159,7 +1159,7 @@ msgstr "crwdns4516:0crwdne4516:0"
 #: src/routes/database/building/[id].tsx
 #: src/routes/database/resource/[id].tsx
 msgid "Spawn Points"
-msgstr ""
+msgstr "crwdns7324:0crwdne7324:0"
 
 #: src/lib/table-defs/creature-table.tsx
 #: src/routes/database/creature/[id].tsx
@@ -1255,7 +1255,7 @@ msgstr "crwdns5550:0crwdne5550:0"
 #: src/routes/database/cargo/[id].tsx
 #: src/routes/database/item/[id].tsx
 msgid "Can list on marketplace"
-msgstr ""
+msgstr "crwdns7326:0crwdne7326:0"
 
 #: src/lib/table-defs/premium-items-table.tsx
 #: src/routes/database/collectible/[id].tsx
@@ -1269,7 +1269,7 @@ msgstr "crwdns4534:0crwdne4534:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Interior Spawns"
-msgstr ""
+msgstr "crwdns7328:0crwdne7328:0"
 
 #: src/lib/crafts/funding-vocab.ts
 msgid "Funded"
@@ -1351,7 +1351,7 @@ msgstr "crwdns4552:0crwdne4552:0"
 
 #: src/lib/recipe-stats.tsx
 msgid "Mass Place Knowledge"
-msgstr ""
+msgstr "crwdns7330:0crwdne7330:0"
 
 #: src/routes/account/settings.tsx
 msgid "Show a toast when someone replies to your comment."
@@ -1961,7 +1961,7 @@ msgstr "crwdns7038:0crwdne7038:0"
 
 #: src/routes/database/cargo/[id].tsx
 msgid "Can store in deployables"
-msgstr ""
+msgstr "crwdns7332:0crwdne7332:0"
 
 #: src/routes/database/item/[id].tsx
 msgid "Durability"
@@ -2018,7 +2018,7 @@ msgstr "crwdns6796:0crwdne6796:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Max Fuel"
-msgstr ""
+msgstr "crwdns7334:0crwdne7334:0"
 
 #: src/lib/crafts/error-vocab.ts
 msgid "That link code is unknown or has expired."
@@ -2190,7 +2190,7 @@ msgstr "crwdns4716:0crwdne4716:0"
 
 #: src/lib/recipe-stats.tsx
 msgid "Platforms"
-msgstr ""
+msgstr "crwdns7336:0crwdne7336:0"
 
 #: src/components/crafts/FundingStatus.tsx
 msgid "Held for crafters:"
@@ -2991,7 +2991,7 @@ msgstr "crwdns4872:0crwdne4872:0"
 
 #: src/routes/database/cargo/[id].tsx
 msgid "Can store in buildings"
-msgstr ""
+msgstr "crwdns7338:0crwdne7338:0"
 
 #: src/lib/crafts/error-vocab.ts
 msgid "Only Stelo currencies use a funding wallet."
@@ -3269,7 +3269,7 @@ msgstr "crwdns6180:0crwdne6180:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Allowed Biomes"
-msgstr ""
+msgstr "crwdns7340:0crwdne7340:0"
 
 #: src/components/data-table/table-faceted-filter.tsx
 msgid "No stats found."
@@ -3651,7 +3651,7 @@ msgstr "crwdns6242:0crwdne6242:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Infrastructure"
-msgstr ""
+msgstr "crwdns7342:0crwdne7342:0"
 
 #. placeholder {0}: sink.channelName ?? sink.channelId
 #: src/routes/account/settings.tsx
@@ -3733,7 +3733,7 @@ msgstr "crwdns6266:0crwdne6266:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Max per Player"
-msgstr ""
+msgstr "crwdns7344:0crwdne7344:0"
 
 #: src/components/crafts/EffortChart.tsx
 msgid "Craft complete."
@@ -4257,7 +4257,7 @@ msgstr "crwdns5116:0crwdne5116:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Fuel"
-msgstr ""
+msgstr "crwdns7346:0crwdne7346:0"
 
 #: src/lib/table-defs/abilities-table.tsx
 #: src/lib/table-defs/equipment-table.tsx
@@ -4548,7 +4548,7 @@ msgstr "crwdns5166:0crwdne5166:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Max Water Depth"
-msgstr ""
+msgstr "crwdns7348:0crwdne7348:0"
 
 #: src/components/account/SteloWalletsCard.tsx
 msgid "Open the account, then Add Permission, App, and add the app <0>Brico.app <1>· wiz</1></0>. Payers must grant <2>Write</2> permissions to the app. Receiving payouts only needs <3>Read</3>, or use the option below to skip verification."
@@ -5492,7 +5492,7 @@ msgstr "crwdns6556:0crwdne6556:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Target Elevation"
-msgstr ""
+msgstr "crwdns7350:0crwdne7350:0"
 
 #: src/routes/database/deployable/[id].tsx
 msgid "Placeable on Land"
@@ -5769,7 +5769,7 @@ msgstr "crwdns5368:0crwdne5368:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Supports Buildings"
-msgstr ""
+msgstr "crwdns7352:0crwdne7352:0"
 
 #: src/routes/database/ability/[id].tsx
 msgid "Probability"
@@ -5915,7 +5915,7 @@ msgstr "crwdns6626:0crwdne6626:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Interaction"
-msgstr ""
+msgstr "crwdns7354:0crwdne7354:0"
 
 #: src/lib/crafts/error-vocab.ts
 msgid "This craft's bounty is already funded."
@@ -6003,7 +6003,7 @@ msgstr "crwdns5410:0crwdne5410:0"
 
 #: src/lib/recipe-stats.tsx
 msgid "Mass Placeable"
-msgstr ""
+msgstr "crwdns7356:0crwdne7356:0"
 
 #: src/lib/crafts/error-vocab.ts
 msgid "Too many filters selected (maximum {MAX_SHARED_FILTER_IDS})."
@@ -6087,11 +6087,11 @@ msgstr "crwdns5424:0crwdne5424:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Input"
-msgstr ""
+msgstr "crwdns7358:0crwdne7358:0"
 
 #: src/routes/database/buff/[id].tsx
 msgid "Used by"
-msgstr ""
+msgstr "crwdns7360:0crwdne7360:0"
 
 #: src/components/crafts/FundingWalletSelect.tsx
 msgid "Funding wallet"
@@ -6166,7 +6166,7 @@ msgstr "crwdns5440:0crwdne5440:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Fuels"
-msgstr ""
+msgstr "crwdns7362:0crwdne7362:0"
 
 #: src/routes/database/collectible/[id].tsx
 #: src/routes/database/premium-item/[id].tsx
@@ -6244,7 +6244,7 @@ msgstr "crwdns5458:0crwdne5458:0"
 
 #: src/lib/recipe-stats.tsx
 msgid "Mass Place Level"
-msgstr ""
+msgstr "crwdns7364:0crwdne7364:0"
 
 #: src/components/comments/ModeratorControls.tsx
 msgid "Restore"
@@ -6317,7 +6317,7 @@ msgstr "crwdns7264:0crwdne7264:0"
 
 #: src/routes/database/building/[id].tsx
 msgid "Floating Platform"
-msgstr ""
+msgstr "crwdns7366:0crwdne7366:0"
 
 #: src/routes/database/resource/[id].tsx
 msgid "Not Respawning"
@@ -6546,3 +6546,4 @@ msgstr "crwdns5532:0crwdne5532:0"
 #: src/lib/relations.ts
 msgid "Deconstruct {buildingName}"
 msgstr "crwdns5506:0{buildingName}crwdne5506:0"
+
