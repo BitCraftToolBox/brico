@@ -937,6 +937,7 @@ msgstr ""
 
 #: src/lib/table-defs/cargo-table.tsx
 #: src/lib/table-utils/detail-tab-builders.tsx
+#: src/routes/database/cargo/[id].tsx
 #: src/routes/database/claim-research/[id].tsx
 msgid "Supplies"
 msgstr ""

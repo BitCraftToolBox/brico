@@ -53,7 +53,7 @@ import {
     travelerTasksTab,
     travelerTradesTab,
 } from "~/lib/table-utils/detail-tab-builders";
-import {fixFloat, readableSeconds} from "~/lib/utils";
+import {fixFloat, readableSeconds, undefinedIfZero} from "~/lib/utils";
 import {questDropAugmentedLists} from "~/routes/database/item/[id]";
 
 export default function CargoDetail() {
@@ -62,12 +62,19 @@ export default function CargoDetail() {
     const { easterEggs } = useSettings();
     const cargoIndex = BitCraftTables.CargoDesc.indexedBy("id");
     const knowledgeIndex = BitCraftTables.SecondaryKnowledgeDesc.indexedBy("id");
+    const claimSupplyIndex = BitCraftTables.BuildingRepairsDesc.indexedBy("cargoId");
 
     const cargo = createMemo(() => {
         const id = parseInt(params.id as string ?? "", 10);
         if (isNaN(id)) return undefined;
         return cargoIndex().get(id);
     });
+
+    const claimSupply = createMemo(() => {
+        const c = cargo();
+        if (!c) return undefined;
+        return undefinedIfZero(claimSupplyIndex().get(c.id)?.repairValue);
+    })
 
     const knowledge = createMemo(() => {
         const c = cargo();
@@ -129,11 +136,12 @@ export default function CargoDetail() {
             metaKind="cargo"
             metaImage={ogImageForAsset(cargo()?.iconAssetName)}
             details={[
+                {label: msg`Supplies`, value: claimSupply()},
                 {label: msg`Volume`, value: cargo()?.volume},
                 {label: msg`Pick Up Time`, value: readableSeconds(cargo()?.pickUpTime)},
                 {label: msg`Place Time`, value: readableSeconds(cargo()?.placeTime)},
                 {label: msg`Movement Modifier`, value: cargo()?.movementModifier ? `${fixFloat(cargo()!.movementModifier)}x` : undefined},
-                {label: msg`Blocks Path`, value: cargo()?.blocksPath},
+                {label: msg`Blocks Path`, value: cargo()?.blocksPath ? true : undefined},
                 {label: msg`Not Pickupable`, value: cargo()?.notPickupable ? true : undefined},
                 //{label: "Despawn Time", value: readableSeconds(fixFloat(cargo()?.despawnTime))}, // game doesn't actually use this anymore, cargo are just DroppedItems now
                 {label: msg`Can store in buildings`, value: cargo()?.cannotStoreInBuildings ? false : undefined},
