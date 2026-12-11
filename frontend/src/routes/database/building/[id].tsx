@@ -35,6 +35,7 @@ export default function BuildingDetail() {
     const elevatorIndex = BitCraftTables.ElevatorDesc.indexedBy("buildingId");
     const floatingPlatformIndex = BitCraftTables.FloatingPlatformDesc.indexedBy("buildingId");
     const placeableInteractionIndex = BitCraftTables.PlaceableInteractionDesc.indexedBy("id");
+    const buildingClaimIndex = BitCraftTables.BuildingClaimDesc.indexedBy("buildingId");
 
     const building = createMemo(() => {
         const id = parseInt(params.id as string ?? "", 10);
@@ -126,24 +127,30 @@ export default function BuildingDetail() {
         trackUILocale();
         const groups: DetailGroup[] = [];
 
-        const lightRadius = b.lightRadius > 0 ? fixFloat(b.lightRadius) : undefined;
-        const restedBuff = b.restedBuffDuration > 0 ? readableSeconds(fixFloat(b.restedBuffDuration)) : undefined;
-        if (lightRadius || restedBuff || b.wilderness || b.unenterable || b.notDeconstructible || b.destroyOnUnclaim) {
+        groups.push({
+            properties: [
+                {label: msg`Max Health`, value: b.maxHealth},
+                {label: msg`Ignore Damage`, value: b.ignoreDamage ? true : undefined},
+                {label: msg`Defense Level`, value: b.defenseLevel},
+                {label: msg`Decay`, value: b.decay > 0 ? fixFloat(b.decay) : undefined},
+                {label: msg`Maintenance`, value: undefinedIfZero(fixFloat(b.maintenance))},
+                {label: msg`Light Radius`, value: undefinedIfZero(fixFloat(b.lightRadius))},
+                {label: msg`Rested Buff Duration`, value: readableSeconds(undefinedIfZero(fixFloat(b.restedBuffDuration)))},
+                {label: msg`Wilderness`, value: b.wilderness ? true : undefined},
+                {label: msg`Unenterable`, value: b.unenterable ? true : undefined},
+                {label: msg`Not Deconstructible`, value: b.notDeconstructible ? true : undefined},
+                {label: msg`Destroy On Unclaim`, value: b.destroyOnUnclaim ? true : undefined},
+            ],
+        });
+
+        const claimInfo = buildingClaimIndex().get(b.id);
+        if (claimInfo) {
             groups.push({
+                heading: msg`Claim`,
                 properties: [
-                    {label: msg`Max Health`, value: b.maxHealth},
-                    {label: msg`Ignore Damage`, value: b.ignoreDamage ? true : undefined},
-                    {label: msg`Defense Level`, value: b.defenseLevel},
-                    {label: msg`Decay`, value: b.decay > 0 ? fixFloat(b.decay) : undefined},
-                    {label: msg`Maintenance`, value: b.maintenance > 0 ? fixFloat(b.maintenance) : undefined},
-                    {label: msg`Light Radius`, value: lightRadius},
-                    {label: msg`Rested Buff Duration`, value: restedBuff},
-                    {label: msg`Wilderness`, value: b.wilderness ? true : undefined},
-                    {label: msg`Unenterable`, value: b.unenterable ? true : undefined},
-                    {label: msg`Not Deconstructible`, value: b.notDeconstructible ? true : undefined},
-                    {label: msg`Destroy On Unclaim`, value: b.destroyOnUnclaim ? true : undefined},
-                ],
-            });
+                    {label: msg`Radius`, value: claimInfo.radius},
+                ]
+            })
         }
 
         b.functions.forEach(f => {

@@ -69,6 +69,8 @@ export default function DeployableDetail() {
                 heading: msg`Movement`,
                 properties: [
                     ...pathfindingLabels(),
+                    {label: msg`Can Swim`, value: pathfinding()?.canSwim},
+                    {label: msg`Can Walk on Land`, value: pathfinding()?.canWalkOnLand},
                     {label: msg`Water Depth`, value: undefinedIfZero(pathfinding()?.maxWaterDepth)},
                     {label: msg`Can Auto Follow`, value: d.canAutoFollow},
                     {label: msg`Wind Multiplier`, value: undefinedIfZero(fixFloat(d.affectedByWind))},

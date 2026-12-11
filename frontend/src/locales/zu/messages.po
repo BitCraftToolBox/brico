@@ -559,6 +559,10 @@ msgstr "crwdns4422:0crwdne4422:0"
 msgid "Any manually applied column sort will override this."
 msgstr "crwdns4424:0crwdne4424:0"
 
+#: src/routes/database/deployable/[id].tsx
+msgid "Can Walk on Land"
+msgstr ""
+
 #: src/components/comments/admin/AdminCommentList.tsx
 #: src/components/comments/admin/AdminCommentRow.tsx
 #: src/components/comments/admin/AdminLayout.tsx
@@ -2680,6 +2684,7 @@ msgstr "crwdns6880:0crwdne6880:0"
 #: src/components/crafts/craft-columns.tsx
 #: src/components/crafts/QuickFilterGrid.tsx
 #: src/lib/crafts/filter-vocab.ts
+#: src/routes/database/building/[id].tsx
 #: src/routes/tools/crafts/[id].tsx
 #: src/routes/tools/crafts/claim/[id].tsx
 msgid "Claim"
@@ -3345,6 +3350,10 @@ msgstr "crwdns4936:0crwdne4936:0"
 #: src/routes/account/loyalty.tsx
 msgid "No loyalty rewards yet."
 msgstr "crwdns6190:0crwdne6190:0"
+
+#: src/routes/database/deployable/[id].tsx
+msgid "Can Swim"
+msgstr ""
 
 #: src/routes/database/combat/[id].tsx
 msgid "Is Self Targeting"
@@ -6546,4 +6555,3 @@ msgstr "crwdns5532:0crwdne5532:0"
 #: src/lib/relations.ts
 msgid "Deconstruct {buildingName}"
 msgstr "crwdns5506:0{buildingName}crwdne5506:0"
-
