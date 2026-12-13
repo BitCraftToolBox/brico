@@ -1,7 +1,7 @@
 /**
  * fake-table.ts — an in-memory keyed table for tests that fires a `TableFeed` on every operation, like the SDK's row callbacks.
  */
-import type {TableFeed} from "../spacetime/feed.ts";
+import type {TableFeed} from "@bctb/live";
 
 export function fakeTable<T>(key: (row: T) => string, feed: TableFeed<T>) {
     const rows = new Map<string, T>();

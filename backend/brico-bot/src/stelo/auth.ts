@@ -5,12 +5,12 @@
  * id token and a one-time-use refresh token in the state dir and renews both through oidc-client-ts's
  * `signinSilent`; a human does the interactive login and seeds the two files (see `.env.example`).
  */
+import type {TokenStore} from "@bctb/live";
 import {decodeJwt} from "jose";
 import {type StateStore, UserManager} from "oidc-client-ts";
 
 import type {SteloConfig} from "../config.ts";
 import type {Logger} from "../log.ts";
-import type {TokenStore} from "../spacetime/token-store.ts";
 
 export interface SteloAuth {
     /** Token source for the supervised connection; read on every dial. */

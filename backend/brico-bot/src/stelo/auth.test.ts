@@ -1,3 +1,4 @@
+import type {TokenStore} from "@bctb/live";
 import assert from "node:assert/strict";
 import {createServer, type Server} from "node:http";
 import type {AddressInfo} from "node:net";
@@ -5,7 +6,6 @@ import {afterEach, describe, it} from "node:test";
 
 import type {SteloConfig} from "../config.ts";
 import type {Logger} from "../log.ts";
-import type {TokenStore} from "../spacetime/token-store.ts";
 import {createSteloAuth, ID_TOKEN_KEY, isAuthRejection, REFRESH_TOKEN_KEY} from "./auth.ts";
 
 const quiet: Logger = {debug() {}, info() {}, warn() {}, error() {}, child: () => quiet};

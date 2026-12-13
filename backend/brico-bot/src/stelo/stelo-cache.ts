@@ -4,9 +4,9 @@
  * Rows are typed structurally (what the bot reads, not the generated classes) so the logic that
  * consumes `SteloReadModel` needs no SDK in tests.
  */
+import type {TableFeed} from "@bctb/live";
 import type {DbConnection} from "@brico/bindings/stelo";
 
-import type {TableFeed} from "../spacetime/feed.ts";
 import {refOfMemo} from "./memo.ts";
 
 type Tagged = {tag: string};

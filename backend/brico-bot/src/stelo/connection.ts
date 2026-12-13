@@ -2,12 +2,11 @@
  * connection.ts — the bot's third SpacetimeDB connection, to Stelo, where escrowed bounty money
  * lives. The only reducer it calls is `create_transfer`.
  */
+import {attachFeed, createSupervisedConnection, type SupervisedConnection, type SupervisorOptions} from "@bctb/live";
 import {DbConnection, type SubscriptionHandle, tables} from "@brico/bindings/stelo";
 
 import type {SteloConfig} from "../config.ts";
 import type {Logger} from "../log.ts";
-import {createSupervisedConnection, type SupervisedConnection, type SupervisorOptions} from "../spacetime/connection.ts";
-import {attachFeed} from "../spacetime/feed.ts";
 import type {SteloAuth} from "./auth.ts";
 import type {SteloCache} from "./stelo-cache.ts";
 
@@ -61,22 +60,14 @@ export function startSteloConnection(options: SteloConnectionOptions): SteloConn
             label: target.label,
             uri: target.uri,
             database: target.database,
-            dial: handlers =>
+            // Registered before the supervisor's own callbacks, so these run first, as `auth` expects.
+            builder: () =>
                 DbConnection.builder()
-                    .withUri(target.uri)
-                    .withDatabaseName(target.database)
-                    .withToken(handlers.token)
-                    .onConnect((conn, identity, token) => {
+                    .onConnect((_conn, identity) => {
                         identityHex = identity.toHexString();
                         options.auth.noteConnected();
-                        handlers.onConnect(conn, identity, token);
                     })
-                    .onDisconnect((_ctx, error) => handlers.onDisconnect(error))
-                    .onConnectError((_ctx, error) => {
-                        options.auth.noteConnectError(error);
-                        handlers.onConnectError(error);
-                    })
-                    .build(),
+                    .onConnectError((_ctx, error) => options.auth.noteConnectError(error)),
             onConnected: (conn, ctx) => {
                 let loaded = false;
                 const accepts = (callbackCtx: {event: {tag: string}}) => loaded && callbackCtx.event.tag !== "SubscribeApplied";

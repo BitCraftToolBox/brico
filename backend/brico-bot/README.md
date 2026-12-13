@@ -142,9 +142,7 @@ seed other BitCraft players as the wallets' owners. The bot also needs to be reg
 | `src/metrics.ts` | Prometheus counters/histograms, served by `http-server.ts`'s `/metrics` route. |
 | `src/bridge.ts` | The bridge: relay snapshots × watches → `evaluateFilter` → added/finished/removed events, with bounty assignment run first each tick so watches see live `payout`/`currency`. |
 | `src/bridge.test.ts` | Match-transition tests against synthetic snapshots. |
-| `src/spacetime/connection.ts` | Module-agnostic supervised connection: token store, backoff, generation-guarded callbacks. |
-| `src/spacetime/token-store.ts` | Filesystem token persistence (the Node stand-in for `localStorage`). |
-| `src/spacetime/coalesce.ts` | "Rebuild at most once per interval, and only if something changed." |
+| `@bctb/live` (kit) | Supervised connection (token store, backoff, generation-guarded callbacks), `createCoalescer`, and the `attachFeed`/`keyedFeed` row-callback wiring used by the prism row cache and the `brico-app` cache. `@bctb/live/node` has the file token store. |
 | `src/relay/prism.ts` | prism connection + coalesced `CraftSnapshot`, including `craft_contribution`. |
 | `src/relay/subject.ts` | Relay rows + static recipe data → `CraftSubject` for the filter engine. |
 | `src/game-data/load.ts` | Reads one offline BSATN static-data table straight off disk. |
@@ -154,7 +152,6 @@ seed other BitCraft players as the wallets' owners. The bot also needs to be reg
 | `src/app/notification-sink.ts` | Turns a fired watch into a `notification` row on `brico-app` via `postCraftNotification`. |
 | `src/app/app-cache.ts` | The bounty-related `brico-app` tables mirrored from row callbacks, with a per-tick delta of what changed. |
 | `src/app/bounty-sink.ts` | Per tick, over the changed crafts and ledger rows only: resolves each craft's bounty, prices contributor effort, and resolves loyalty bonuses, writing `craft_bounty_assignment`/`craft_bounty_entitlement`/`loyalty_bonus_total`. |
-| `src/spacetime/feed.ts` | Row-callback wiring shared by the prism row cache and the `brico-app` cache. |
 | `src/http-server.ts` | The BitAuth/Discord link callback HTTP server. |
 | `src/auth/oidc-client.ts` | Generic OIDC Authorization Code + PKCE relying-party client, used for BitAuth. |
 | `src/auth/discord-oauth.ts` | Discord's plain-OAuth2 account-linking handshake. |

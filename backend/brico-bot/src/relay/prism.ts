@@ -7,15 +7,13 @@
  * reconciliation compares the cache against. A craft's *recipe* is not subscribed to — that's static
  * game data, read once from offline BSATN via `../game-data/recipes.ts`.
  */
+import {attachFeed, createCoalescer, createSupervisedConnection, type RowEvents, type SupervisedConnection, type SupervisorOptions, type TableFeed} from "@bctb/live";
 import {DbConnection, type SubscriptionHandle, tables} from "@bctb/prism-bindings";
 import type {ClaimInfo, ClaimMember, CraftMeta, CraftProgress, PlayerState, Region} from "@bctb/prism-bindings/types";
 import type {SpacetimeTarget} from "../config.ts";
 import type {RecipeIndex} from "../game-data/recipes.ts";
 import type {Logger} from "../log.ts";
 import {relayDriftTotal, snapshotBuildDuration, startStep} from "../metrics.ts";
-import {createCoalescer} from "../spacetime/coalesce.ts";
-import {createSupervisedConnection, type SupervisedConnection, type SupervisorOptions} from "../spacetime/connection.ts";
-import {attachFeed, type RowEvents, type TableFeed} from "../spacetime/feed.ts";
 import {findDrift, type RowCache} from "./row-cache.ts";
 
 /** How much progress-per-player has arrived on a still-open craft, for the payout phase's per-contributor entitlement math. */
@@ -194,15 +192,7 @@ export function createPrismRelay(options: PrismRelayOptions): PrismRelay {
             label: options.target.label,
             uri: options.target.uri,
             database: options.target.database,
-            dial: handlers =>
-                DbConnection.builder()
-                    .withUri(options.target.uri)
-                    .withDatabaseName(options.target.database)
-                    .withToken(handlers.token)
-                    .onConnect((conn, identity, token) => handlers.onConnect(conn, identity, token))
-                    .onDisconnect((_ctx, error) => handlers.onDisconnect(error))
-                    .onConnectError((_ctx, error) => handlers.onConnectError(error))
-                    .build(),
+            builder: DbConnection.builder,
             onConnected: (conn, ctx) => {
                 current = conn;
                 live = false;

@@ -3,6 +3,7 @@
  * row callbacks. Kept apart from `AppCache` because only the Stelo step reads it; `version` tells
  * that step whether anything moved since it last ran.
  */
+import {keyedFeed, type TableFeed} from "@bctb/live";
 import type {DbConnection} from "@brico/bindings/brico-app";
 import type {
     BountyEscrowJournal,
@@ -23,7 +24,6 @@ import type {
 } from "@brico/bindings/brico-app/types";
 import type {Identity} from "spacetimedb";
 
-import {keyedFeed, type TableFeed} from "../spacetime/feed.ts";
 
 export const walletKey = (payer: Identity, currency: string, fundingAccountId: bigint) =>
     `${payer.toHexString()}:${currency}:${fundingAccountId}`;

@@ -1,14 +1,13 @@
 /**
  * connection.ts — the bridge's *second* SpacetimeDB connection, to brico's own `brico-app` module.
  */
+import {attachFeed, createSupervisedConnection, type SupervisedConnection, type SupervisorOptions} from "@bctb/live";
 import {DbConnection, type SubscriptionHandle, tables} from "@brico/bindings/brico-app";
 import type {RowTypedQuery} from "spacetimedb";
 
 import type {SpacetimeTarget} from "../config.ts";
 import type {Logger} from "../log.ts";
 import {appDriftTotal, startStep} from "../metrics.ts";
-import {createSupervisedConnection, type SupervisedConnection, type SupervisorOptions} from "../spacetime/connection.ts";
-import {attachFeed} from "../spacetime/feed.ts";
 import {type AppCache, findAppDrift} from "./app-cache.ts";
 import type {EscrowCache} from "./escrow-cache.ts";
 
@@ -359,18 +358,10 @@ export function startBricoAppConnection(options: BricoAppOptions): BricoAppConne
             label: target.label,
             uri: target.uri,
             database: target.database,
-            dial: handlers =>
-                DbConnection.builder()
-                    .withUri(target.uri)
-                    .withDatabaseName(target.database)
-                    .withToken(handlers.token)
-                    .onConnect((conn, identity, token) => {
-                        identityHex = identity.toHexString();
-                        handlers.onConnect(conn, identity, token);
-                    })
-                    .onDisconnect((_ctx, error) => handlers.onDisconnect(error))
-                    .onConnectError((_ctx, error) => handlers.onConnectError(error))
-                    .build(),
+            builder: () =>
+                DbConnection.builder().onConnect((_conn, identity) => {
+                    identityHex = identity.toHexString();
+                }),
             onConnected: (conn, ctx) => {
                 const tables = Object.keys(APP_TABLES);
                 for (const name of tables) APP_TABLES[name].listen(conn, options.onRowsChanged);

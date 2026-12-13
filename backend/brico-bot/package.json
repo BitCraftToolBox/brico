@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@bctb/bindings": "*",
+    "@bctb/live": "*",
     "@bctb/prism-bindings": "*",
     "@brico/bindings": "*",
     "@brico/crafts": "*",

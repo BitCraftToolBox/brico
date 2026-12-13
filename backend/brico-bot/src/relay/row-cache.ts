@@ -6,12 +6,12 @@
  * outcome may have changed. `readSnapshot` + `craftRowsFrom` + `applyBounties` is the full-rebuild
  * equivalent and the oracle `row-cache.test.ts` checks this against.
  */
+import {keyedFeed, type TableFeed} from "@bctb/live";
 import type {ClaimInfo, ClaimMember, CraftMeta, CraftProgress, PlayerState, Region} from "@bctb/prism-bindings/types";
 
 import {isDeepStrictEqual} from "node:util";
 
 import type {RecipeIndex} from "../game-data/recipes.ts";
-import {keyedFeed, type TableFeed} from "../spacetime/feed.ts";
 import type {CraftSnapshot} from "./prism.ts";
 import {applyBounty, type AssignedBounty, buildRow, type CraftRow, craftRowsFrom, displayFields} from "./subject.ts";
 

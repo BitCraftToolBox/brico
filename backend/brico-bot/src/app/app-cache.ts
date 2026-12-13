@@ -5,6 +5,7 @@
  * Callbacks only update the mirrored maps and record what became dirty. `load` + `findAppDrift` are
  * the full-read path the cache is seeded from and checked against.
  */
+import {keyedFeed, type TableFeed} from "@bctb/live";
 import type {DbConnection} from "@brico/bindings/brico-app";
 import type {
     BountyEntitlementTotal,
@@ -21,7 +22,6 @@ import {isDeepStrictEqual} from "node:util";
 import type {Identity} from "spacetimedb";
 
 import {createLogger, type Logger} from "../log.ts";
-import {keyedFeed, type TableFeed} from "../spacetime/feed.ts";
 
 /** A `bounty_rule` row with its `filterJson` already parsed and validated. */
 export interface BountyRuleSpec {

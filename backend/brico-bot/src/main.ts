@@ -9,6 +9,7 @@
  * relay/watch-matching machinery. A future Discord bot or report HTTP API attaches the same way:
  * each is a *consumer* of an existing connection, started after it and shut down with it.
  */
+import {createFileTokenStore} from "@bctb/live/node";
 import {createAppCache} from "./app/app-cache.ts";
 import {createBountyEngine} from "./app/bounty-sink.ts";
 import {startBricoAppConnection} from "./app/connection.ts";
@@ -37,7 +38,6 @@ import {createLogger} from "./log.ts";
 import {timeReducerCall} from "./metrics.ts";
 import {createPrismRelay, type PrismRelay} from "./relay/prism.ts";
 import {createRowCache} from "./relay/row-cache.ts";
-import {createFileTokenStore} from "./spacetime/token-store.ts";
 import {createSteloAuth, type SteloAuth} from "./stelo/auth.ts";
 import {startSteloConnection, type SteloConnection} from "./stelo/connection.ts";
 import {createSteloManager, type SteloManager} from "./stelo/manager.ts";
