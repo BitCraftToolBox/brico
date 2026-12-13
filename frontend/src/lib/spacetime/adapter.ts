@@ -3,7 +3,7 @@
  *
  * Only one live-capable connection exists in the repo today: `spacetimedb@2.x`, owned by `@brico/bindings`.
  * This layer stays generic over `TConnection`/`TQuery` rather than hardcoding one binding's types,
- * so additional adapters (a different SDK major, or a live `@brico/bitcraft-bindings` connection)
+ * so additional adapters (a different SDK major, or a live `@bctb/bindings` connection)
  * is a new file plus a `ServerDescriptor`, not a rewrite.
  */
 

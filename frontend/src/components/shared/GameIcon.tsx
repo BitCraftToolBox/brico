@@ -4,7 +4,7 @@
  * with a single configurable component.
  */
 
-import {BuildingDesc, CargoDesc, CollectibleDesc, EnemyDesc, ItemDesc, ItemListDesc, PlaceableDesc, Rarity, ResourceDesc, SkillDesc} from "@brico/bitcraft-bindings/types";
+import {BuildingDesc, CargoDesc, CollectibleDesc, EnemyDesc, ItemDesc, ItemListDesc, PlaceableDesc, Rarity, ResourceDesc, SkillDesc} from "@bctb/bindings/region/types";
 import {useColorMode} from "@kobalte/core";
 import {msg} from "@lingui/core/macro";
 import {A, useNavigate} from "@solidjs/router";

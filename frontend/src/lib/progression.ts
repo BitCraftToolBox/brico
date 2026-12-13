@@ -18,7 +18,7 @@ import {
     ProspectingDesc,
     QuestChainDesc,
     TravelerTradeOrderDesc
-} from "@brico/bitcraft-bindings/types";
+} from "@bctb/bindings/region/types";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 
 // changes here need to be mirrored to PROGRESSION_CATEGORIES in src/routes/database/skill/[id].tsx

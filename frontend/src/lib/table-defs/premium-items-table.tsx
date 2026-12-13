@@ -1,4 +1,4 @@
-import {PremiumItemDesc} from "@brico/bitcraft-bindings/types";
+import {PremiumItemDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {GameIcon} from "~/components/shared/GameIcon";
 import {HexiteShardPrice} from "~/components/shared/HexiteShardPrice.tsx";

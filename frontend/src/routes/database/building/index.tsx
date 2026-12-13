@@ -1,4 +1,4 @@
-import {BuildingDesc} from "@brico/bitcraft-bindings/types";
+import {BuildingDesc} from "@bctb/bindings/region/types";
 import TableLayout from "~/components/TableLayout";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {PAGE_TITLE_LABELS} from "~/lib/sidebar-items";

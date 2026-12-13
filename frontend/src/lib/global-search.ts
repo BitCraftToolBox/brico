@@ -2,7 +2,7 @@
  * Global Search — searchable table declarations and Fuse.js-powered search helpers.
  */
 
-import type {Rarity} from "@brico/bitcraft-bindings/types";
+import type {Rarity} from "@bctb/bindings/region/types";
 import Fuse, {FuseResult, IFuseOptions} from "fuse.js";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {parseChatLink, resolveChatLink} from "~/lib/chat-links";

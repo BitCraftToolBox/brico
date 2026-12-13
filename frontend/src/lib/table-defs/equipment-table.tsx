@@ -1,4 +1,4 @@
-import {BuffDesc, BuffEffect, EquipmentDesc, Rarity} from "@brico/bitcraft-bindings/types";
+import {BuffDesc, BuffEffect, EquipmentDesc, Rarity} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {For} from "solid-js";
 import {ItemIcon} from "~/components/shared/GameIcon";

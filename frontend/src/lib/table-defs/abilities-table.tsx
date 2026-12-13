@@ -1,4 +1,4 @@
-import {AbilityCustomDesc, ItemType} from "@brico/bitcraft-bindings/types";
+import {AbilityCustomDesc, ItemType} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Show} from "solid-js";
 import {GameIcon} from "~/components/shared/GameIcon";

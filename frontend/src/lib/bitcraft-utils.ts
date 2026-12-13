@@ -1,4 +1,4 @@
-import {BuildingDesc, PathfindingDesc, Rarity} from "@brico/bitcraft-bindings/types";
+import {BuildingDesc, PathfindingDesc, Rarity} from "@bctb/bindings/region/types";
 import {Accessor, createMemo} from "solid-js";
 
 

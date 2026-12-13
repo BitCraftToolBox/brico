@@ -4,8 +4,8 @@
  * `brico-app` module that applies (and echoes back) the engine's reducer calls. Both must issue the
  * same writes every tick and leave the same module state.
  */
+import type {CraftMeta} from "@bctb/prism-bindings/types";
 import type {DbConnection} from "@brico/bindings/brico-app";
-import type {CraftMeta} from "@brico/bindings/prism/types";
 import {matchAll} from "@brico/crafts/filter";
 import assert from "node:assert/strict";
 import {describe, test} from "node:test";

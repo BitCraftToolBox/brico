@@ -22,8 +22,17 @@ has to happen in a **client** holding both connections. That client is this serv
 small persistent HTTP server alongside the two connections — BitAuth's OIDC relying party and
 Discord's OAuth-handshake linking route, both of which finalize into `brico-app`'s
 `noteIntegrationLinkExternal` reducer (see "BitAuth/Discord account linking" below), plus `/healthz`
-and a Prometheus `/metrics` endpoint (see "Metrics" below). The Discord bot itself (slash commands,
-guild installation), Stelo's relying-party flow, and a report HTTP API are not implemented yet.
+and a Prometheus `/metrics` endpoint (see "Metrics" below).
+
+The same process is also the **Discord bot** and the **Stelo escrow agent**:
+- Discord runs over HTTP interactions only, with no gateway connection. Slash commands arrive at
+  `POST /discord/interactions` (`src/discord/interactions.ts`, commands in `src/discord/commands/`),
+  servers add the bot through `/discord/install`, watch matches post to linked channels
+  (`src/discord/notification-sink.ts`), and watch display messages are kept current by
+  `src/discord/display-manager.ts`. Commands are re-registered for every installed guild at
+  startup (`src/discord/sync-guild-commands.ts`).
+- Stelo is a third SpacetimeDB connection (`src/stelo/`), used to hold escrowed bounty money, link
+  wallets, and execute transfers and payouts.
 
 ## Running it
 
@@ -41,7 +50,7 @@ Copy `.env.example` to `.env` (gitignored) to change configuration.
 ### Runtime: `tsx`, not bare `node`
 
 The `common/` workspace packages export raw `.ts` with no build step, and
-`@brico/bitcraft-bindings` emits `export namespace`, which Node's strip-only TS loader rejects with
+`@bctb/bindings` emits `export namespace`, which Node's strip-only TS loader rejects with
 `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`. So the runtime is `tsx` — for `npm start`, `npm run dev` and
 the tests (`node --import tsx --test`) alike. `tsc` is only ever run with `--noEmit`; there is no
 build output and no `dist/`. A real `tsc` build stays a viable swap later (`moduleResolution` would
@@ -70,8 +79,7 @@ and reusing those names would imply otherwise.
   variant (`src/auth/discord-oauth.ts`), plain OAuth2 against `/users/@me` (no ID token, no PKCE —
   Discord's authorization-code flow doesn't require it for a confidential client). This is
   independent of `linkDiscordViaSpacetimeAuth` (the module-side shortcut for a Discord-login brico
-  account) and of the bot-initiated `/link` slash command (not implemented yet — needs a real
-  discord.js bot process).
+  account) and of the bot-initiated `/link` slash command (`src/discord/commands/link.ts`).
 
 Both callbacks correlate the OAuth `state` param back to the link `code` a browser already created
 via `beginIntegrationLink` using `src/auth/link-state-store.ts`, an in-memory, single-process TTL
@@ -154,7 +162,7 @@ seed other BitCraft players as the wallets' owners. The bot also needs to be reg
 | `src/auth/link-state-store.ts` | In-memory TTL map correlating an OAuth `state` to a pending `brico-app` link code. |
 
 Shared code is imported **by package name**, never by relative path or a tsconfig alias:
-`@brico/crafts/filter`, `@brico/bindings/prism`, `@brico/bindings/brico-app`. The filter engine is
+`@brico/crafts/filter`, `@bctb/prism-bindings`, `@brico/bindings/brico-app`. The filter engine is
 **not** vendored here — byte-for-byte agreement with the frontend's matching behaviour is the entire
 reason it is a workspace package. The declared `spacetimedb` range is kept identical to
 `common/bindings/package.json`'s so npm hoists one copy: two copies of a SpacetimeDB SDK in one

@@ -1,4 +1,4 @@
-import {CompletionCondition, ItemStack} from "@brico/bitcraft-bindings/types";
+import {CompletionCondition, ItemStack} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {A, useParams} from "@solidjs/router";

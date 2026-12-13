@@ -4,8 +4,8 @@
  * The snapshot is deliberately raw relay rows. Turning them into something a filter can be
  * evaluated against — which needs the static game data — is `entries.ts`'s job.
  */
-import {tables} from "@brico/bindings/prism";
-import type {ClaimInfo, ClaimMember, CraftContribution, CraftMeta, CraftProgress, PlayerState, Region} from "@brico/bindings/prism/types";
+import {tables} from "@bctb/prism-bindings";
+import type {ClaimInfo, ClaimMember, CraftContribution, CraftMeta, CraftProgress, PlayerState, Region} from "@bctb/prism-bindings/types";
 import {claimDisplayName} from "@brico/crafts/names";
 import {leadingAndTrailing, throttle} from "@solid-primitives/scheduled";
 import {type Accessor, createEffect, createSignal, onCleanup, onMount} from "solid-js";

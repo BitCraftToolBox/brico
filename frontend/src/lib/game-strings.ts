@@ -26,8 +26,8 @@
  * full tag list when filling one in.
  */
 
-import type {CharacterStatType, CollectibleType, EquipmentSlotType, Rarity, SkillCategory, SurfaceType} from "@brico/bitcraft-bindings/types";
-import {DeployableType} from "@brico/bitcraft-bindings/types";
+import type {CharacterStatType, CollectibleType, EquipmentSlotType, Rarity, SkillCategory, SurfaceType} from "@bctb/bindings/region/types";
+import {DeployableType} from "@bctb/bindings/region/types";
 import {translateGameText} from "~/lib/data-translation";
 import {splitCamelCase} from "~/lib/utils";
 

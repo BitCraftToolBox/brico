@@ -71,7 +71,7 @@ import {
     WallDesc,
     WeaponDesc,
     WeaponTypeDesc,
-} from "@brico/bitcraft-bindings/types";
+} from "@bctb/bindings/region/types";
 import {Accessor, createMemo, createRoot, createSignal} from "solid-js";
 import {isServer} from "solid-js/web";
 import {AlgebraicType, BinaryReader} from "spacetimedb";

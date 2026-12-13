@@ -55,10 +55,9 @@ import {
     TravelerTaskDesc,
     TravelerTaskKnowledgeRequirementDesc,
     TravelerTradeOrderDesc
-} from "@brico/bitcraft-bindings/types";
+} from "@bctb/bindings/region/types";
 import {craftingRecipeDisplayName} from "@brico/crafts/names";
 import {t} from "@lingui/core/macro";
-import {createMemo} from "solid-js";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {sourceRow} from "~/lib/data-translation";
 import {compareText, trackUILocale} from "~/lib/i18n";
@@ -1001,18 +1000,18 @@ export function questsRewardingItem(itemId: number, itemType: string): QuestChai
     const quests = BitCraftTables.QuestChainDesc.get();
     const stages = BitCraftTables.StageRewardsDesc.get();
     if (!quests && !stages) return [];
-    const questRewards = createMemo(() => quests?.filter(q =>
+    const questRewards = quests?.filter(q =>
         [...(q.rewards ?? []), ...(q.implicitRewards ?? [])].some(r => {
             if (r.tag !== "ItemStack") return false;
             const s = r.value as ItemStack;
             return s.itemId === itemId && s.itemType.tag === itemType;
         })
-    ) ?? []);
-    const questIndex = BitCraftTables.QuestChainDesc.indexedBy("id");
-    const stageRewards = createMemo(() => stages?.filter(s =>
+    ) ?? [];
+    const questIndex = BitCraftTables.QuestChainDesc.indexedBy("id")();
+    const stageRewards = stages?.filter(s =>
         s.rewards.some(is => is.itemId === itemId && is.itemType.tag === itemType)
-    ).map(sr => questIndex().get(sr.chainDescId)).filter(q => !!q) ?? []);
-    return [...questRewards(), ...stageRewards()];
+    ).map(sr => questIndex.get(sr.chainDescId)).filter((q): q is QuestChainDesc => !!q) ?? [];
+    return [...questRewards, ...stageRewards];
 }
 
 /** Quest chains whose stages have a CompletionCondition matching the given tag + value */

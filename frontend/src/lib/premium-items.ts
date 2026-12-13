@@ -1,4 +1,4 @@
-import type {CollectibleType, PremiumItemDesc} from "@brico/bitcraft-bindings/types";
+import type {CollectibleType, PremiumItemDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {sourceRow} from "~/lib/data-translation";

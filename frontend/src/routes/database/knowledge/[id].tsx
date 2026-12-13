@@ -1,4 +1,4 @@
-import {CargoDesc, ItemDesc} from "@brico/bitcraft-bindings/types";
+import {CargoDesc, ItemDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {useParams} from "@solidjs/router";
 import {Accessor, createMemo, Show} from "solid-js";

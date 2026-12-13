@@ -3,8 +3,8 @@
  * row cache + `applyDelta` against the full path (`readSnapshot` + `craftRowsFrom` + `applyBounties`
  * + `update`) after every batch.
  */
-import type {DbConnection} from "@brico/bindings/prism";
-import type {ClaimInfo, ClaimMember, CraftMeta, CraftProgress, PlayerState, Region} from "@brico/bindings/prism/types";
+import type {DbConnection} from "@bctb/prism-bindings";
+import type {ClaimInfo, ClaimMember, CraftMeta, CraftProgress, PlayerState, Region} from "@bctb/prism-bindings/types";
 import {type FilterNode, matchAll, openWorkFilter} from "@brico/crafts/filter";
 import {createWatchMatcher, type MatchEvent} from "@brico/crafts/watch";
 import assert from "node:assert/strict";

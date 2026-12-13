@@ -14,7 +14,7 @@
  * owned by whichever component rendered first, silently frozen from its unmount onward.
  */
 
-import {ExtractionRecipeDesc, PlaceableGroupDesc, PlaceableGrowthDesc, PlaceableInteractionDesc, PlaceablePlacementDesc} from "@brico/bitcraft-bindings/types";
+import {ExtractionRecipeDesc, PlaceableGroupDesc, PlaceableGrowthDesc, PlaceableInteractionDesc, PlaceablePlacementDesc} from "@bctb/bindings/region/types";
 import {t} from "@lingui/core/macro";
 import {BitCraftTables, derivedTableLookup} from "~/lib/bitcraft-data";
 import {trackUILocale} from "~/lib/i18n";

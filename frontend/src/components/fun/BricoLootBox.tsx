@@ -1,5 +1,5 @@
-import type {CargoDesc, ItemDesc, ItemListDesc} from "@brico/bitcraft-bindings/types";
-import {ItemType, Rarity} from "@brico/bitcraft-bindings/types";
+import type {CargoDesc, ItemDesc, ItemListDesc} from "@bctb/bindings/region/types";
+import {ItemType, Rarity} from "@bctb/bindings/region/types";
 import {useColorMode} from "@kobalte/core";
 import {type Component, createEffect, createSignal, on, onCleanup, onMount, Show} from "solid-js";
 import {Portal} from "solid-js/web";

@@ -6,7 +6,7 @@
  * templates. Consumed by MainLayout (the single meta sink) and the page/detail layouts.
  */
 
-import {Rarity} from "@brico/bitcraft-bindings/types";
+import {Rarity} from "@bctb/bindings/region/types";
 import {useLocation} from "@solidjs/router";
 import {codepointKey} from "~/components/icons/font-icons";
 import {GLYPH_ICONS} from "~/components/icons/font-icons-data";

@@ -4,7 +4,7 @@
  * searches only the given options.
  */
 
-import type {Rarity} from "@brico/bitcraft-bindings/types";
+import type {Rarity} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {useLingui} from "@lingui/solid";
 import Fuse from "fuse.js";

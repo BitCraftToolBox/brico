@@ -1,4 +1,4 @@
-import {SkillCategory, SkillDesc} from "@brico/bitcraft-bindings/types";
+import {SkillCategory, SkillDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {CellContext} from "@tanstack/solid-table";
 import {JSX} from "solid-js";

@@ -1,4 +1,4 @@
-import {EnemyDesc, ItemDesc, ItemListDesc} from "@brico/bitcraft-bindings/types";
+import {EnemyDesc, ItemDesc, ItemListDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {JSX} from "solid-js";
 import {EnemyIcon, ItemIcon} from "~/components/shared/GameIcon";

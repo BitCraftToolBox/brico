@@ -1,7 +1,7 @@
 /**
  * prism.ts — the `spacetimedb@2.x` adapter, bound to prism's relay module.
  */
-import {DbConnection, tables} from "@brico/bindings/prism";
+import {DbConnection, tables} from "@bctb/prism-bindings";
 import type {AdapterOpenRequest, AdapterSubscription, SdkAdapter} from "~/lib/spacetime/adapter";
 import type {ServerDescriptor, TableQuery} from "~/lib/spacetime/connection";
 

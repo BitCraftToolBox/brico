@@ -1,4 +1,4 @@
-import {DeployableDesc, DeployableType, ItemDesc, MovementType, SecondaryKnowledgeDesc, SurfaceType} from "@brico/bitcraft-bindings/types";
+import {DeployableDesc, DeployableType, ItemDesc, MovementType, SecondaryKnowledgeDesc, SurfaceType} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {CellContext} from "@tanstack/solid-table";

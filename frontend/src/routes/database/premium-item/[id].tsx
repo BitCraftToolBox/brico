@@ -1,4 +1,4 @@
-import {CollectibleDesc} from "@brico/bitcraft-bindings/types";
+import {CollectibleDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {useParams} from "@solidjs/router";
 import {createMemo, Show} from "solid-js";

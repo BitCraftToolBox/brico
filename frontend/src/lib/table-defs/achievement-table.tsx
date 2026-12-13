@@ -1,4 +1,4 @@
-import {AchievementDesc} from "@brico/bitcraft-bindings/types";
+import {AchievementDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {AchievementLink, LinkedList} from "~/lib/game-links";

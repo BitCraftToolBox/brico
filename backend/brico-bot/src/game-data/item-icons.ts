@@ -2,7 +2,7 @@
  * item-icons.ts — sprite, tier and rarity for every item/cargo (the whole catalog, not just recipe
  * outputs), read from offline `item_desc`/`cargo_desc` BSATN. Backs the `/icons/:shape/:id.webp` route.
  */
-import {CargoDesc, ItemDesc} from "@brico/bitcraft-bindings/types";
+import {CargoDesc, ItemDesc} from "@bctb/bindings/region/types";
 import type {IconShape} from "@brico/crafts/icon-render";
 
 import {loadGameDataTable} from "./load.ts";

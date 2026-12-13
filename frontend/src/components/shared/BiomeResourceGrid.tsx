@@ -2,7 +2,7 @@
  * Grid of the resources found in a biome: rows are extraction skills or resource tags (switchable),
  * columns are tiers. Rows with no resources are omitted; every tier column is always shown.
  */
-import {ResourceDesc} from "@brico/bitcraft-bindings/types";
+import {ResourceDesc} from "@bctb/bindings/region/types";
 import {Trans} from "@lingui/solid/macro";
 import {createMemo, createSignal, For, Show} from "solid-js";
 import {FontIcon} from "~/components/icons/font-icons";

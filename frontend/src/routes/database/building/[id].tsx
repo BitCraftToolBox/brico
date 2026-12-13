@@ -1,4 +1,4 @@
-import {ItemType, ResourceDesc} from "@brico/bitcraft-bindings/types";
+import {ItemType, ResourceDesc} from "@bctb/bindings/region/types";
 import {msg, t} from "@lingui/core/macro";
 import {useLingui} from "@lingui/solid";
 import {Trans} from "@lingui/solid/macro";

@@ -6,7 +6,7 @@
  * process's inputs to it (recipe statics from `RecipeIndex`, the owner's `claim_member` row from the
  * snapshot) and adding the handful of display fields a log line needs.
  */
-import type {CraftMeta} from "@brico/bindings/prism/types";
+import type {CraftMeta} from "@bctb/prism-bindings/types";
 import type {CraftSubject} from "@brico/crafts/filter";
 import {claimDisplayName, regionDisplayName} from "@brico/crafts/names";
 import {bountyFields, buildCraftSubject, type CraftBountyFacts} from "@brico/crafts/subject";

@@ -6,7 +6,7 @@
  * outcome may have changed. `readSnapshot` + `craftRowsFrom` + `applyBounties` is the full-rebuild
  * equivalent and the oracle `row-cache.test.ts` checks this against.
  */
-import type {ClaimInfo, ClaimMember, CraftMeta, CraftProgress, PlayerState, Region} from "@brico/bindings/prism/types";
+import type {ClaimInfo, ClaimMember, CraftMeta, CraftProgress, PlayerState, Region} from "@bctb/prism-bindings/types";
 
 import {isDeepStrictEqual} from "node:util";
 

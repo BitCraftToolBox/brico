@@ -5,7 +5,7 @@
  * shared across multiple table definitions.
  */
 
-import {BuffDesc, BuffEffect, CsvStatEntry, Rarity} from "@brico/bitcraft-bindings/types";
+import {BuffDesc, BuffEffect, CsvStatEntry, Rarity} from "@bctb/bindings/region/types";
 import type {MessageDescriptor} from "@lingui/core";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";

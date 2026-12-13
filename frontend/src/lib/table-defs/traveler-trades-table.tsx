@@ -1,4 +1,4 @@
-import {ItemStack, TravelerTradeOrderDesc} from "@brico/bitcraft-bindings/types";
+import {ItemStack, TravelerTradeOrderDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {CellContext} from "@tanstack/solid-table";
 import {Show} from "solid-js";

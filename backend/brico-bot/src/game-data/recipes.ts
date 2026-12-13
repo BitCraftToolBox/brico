@@ -1,7 +1,7 @@
 /**
  * recipes.ts — the static half of a craft's recipe, read from `CraftingRecipeDesc`.
  */
-import {CargoDesc, CraftingRecipeDesc, ItemDesc, ItemType} from "@brico/bitcraft-bindings/types";
+import {CargoDesc, CraftingRecipeDesc, ItemDesc, ItemType} from "@bctb/bindings/region/types";
 import type {CraftInputItem} from "@brico/crafts/filter";
 import type {IconShape} from "@brico/crafts/icon-render";
 import {craftingRecipeDisplayName} from "@brico/crafts/names";

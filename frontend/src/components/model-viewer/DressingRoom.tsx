@@ -3,7 +3,7 @@
  * searchable picker over the collectibles of that type (the hand slot picks equipment items).
  */
 
-import type {CollectibleDesc, EquipmentDesc, ItemDesc} from "@brico/bitcraft-bindings/types";
+import type {CollectibleDesc, EquipmentDesc, ItemDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {useLingui} from "@lingui/solid";
 import {useSearchParams} from "@solidjs/router";

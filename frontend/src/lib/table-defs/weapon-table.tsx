@@ -1,4 +1,4 @@
-import {Rarity, WeaponDesc} from "@brico/bitcraft-bindings/types";
+import {Rarity, WeaponDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {ItemIcon} from "~/components/shared/GameIcon";
 import {BitCraftTables} from "~/lib/bitcraft-data";

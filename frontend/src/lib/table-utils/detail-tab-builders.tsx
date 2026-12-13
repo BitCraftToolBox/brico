@@ -28,7 +28,7 @@ import {
     TerraformRecipeDesc,
     TravelerTaskDesc,
     TravelerTradeOrderDesc
-} from "@brico/bitcraft-bindings/types";
+} from "@bctb/bindings/region/types";
 import type {MessageDescriptor} from "@lingui/core";
 import {msg} from "@lingui/core/macro";
 import {Plural, Trans} from "@lingui/solid/macro";

@@ -7,8 +7,8 @@
  * reconciliation compares the cache against. A craft's *recipe* is not subscribed to — that's static
  * game data, read once from offline BSATN via `../game-data/recipes.ts`.
  */
-import {DbConnection, type SubscriptionHandle, tables} from "@brico/bindings/prism";
-import type {ClaimInfo, ClaimMember, CraftMeta, CraftProgress, PlayerState, Region} from "@brico/bindings/prism/types";
+import {DbConnection, type SubscriptionHandle, tables} from "@bctb/prism-bindings";
+import type {ClaimInfo, ClaimMember, CraftMeta, CraftProgress, PlayerState, Region} from "@bctb/prism-bindings/types";
 import type {SpacetimeTarget} from "../config.ts";
 import type {RecipeIndex} from "../game-data/recipes.ts";
 import type {Logger} from "../log.ts";

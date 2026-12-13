@@ -1,5 +1,5 @@
 /** skills.ts — skill id → display name index, read from offline BSATN game data. */
-import {SkillDesc} from "@brico/bitcraft-bindings/types";
+import {SkillDesc} from "@bctb/bindings/region/types";
 
 import {loadGameDataTable} from "./load.ts";
 

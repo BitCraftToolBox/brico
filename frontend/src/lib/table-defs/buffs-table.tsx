@@ -1,4 +1,4 @@
-import {BuffDesc} from "@brico/bitcraft-bindings/types";
+import {BuffDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {FontIcon} from "~/components/icons/font-icons";
 import {BitCraftTables} from "~/lib/bitcraft-data";

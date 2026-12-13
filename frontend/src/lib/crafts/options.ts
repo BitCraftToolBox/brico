@@ -5,7 +5,7 @@
  * both of which cross this with something live (open crafts, or nothing at all) to mark which
  * options are `active` — see `FieldOption.active`'s doc comment.
  */
-import {ItemType} from "@brico/bitcraft-bindings/types";
+import {ItemType} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {createMemo} from "solid-js";
 import type {FieldOption} from "~/components/crafts/FilterBuilder";

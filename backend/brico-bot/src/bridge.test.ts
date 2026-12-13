@@ -11,7 +11,7 @@
  * Run with `npm test` in this workspace (`node --import tsx --test`) — `tsx` rather than bare
  * `node` because the workspace packages export raw `.ts`.
  */
-import type {CraftMeta, CraftProgress} from "@brico/bindings/prism/types";
+import type {CraftMeta, CraftProgress} from "@bctb/prism-bindings/types";
 import {type FilterNode, openWorkFilter} from "@brico/crafts/filter";
 import assert from "node:assert/strict";
 import {test} from "node:test";

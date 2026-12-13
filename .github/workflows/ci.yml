@@ -12,7 +12,7 @@ jobs:
       # The bindings submodule is imported as raw .ts by the frontend and bot.
       - uses: actions/checkout@v4
         with:
-          submodules: true
+          submodules: recursive
 
       - uses: actions/setup-node@v4
         with:
@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: true
+          submodules: recursive
           # gen-version-info reads the BSATN data repo's commit log.
           fetch-depth: 0
 

@@ -1,4 +1,4 @@
-import {BuffEffect, ItemType} from "@brico/bitcraft-bindings/types";
+import {BuffEffect, ItemType} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {useParams} from "@solidjs/router";

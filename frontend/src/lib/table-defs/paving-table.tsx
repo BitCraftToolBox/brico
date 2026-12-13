@@ -1,4 +1,4 @@
-import {PavingTileDesc} from "@brico/bitcraft-bindings/types";
+import {PavingTileDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {GameIcon} from "~/components/shared/GameIcon";
 import {BitCraftToDataDef} from "~/lib/table-utils/base";

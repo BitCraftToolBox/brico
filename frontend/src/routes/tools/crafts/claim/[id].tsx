@@ -1,7 +1,7 @@
 /**
  * claim/[id].tsx — every building in one claim that has open crafts, addressed by the claim entity id.
  */
-import type {BuildingDesc, BuildingTypeDesc} from "@brico/bitcraft-bindings/types";
+import type {BuildingDesc, BuildingTypeDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Plural, Trans} from "@lingui/solid/macro";
 import {A, useParams} from "@solidjs/router";

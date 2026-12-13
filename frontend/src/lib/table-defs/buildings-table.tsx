@@ -1,4 +1,4 @@
-import {BuildingDesc, BuildingFunction} from "@brico/bitcraft-bindings/types";
+import {BuildingDesc, BuildingFunction} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {ColumnDef} from "@tanstack/solid-table";
 import {BuildingIcon} from "~/components/shared/GameIcon";

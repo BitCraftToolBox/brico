@@ -11,7 +11,7 @@
  *   - Stat lines (icon in label, linked name in value)
  */
 
-import {ItemStack, ItemType, SkillDesc} from "@brico/bitcraft-bindings/types";
+import {ItemStack, ItemType, SkillDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {A} from "@solidjs/router";

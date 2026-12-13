@@ -14,8 +14,9 @@
     "discord:list-commands": "tsx scripts/list-commands.ts"
   },
   "dependencies": {
+    "@bctb/bindings": "*",
+    "@bctb/prism-bindings": "*",
     "@brico/bindings": "*",
-    "@brico/bitcraft-bindings": "*",
     "@brico/crafts": "*",
     "@discordjs/rest": "^2.6.3",
     "discord-api-types": "^0.38.55",

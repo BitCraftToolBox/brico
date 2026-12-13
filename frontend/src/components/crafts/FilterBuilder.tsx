@@ -9,7 +9,7 @@
  * reason the engine takes a `labelFor` callback: which claims and players exist depends on the live
  * relay connection, which is the page's business, not this component's.
  */
-import type {Rarity} from "@brico/bitcraft-bindings/types";
+import type {Rarity} from "@bctb/bindings/region/types";
 import {
     type Comparator,
     FIELDS,

@@ -1,4 +1,4 @@
-import {CombatActionDesc} from "@brico/bitcraft-bindings/types";
+import {CombatActionDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {GameIcon} from "~/components/shared/GameIcon";
 import {BitCraftTables} from "~/lib/bitcraft-data";

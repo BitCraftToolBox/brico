@@ -9,7 +9,7 @@
  *   expandStack()       — Smart dispatcher: resolves item lists, renders the right component
  */
 
-import {CargoDesc, InputItemStack, ItemDesc, ItemListDesc, ItemListPossibility, ItemStack, ItemType, ProbabilisticItemStack, QuestDropDesc} from "@brico/bitcraft-bindings/types";
+import {CargoDesc, InputItemStack, ItemDesc, ItemListDesc, ItemListPossibility, ItemStack, ItemType, ProbabilisticItemStack, QuestDropDesc} from "@bctb/bindings/region/types";
 import {Trans} from "@lingui/solid/macro";
 import {A} from "@solidjs/router";
 import {Accessor, Component, createMemo, For, JSX, Show} from "solid-js";

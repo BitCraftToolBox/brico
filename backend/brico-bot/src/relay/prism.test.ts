@@ -1,7 +1,7 @@
 /**
  * prism.test.ts — `readSnapshot` against a fake connection.
  */
-import type {DbConnection} from "@brico/bindings/prism";
+import type {DbConnection} from "@bctb/prism-bindings";
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
