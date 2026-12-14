@@ -126,7 +126,7 @@ const CONNECTION_STATUS_CLASS: Record<OverallConnectionStatus, string> = {
     error: "text-destructive",
 };
 
-/** Navbar status icon for the app-wide `ConnectionManager` — a tooltip lists what it's holding. */
+/** Navbar status icon for the app's connection registry — a tooltip lists what it's holding. */
 export function ConnectionStatusIndicator() {
     const {_} = useLingui();
     const {devMenusEnabled, connectionManagerOpen: open, setConnectionManagerOpen: setOpen} = useSettings();

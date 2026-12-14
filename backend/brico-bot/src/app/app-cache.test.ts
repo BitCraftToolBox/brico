@@ -1,6 +1,7 @@
 /**
- * app-cache.test.ts — the `brico-app` mirror against a fresh full read after random row operations,
- * plus what `drain()` reports.
+ * app-cache.test.ts — the `brico-app` mirror after random row operations, against state written
+ * out directly from the table rows and against the drift check's fresh read, plus what `drain()`
+ * reports.
  */
 import assert from "node:assert/strict";
 import {test} from "node:test";
@@ -44,6 +45,35 @@ function tables(cache: AppCache) {
         reset: () => {
             for (const table of Object.values(t)) table.reset();
         },
+    };
+}
+
+/**
+ * The mirrored maps written out from the tables' rows without the cache's feeds, so a bug in a
+ * feed's setter can't hide on both sides. `bountyRules` is left to the drift comparison.
+ */
+function expectedState(t: ReturnType<typeof tables>) {
+    const rows = (table: {iter(): Iterable<any>}) => [...table.iter()];
+    const byTriple = (list: any[]) => new Map(list.map(r => [tripleKey(r.payerAccountIdentity, r.payeePlayerId, r.currency), r]));
+    const loyaltyRules = new Map<string, any[]>();
+    for (const rule of rows(t.allLoyaltyRule).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+        const key = rule.payerAccountIdentity.toHexString();
+        loyaltyRules.set(key, [...(loyaltyRules.get(key) ?? []), rule]);
+    }
+    return {
+        playerAccounts: new Map(rows(t.allLinkedIntegration)
+            .filter(r => r.provider === "bitcraft-rel" && r.revokedAt === undefined)
+            .map(r => [BigInt(r.externalId), r.accountIdentity])),
+        overrides: new Map(rows(t.allCraftBountyOverride).map(r => [r.craftId, r])),
+        assignments: new Map([
+            ...rows(t.allCraftBountyAssignment).map(r => [r.craftId, {...r, private: false}] as const),
+            ...rows(t.allPrivateCraftBountyAssignment).map(r => [r.craftId, {...r, private: true}] as const),
+        ]),
+        entitlements: new Map(rows(t.allCraftBountyEntitlement).map(r => [`${r.craftId}:${r.playerId}:${r.currency}`, r])),
+        loyaltyRewards: byTriple(rows(t.allLoyaltyReward)),
+        loyaltyRules,
+        entitlementTotals: byTriple(rows(t.allBountyEntitlementTotal)),
+        loyaltyBonusTotals: byTriple(rows(t.allLoyaltyBonusTotal)),
     };
 }
 
@@ -114,6 +144,10 @@ for (const seed of [1, 2, 3, 4]) {
         for (let batch = 0; batch < 300; batch++) {
             for (let i = 1 + int(5); i > 0; i--) pick(operations)();
             assert.equal(findAppDrift(cache, t.truth()), null, `drift after batch ${batch}`);
+            const expected = expectedState(t);
+            for (const name of Object.keys(expected) as (keyof typeof expected)[]) {
+                assert.deepStrictEqual(cache.state[name], expected[name], `${name} after batch ${batch}`);
+            }
         }
     });
 }

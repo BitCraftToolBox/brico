@@ -14,7 +14,8 @@ export type PrismConnection = InstanceType<typeof DbConnection>;
 
 /**
  * `VITE_RELAY_HOST`/`VITE_RELAY_MODULE` point this at a local relay for development. The token
- * namespace `prism` is part of the localStorage key of the identity tabs already hold.
+ * namespace `prism` is part of the localStorage key of the identity tabs already hold. The identity
+ * is anonymous, so a token the relay rejects is dropped and the next dial gets a new one.
  */
 export const PRISM_SERVER: ServerDescriptor<PrismConnection> = {
     uri: import.meta.env.VITE_RELAY_HOST as string ?? "https://st.prism.brico.app",
@@ -22,4 +23,5 @@ export const PRISM_SERVER: ServerDescriptor<PrismConnection> = {
     tokenNamespace: "prism",
     builder: () => DbConnection.builder(),
     tables,
+    dropTokenOnConnectError: true,
 };

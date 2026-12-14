@@ -146,7 +146,7 @@ seed other BitCraft players as the wallets' owners. The bot also needs to be reg
 | `src/relay/prism.ts` | prism connection + coalesced `CraftSnapshot`, including `craft_contribution`. |
 | `src/relay/subject.ts` | Relay rows + static recipe data → `CraftSubject` for the filter engine. |
 | `src/game-data/store.ts` | The static tables the bot reads (`GameTables`) and `createGameDataStore`, one `@bctb/static-data` store over the offline BSATN files, so each table is decoded once; `Lookup`/`liveLookup`, the index type the game-data modules return, which reads the store's current rows on every call. |
-| `src/game-data/recipes.ts` | `CraftingRecipeDesc` → `RecipeIndex` (effort/skill/level/output item), loaded at startup (fatal on failure), then rebuilt from the store whenever its tables change. |
+| `src/game-data/recipes.ts` | `CraftingRecipeDesc` → `RecipeIndex` (effort/skill/level/output item), loaded at startup (fatal on failure). |
 | `src/app/connection.ts` | `brico-app` connection: the subscribed tables, the feeds into `AppCache`/`EscrowCache`, and the periodic drift check. |
 | `src/app/watch-source.ts` | Where watches come from: `brico-app` accounts, a JSON file, or built-in defaults. |
 | `src/app/notification-sink.ts` | Turns a fired watch into a `notification` row on `brico-app` via `postCraftNotification`. |

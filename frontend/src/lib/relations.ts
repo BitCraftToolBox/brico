@@ -721,7 +721,7 @@ export function getCraftingRecipeName(recipe: CraftingRecipeDesc): string {
         ? (mainInput.itemType.tag === ItemType.Item.tag
             ? itemData.get(mainInput.itemId) : cargoData.get(mainInput.itemId))
         : undefined;
-    return formatCraftingRecipeName(recipe.name, outputItem?.name, inputItem?.name, mainOutput?.itemId);
+    return formatCraftingRecipeName(recipe.name, outputItem?.name, inputItem?.name, mainOutput?.itemId, sourceRow(recipe).name);
 }
 
 /**

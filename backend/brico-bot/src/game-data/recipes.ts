@@ -75,7 +75,7 @@ function toStatic(
 export type RecipeIndex = Lookup<number, RecipeStatic>;
 
 export interface RecipeDisplayInfo {
-    /** See `@brico/crafts/names`'s `craftingRecipeDisplayName`. */
+    /** From `@bctb/model`'s `formatCraftingRecipeName`. */
     name: string;
     /** `null` when the recipe crafts nothing (some recipe rows have an empty `craftedItemStacks`). */
     icon: RecipeIconRef | null;
@@ -86,7 +86,7 @@ export type RecipeDisplayIndex = Lookup<number, RecipeDisplayInfo>;
 
 const RECIPE_TABLES: readonly TableDef<unknown>[] = [GameTables.craftingRecipe, GameTables.item, GameTables.cargo];
 
-/** Rejects if a table can't be loaded; afterwards the returned index follows the store. */
+/** Rejects if a table can't be loaded. */
 async function deriveFromRecipes<V>(
     store: StaticStore,
     build: (recipe: CraftingRecipeDesc, items: ReadonlyMap<number, ItemDesc>, cargo: ReadonlyMap<number, CargoDesc>) => V,

@@ -18,7 +18,7 @@ export function createGameDataStore(gameDataDir: string): StaticStore {
 }
 
 /**
- * A keyed view that reads the store's current rows on every call, so it follows table reloads.
+ * A keyed view over an index derived from the store, read through on every call.
  * Plain `Map`s satisfy it too, which is what tests pass.
  */
 export interface Lookup<K, V> {

@@ -5,8 +5,8 @@
  * Feeds only update the mirrored maps and record what became dirty. A feed's `reset` replaces its
  * table and makes the next drain `full`; `findAppDrift` checks the cache against a fresh copy.
  */
-import {type AnyTableRef, keyedFeed, type RowOf as RowOfTable, type TableFeed} from "@bctb/live";
-import {type DbConnection, tables} from "@brico/bindings/brico-app";
+import {type AnyTableRef, keyedFeed, type RowOf, type TableFeed} from "@bctb/live";
+import {tables} from "@brico/bindings/brico-app";
 import type {
     BountyEntitlementTotal,
     BountyRule,
@@ -59,10 +59,8 @@ export function tripleKey(payer: Identity, payee: bigint, currency: string): str
     return `${payer.toHexString()}:${payee}:${currency}`;
 }
 
-type Db = DbConnection["db"];
-type RowOf<K extends keyof Db> = Db[K] extends {iter(): Iterable<infer R>} ? R : never;
-type LinkedIntegration = RowOf<"allLinkedIntegration">;
-type Assignment = RowOf<"allCraftBountyAssignment">;
+type LinkedIntegration = RowOf<typeof tables.allLinkedIntegration>;
+type Assignment = RowOf<typeof tables.allCraftBountyAssignment>;
 
 /** The mirrored tables. Maps are mutated by callbacks, so read them synchronously. */
 export interface AppState {
@@ -408,7 +406,7 @@ export interface FeedBinding {
     readonly feed: TableFeed<any>;
 }
 
-export function bindFeed<R extends AnyTableRef>(ref: R, feed: TableFeed<RowOfTable<R>>): FeedBinding {
+export function bindFeed<R extends AnyTableRef>(ref: R, feed: TableFeed<RowOf<R>>): FeedBinding {
     return {ref, feed};
 }
 

@@ -61,8 +61,9 @@ calls `close()` itself on logout, since its own hold never unwinds.
 The prism relay goes through `live.worker.ts`, a SharedWorker: every tab of the origin shares one
 socket and one subscription per resource, and each tab gets the rows of the tables its resources
 cover as BSATN (decoded into real `Identity`/`Timestamp` instances). A tab's claims are released on
-`pagehide` or when it stops pinging. Where SharedWorker is missing (Chrome on Android) the registry
-falls back to in-tab connections; `VITE_SHARED_LIVE=false` forces that for debugging.
+`pagehide` or when it stops pinging; its next message gets them back. Where SharedWorker is missing
+(Chrome on Android), or the worker fails to start or answer, the registry falls back to in-tab
+connections; `VITE_SHARED_LIVE=false` forces that for debugging.
 
 ## Adding a resource
 
@@ -86,14 +87,15 @@ coalesce it (see `relay.ts`'s `throttle`/`leadingAndTrailing`: a snapshot rebuil
 
 `request.ready()` and `request.release()` come back; `release()` is idempotent and runs with the
 owning computation's cleanup when the request was made inside one. `onDispose` runs once when the
-resource is actually dropped (grace elapsed, or the connection shut down); only the request that
-creates the resource registers it (`relay.ts`'s effort history).
+resource is actually dropped (grace elapsed, or the connection shut down), for every request that
+passed one, including requests released before that (`relay.ts`'s effort history).
 
 **prism vs brico-app**: world data (crafts, claims, players, regions) is prism, always anonymous.
 Per-account data (accounts, saved filters, watches, bounty rules, payouts) is brico-app, which needs
 a primed token (`conn.primeToken(idToken)`) before its `my_*` views return rows (see
-`backend/brico-module/README.md`). A stored brico-app token whose first dial fails is dropped
-(`dropTokenOnConnectError`), so the retry is anonymous and the public bounty view still loads. A
+`backend/brico-module/README.md`). A stored token whose dial fails is dropped
+(`dropTokenOnConnectError`, set on both servers), so the retry is anonymous: the public bounty view
+still loads, and prism gets a fresh identity if the relay no longer accepts the old one. A
 page needing both holds two `useLiveConnection` calls and joins their rows client-side.
 
 ## Status vs readiness
@@ -105,7 +107,7 @@ These answer different questions, and gating on the wrong one is the most common
   to `syncing` when a resource is added later. Use it for connection health (a badge, a reconnect
   button), never as "my data is here".
 - **A request's `ready()`** is per request: `false` until that request's subscription has applied,
-  and again while the connection is down. Gate loading states on it (`relay.ts`'s
+  again while the connection is down, and for good once the request is released. Gate loading states on it (`relay.ts`'s
   `CraftRelay.ready`, `CraftDetailRelay.ready`).
 
 A coalesced rebuild can lag `ready()` by one throttle interval, which briefly shows an empty

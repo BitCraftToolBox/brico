@@ -220,11 +220,12 @@ export function createPrismRelay(options: PrismRelayOptions): PrismRelay {
 
     const reconcile = () => {
         const stop = startStep("reconcile");
-        const drift = findDrift(cache, readSnapshot(relayRows(live)), options.recipes);
+        const truth = readSnapshot(relayRows(live));
+        const drift = findDrift(cache, truth, options.recipes);
         if (drift) {
             relayDriftTotal.inc();
             log.error("row cache drifted from the relay tables; adopting a full read", drift);
-            cache.load(readSnapshot(relayRows(live)));
+            cache.load(truth);
             coalescer.mark();
         }
         stop();

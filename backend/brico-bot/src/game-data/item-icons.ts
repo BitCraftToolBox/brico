@@ -22,7 +22,7 @@ export function itemIconKey(shape: IconShape, id: number): string {
 /** `itemIconKey(shape, id)` → icon facts. */
 export type ItemIconIndex = Lookup<string, ItemIconFacts>;
 
-/** Rejects if the tables can't be loaded; afterwards the index follows the store. */
+/** Rejects if the tables can't be loaded. */
 export async function loadItemIconIndex(store: StaticStore): Promise<ItemIconIndex> {
     await Promise.all([store.load(GameTables.item), store.load(GameTables.cargo)]);
     return liveLookup(store.derived([GameTables.item, GameTables.cargo], () =>

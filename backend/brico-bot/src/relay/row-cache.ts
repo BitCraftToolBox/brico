@@ -237,7 +237,12 @@ export function createRowCache(recipes: RecipeIndex): RowCache {
             clearing(() => snapshot.claims),
         ),
         claimMember: {
-            ...keyedFeed(row => `${row.claimEntityId}:${row.playerEntityId}`, setMember, deleteMember, () => {}),
+            insert: setMember,
+            update(before, after) {
+                if (before.claimEntityId !== after.claimEntityId || before.playerEntityId !== after.playerEntityId) deleteMember(before);
+                setMember(after);
+            },
+            delete: deleteMember,
             // Owners are refreshed once per claim, not once per member row.
             reset(rows) {
                 const claims = new Set(membersByClaim.keys());

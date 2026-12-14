@@ -466,15 +466,14 @@ export function createCraftDetailRelay(craftId: Accessor<bigint | null>): CraftD
         setContributions([]);
         setReady(false);
         if (id === null) return;
-        // The history and the resource are created and dropped together, so only the request that
-        // creates the resource (no history yet) registers the dispose.
+        // The history ends when the registry drops the resource, after its grace period, so
+        // leaving and coming back inside that window resumes the same history.
         const request = connection.request(craftDetailResource(id), {
             onChange: scheduleRebuild,
-            onDispose: hasEffortHistory(id) ? undefined : () => stopEffortHistory(id),
+            onDispose: () => stopEffortHistory(id),
         });
         craftResourceReady = request.ready;
-        // Sampled for as long as the registry holds the resource (including its grace period), not
-        // just while this component does, so leaving and coming back resumes the same history.
+        // Samples only while this request holds the craft: once released, `ready()` is false.
         startEffortHistory(id, () => (request.ready() ? readEffortReading(connection, id) : null));
         createEffect(() => {
             const isReady = request.ready();
