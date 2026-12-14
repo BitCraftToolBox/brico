@@ -15,9 +15,12 @@
  */
 
 import {ExtractionRecipeDesc, PlaceableGroupDesc, PlaceableGrowthDesc, PlaceableInteractionDesc, PlaceablePlacementDesc} from "@bctb/bindings/region/types";
+import {distinctRows, withItemListContainers} from "@bctb/model";
 import {t} from "@lingui/core/macro";
 import {BitCraftTables, derivedTableLookup} from "~/lib/bitcraft-data";
 import {trackUILocale} from "~/lib/i18n";
+import {relationGraph} from "~/lib/relation-graph";
+import {stackRef} from "~/lib/relations";
 
 // ─── Group Lookup ───────────────────────────────────────────────
 
@@ -49,8 +52,7 @@ export const placementsByPlaceable = derivedTableLookup(BitCraftTables.Placeable
 
 /** Finds placements where inputItem matches a given item */
 export function placementsConsumingItem(itemId: number, itemType: string): PlaceablePlacementDesc[] {
-    const all = BitCraftTables.PlaceablePlacementDesc.get() ?? [];
-    return all.filter(p => p.inputItem.itemId === itemId && p.inputItem.itemType.tag === itemType);
+    return distinctRows(relationGraph.in(stackRef(itemId, itemType), {edge: "placeable_placement_desc.input_item.item_id"}));
 }
 
 // ─── Growth Lookup ──────────────────────────────────────────────
@@ -125,14 +127,19 @@ export const interactionsByOutcome = derivedTableLookup(BitCraftTables.Placeable
     return map;
 });
 
-/** Finds interactions where the given item appears in consumedItemStacks, outputItemStacks or onDestroyYield */
+/**
+ * Finds interactions where the given item appears in consumedItemStacks, or in outputItemStacks or
+ * onDestroyYield (directly or through an item list)
+ */
 export function interactionsInvolvingItem(itemId: number, itemType: string): PlaceableInteractionDesc[] {
-    const all = BitCraftTables.PlaceableInteractionDesc.get() ?? [];
-    return all.filter(ia =>
-        ia.consumedItemStacks.some(s => s.itemId === itemId && s.itemType.tag === itemType) ||
-        ia.outputItemStacks.some(s => s.itemId === itemId && s.itemType.tag === itemType) ||
-        ia.onDestroyYield?.some(s => s.itemId === itemId && s.itemType.tag === itemType)
-    );
+    const ref = stackRef(itemId, itemType);
+    const keep = new Set([
+        ...relationGraph.in(ref, {edge: "placeable_interaction_desc.consumed_item_stacks.item_id"}).map(i => i.row),
+        ...relationGraph.inAll(withItemListContainers(relationGraph, ref), {
+            edge: ["placeable_interaction_desc.output_item_stacks.item_id", "placeable_interaction_desc.on_destroy_yield.item_id"],
+        }).map(l => l.row),
+    ]);
+    return (BitCraftTables.PlaceableInteractionDesc.get() ?? []).filter(ia => keep.has(ia));
 }
 
 // ─── Root Placement Finder ──────────────────────────────────────

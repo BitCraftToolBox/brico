@@ -2036,6 +2036,10 @@ msgstr "Spawned Placeables"
 msgid "Try on in the Dressing Room"
 msgstr "Try on in the Dressing Room"
 
+#: src/lib/table-utils/detail-tab-builders.tsx
+msgid "Use"
+msgstr "Use"
+
 #: src/routes/database/ability/[id].tsx
 msgid "Required Buffs"
 msgstr "Required Buffs"
@@ -2371,6 +2375,10 @@ msgstr "Deconstruction returns"
 msgid "Select at least one filter."
 msgstr "Select at least one filter."
 
+#: src/lib/table-utils/detail-tab-builders.tsx
+msgid "Infrastructure Fuel"
+msgstr "Infrastructure Fuel"
+
 #: src/routes/account/my-bounties.tsx
 #: src/routes/tools/crafts/[id].tsx
 msgid "Rate"
@@ -2508,6 +2516,7 @@ msgstr "Max Range"
 msgid "Light, dark, or follow your system preference."
 msgstr "Light, dark, or follow your system preference."
 
+#: src/lib/table-utils/detail-tab-builders.tsx
 #: src/routes/database/building/[id].tsx
 #: src/routes/database/creature/[id].tsx
 msgid "Output"
@@ -2963,6 +2972,7 @@ msgstr "Dismissed"
 msgid "No tool"
 msgstr "No tool"
 
+#: src/lib/table-utils/detail-tab-builders.tsx
 #: src/routes/database/prospecting/[id].tsx
 msgid "Required to Start"
 msgstr "Required to Start"
@@ -4191,6 +4201,7 @@ msgstr "Tags"
 
 #: src/lib/crafts/filter-vocab.ts
 #: src/lib/recipe-stats.tsx
+#: src/lib/table-utils/detail-tab-builders.tsx
 #: src/routes/database/resource/[id].tsx
 #: src/routes/tools/crafts/[id].tsx
 #: src/routes/tools/crafts/building/[id].tsx
@@ -4259,6 +4270,7 @@ msgstr "That name is too long (maximum {MAX_DISPLAY_NAME_LENGTH} characters)."
 msgid "Skills"
 msgstr "Skills"
 
+#: src/lib/table-utils/detail-tab-builders.tsx
 #: src/routes/database/building/[id].tsx
 msgid "Fuel"
 msgstr "Fuel"
@@ -5506,6 +5518,7 @@ msgstr "Placeable on Land"
 msgid "Could not delete loyalty rule"
 msgstr "Could not delete loyalty rule"
 
+#: src/lib/table-utils/detail-tab-builders.tsx
 #: src/routes/database/prospecting/[id].tsx
 msgid "Consumed on Ability Use"
 msgstr "Consumed on Ability Use"
@@ -5933,6 +5946,7 @@ msgstr "{maxHp} effort required, using tool power"
 msgid "Unsupported notification."
 msgstr "Unsupported notification."
 
+#: src/lib/table-utils/detail-tab-builders.tsx
 #: src/routes/database/prospecting/[id].tsx
 msgid "Required for Reward"
 msgstr "Required for Reward"
@@ -5959,6 +5973,7 @@ msgid "Unclaimed money was returned to you"
 msgstr "Unclaimed money was returned to you"
 
 #: src/lib/sidebar-items.ts
+#: src/lib/table-utils/detail-tab-builders.tsx
 #: src/routes/database/biome/[id].tsx
 #: src/routes/database/skill/[id].tsx
 msgid "Prospecting"
@@ -6089,6 +6104,7 @@ msgstr "Get a share link for {0}"
 msgid "Mounting Radius"
 msgstr "Mounting Radius"
 
+#: src/lib/table-utils/detail-tab-builders.tsx
 #: src/routes/database/building/[id].tsx
 msgid "Input"
 msgstr "Input"
