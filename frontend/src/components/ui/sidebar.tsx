@@ -510,12 +510,10 @@ const SidebarMenuButton = <T extends ValidComponent = "button">(
     )
 
     return (
-        <Show when={local.tooltip} fallback={button}>
+        <Show when={local.tooltip && state() === "collapsed" && !isMobile()} fallback={button}>
             <Tooltip placement="right">
                 <TooltipTrigger class="w-full">{button}</TooltipTrigger>
-                <TooltipContent hidden={state() !== "collapsed" || isMobile()}>
-                    {local.tooltip}
-                </TooltipContent>
+                <TooltipContent>{local.tooltip}</TooltipContent>
             </Tooltip>
         </Show>
     )

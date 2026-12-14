@@ -1,4 +1,5 @@
 import {Accessor, createContext, createMemo, JSX, useContext} from "solid-js";
+import {isServer} from "solid-js/web";
 import {activeDataLocale} from "~/lib/data-translation";
 import {
     createGlobalSearchIndex,
@@ -22,27 +23,29 @@ interface GlobalSearchContextValue {
 
 const GlobalSearchContext = createContext<GlobalSearchContextValue>();
 
-export function GlobalSearchProvider(props: { children: JSX.Element; isReady: Accessor<boolean> }) {
-    const index = createMemo<GlobalSearchIndex | null>(() => {
-        // `createGlobalSearchIndex()` snapshots name/description/tag into Fuse at build time, so
-        // the whole index has to be rebuilt when the data locale changes — otherwise search would
-        // keep matching (and displaying) stale English text. A full rebuild is fine: locale
-        // switches are rare and user-initiated.
-        //
-        // Tracked explicitly for intent; the index would in fact also rebuild via the reads of
-        // `BitCraftTables[...].get()` inside, which are now locale-aware memos. That chain is what
-        // covers the *asynchronous* case — switching locale rebuilds once immediately (still
-        // English) and again when that locale's CSV finishes downloading.
-        activeDataLocale();
-        return props.isReady() ? createGlobalSearchIndex() : null;
-    });
+/**
+* Server: one index per isolate, built on the first non-empty query. Server rows are always English
+* and don't change once loaded, and most renders never search, so it isn't built per request.
+*/
+let serverIndex: GlobalSearchIndex | null = null;
 
+export function GlobalSearchProvider(props: { children: JSX.Element; isReady: Accessor<boolean> }) {
+    const index: Accessor<GlobalSearchIndex | null> = isServer
+        ? () => serverIndex ??= props.isReady() ? createGlobalSearchIndex() : null
+        : createMemo<GlobalSearchIndex | null>(() => {
+            // `createGlobalSearchIndex()` snapshots name/description/tag into Fuse at build time, so
+            // the whole index has to be rebuilt when the data locale changes.
+            activeDataLocale();
+            return props.isReady() ? createGlobalSearchIndex() : null;
+        });
+
+    // Empty queries don't read the index, so they never build it on the server.
     const contextValue: GlobalSearchContextValue = {
         globalSearch: (query, maxPerTable = 10, scoreCutoff = 0.2) => (
-            runGlobalSearch(index(), query, maxPerTable, scoreCutoff)
+            runGlobalSearch(query.trim() ? index() : null, query, maxPerTable, scoreCutoff)
         ),
-        quickSearch: (query, maxResults = 15) => runQuickSearch(index(), query, maxResults),
-        tableSearchPks: (tableKey, query) => runTableSearchPks(index(), tableKey, query),
+        quickSearch: (query, maxResults = 15) => runQuickSearch(query.trim() ? index() : null, query, maxResults),
+        tableSearchPks: (tableKey, query) => runTableSearchPks(query.trim() ? index() : null, tableKey, query),
     };
 
     return (

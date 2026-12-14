@@ -283,7 +283,7 @@ export default function SettingsPage() {
                             <Button as={"a"} variant="outline" href="https://crowdin.com/project/brico" target="_blank">
                                 <IconCrowdin class="size-4 shrink-0"/> <span>Crowdin</span>
                             </Button>
-                            <Button as={"a"} variant="outline" href="https://translate.brico.app">
+                            <Button as={"a"} variant="outline" href="https://translate.brico.app" rel="nofollow">
                                 <BricoFace class="inline size-4 shrink-0 align-bottom"/> <span>Translate</span>
                             </Button>
                         </div>
