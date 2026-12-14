@@ -309,7 +309,7 @@ export default function SkillDetail() {
                 {label: msg`Max Level`, value: skill()?.maxLevel},
             ]}
             rawData={skill()}
-            spacetimeTable={BitCraftTables.SkillDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.SkillDesc.name}
             objectId={skill()?.id}
             chatLink={chatLink("prof", skill()?.id)}
             tabs={[

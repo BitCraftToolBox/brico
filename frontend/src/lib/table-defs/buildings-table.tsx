@@ -1,10 +1,11 @@
 import {BuildingDesc, BuildingFunction} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
 import {msg} from "@lingui/core/macro";
 import {ColumnDef} from "@tanstack/solid-table";
 import {BuildingIcon} from "~/components/shared/GameIcon";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {getBuildingTier} from "~/lib/bitcraft-utils";
-import {sourceRow, translateGameText} from "~/lib/data-translation";
+import {translateGameText} from "~/lib/game-text";
 import {Label} from "~/lib/labels";
 import {BitCraftToDataDef} from "~/lib/table-utils/base";
 import {headerColumn, rangeFilter, rowActions, tierColumn, tierFilter, uniqueValuesFilter} from "~/lib/table-utils/column-builders";

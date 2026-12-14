@@ -86,7 +86,7 @@ export default function TravelerTradeDetail() {
             ]}
             summaryContent={() => trade() ? <TravelerTradePanel trade={trade()!}/> : <></>}
             rawData={trade()}
-            spacetimeTable={BitCraftTables.TravelerTradeOrderDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.TravelerTradeOrderDesc.name}
             objectId={trade()?.id}
         />
     );

@@ -62,7 +62,7 @@ export default function PremiumItemDetail() {
                 {label: msg`Sort Priority`, value: item()?.sortingPriority},
             ]}
             rawData={item()}
-            spacetimeTable={BitCraftTables.PremiumItemDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.PremiumItemDesc.name}
             objectId={item()?.id}
             tabs={[
                 {

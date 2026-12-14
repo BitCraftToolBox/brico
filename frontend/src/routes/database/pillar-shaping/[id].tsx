@@ -58,7 +58,7 @@ export default function PillarShapingDetail() {
                 {label: msg`Build Time`, value: pillar() ? readableSeconds(pillar()!.duration) : undefined},
             ]}
             rawData={pillar()}
-            spacetimeTable={BitCraftTables.PillarShapingDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.PillarShapingDesc.name}
             objectId={pillar()?.id}
             tabs={[
                 {

@@ -338,7 +338,7 @@ export default function ItemDetail() {
             metaImage={ogImageForAsset(item()?.iconAssetName)}
             details={detailGroups()}
             rawData={item()}
-            spacetimeTable={BitCraftTables.ItemDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.ItemDesc.name}
             objectId={item()?.id}
             chatLink={chatLink("item", item()?.id)}
             tabs={!item() ? [] : [

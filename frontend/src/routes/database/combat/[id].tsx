@@ -105,7 +105,7 @@ export default function CombatDetail() {
 
             ]}
             rawData={action()}
-            spacetimeTable={BitCraftTables.CombatActionDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.CombatActionDesc.name}
             objectId={action()?.id}
             tabs={[
                 {id: "self-buffs", label: msg`Self Buffs`, count: selfBuffs().length, content: () => <BuffTable data={selfBuffs()}/>},

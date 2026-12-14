@@ -17,7 +17,7 @@ workspace members; see `kit/README.md`):
 
 | Package | Contents |
 | --- | --- |
-| `@bctb/bindings` | Generated BitCraft upstream bindings. Brico imports `@bctb/bindings/region/types` for offline BSATN decoding (`~/lib/bitcraft-data.ts`, `backend/brico-bot/src/game-data/load.ts`); no live connection reads from it. |
+| `@bctb/bindings` | Generated BitCraft upstream bindings. Brico imports `@bctb/bindings/region/types` for offline BSATN decoding through `@bctb/static-data` (`~/lib/bitcraft-data.ts`, `backend/brico-bot/src/game-data/store.ts`); no live connection reads from it. |
 | `@bctb/prism-bindings` | Generated bindings for prism's `relay-module` (`just generate-kit-bindings` in prism). |
 
 ## Notes

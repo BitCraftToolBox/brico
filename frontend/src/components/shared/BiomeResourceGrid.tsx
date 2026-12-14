@@ -3,6 +3,7 @@
  * columns are tiers. Rows with no resources are omitted; every tier column is always shown.
  */
 import {ResourceDesc} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
 import {Trans} from "@lingui/solid/macro";
 import {createMemo, createSignal, For, Show} from "solid-js";
 import {FontIcon} from "~/components/icons/font-icons";
@@ -10,7 +11,7 @@ import {ResourceIcon, TierIcon} from "~/components/shared/GameIcon";
 import {Button} from "~/components/ui/button";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {SKILL_ORDER} from "~/lib/crafts/options";
-import {sourceRow, translateGameText} from "~/lib/data-translation";
+import {translateGameText} from "~/lib/game-text";
 import {compareText} from "~/lib/i18n";
 import {extractionRecipeForResource, resourcesInBiome} from "~/lib/relations";
 

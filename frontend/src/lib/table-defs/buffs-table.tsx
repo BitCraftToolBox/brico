@@ -1,8 +1,9 @@
 import {BuffDesc} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
 import {msg} from "@lingui/core/macro";
 import {FontIcon} from "~/components/icons/font-icons";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {sourceRow, translateGameText} from "~/lib/data-translation";
+import {translateGameText} from "~/lib/game-text";
 import {BitCraftToDataDef} from "~/lib/table-utils/base";
 import {headerColumn, rangeFilter, rowActions, uniqueValuesFilter} from "~/lib/table-utils/column-builders";
 import {statsColumn, statsFilter} from "~/lib/table-utils/stats-column-builder";

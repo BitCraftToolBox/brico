@@ -125,7 +125,7 @@ export default function KnowledgeDetail() {
             metaImage={ogImageForAsset(item()?.item.iconAssetName)}
             details={details()}
             rawData={knowledge()}
-            spacetimeTable={BitCraftTables.SecondaryKnowledgeDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.SecondaryKnowledgeDesc.name}
             objectId={knowledge()?.id}
             chatLink={scroll() ? chatLink("know", scroll()!.itemId) : undefined}
             tabs={[

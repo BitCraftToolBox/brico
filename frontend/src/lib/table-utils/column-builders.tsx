@@ -6,6 +6,7 @@
  */
 
 import {BuffDesc, BuffEffect, CsvStatEntry, Rarity} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
 import type {MessageDescriptor} from "@lingui/core";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
@@ -22,9 +23,9 @@ import {DropdownMenuItem} from "~/components/ui/dropdown-menu";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {Rarities, Tiers} from "~/lib/bitcraft-utils";
 import {chatLink, type ChatLinkPrefix} from "~/lib/chat-links";
-import {sourceRow, translateGameText} from "~/lib/data-translation";
 import {BuffLink, KnowledgeLinkById, LinkedList} from "~/lib/game-links";
 import {rarityLabel} from "~/lib/game-strings";
+import {translateGameText} from "~/lib/game-text";
 import {compareText, i18n, trackUILocale} from "~/lib/i18n";
 import {gameText, Label, useLabel} from "~/lib/labels";
 import {AccessorKey, AccessorProp, resolveAccessor} from "~/lib/table-utils/base";

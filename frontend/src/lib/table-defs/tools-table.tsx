@@ -1,8 +1,9 @@
 import {Rarity, ToolDesc} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
 import {msg} from "@lingui/core/macro";
 import {ItemIcon} from "~/components/shared/GameIcon";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {sourceRow, translateGameText} from "~/lib/data-translation";
+import {translateGameText} from "~/lib/game-text";
 import {gameText} from "~/lib/labels";
 import {BitCraftToDataDef} from "~/lib/table-utils/base";
 import {headerColumn, rangeFilter, rarityColumn, rarityFilter, rowActions, tierColumn, tierFilter, uniqueValuesFilter} from "~/lib/table-utils/column-builders";

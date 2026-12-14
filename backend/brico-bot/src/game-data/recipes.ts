@@ -1,13 +1,14 @@
 /**
  * recipes.ts — the static half of a craft's recipe, read from `CraftingRecipeDesc`.
  */
-import {CargoDesc, CraftingRecipeDesc, ItemDesc, ItemType} from "@bctb/bindings/region/types";
+import {type CargoDesc, type CraftingRecipeDesc, type ItemDesc, ItemType} from "@bctb/bindings/region/types";
+import type {TableDef} from "@bctb/static-data";
 import type {CraftInputItem} from "@brico/crafts/filter";
 import type {IconShape} from "@brico/crafts/icon-render";
 import {craftingRecipeDisplayName} from "@brico/crafts/names";
 import type {RecipeStatic} from "@brico/crafts/subject";
 
-import {loadGameDataTable} from "./load.ts";
+import {GameTables, liveLookup, type Lookup, type StaticStore} from "./store.ts";
 
 export type {RecipeStatic};
 
@@ -70,8 +71,8 @@ function toStatic(
     };
 }
 
-/** `craft_meta.recipeId` → the static facts about that recipe. Loaded once; never changes at runtime. */
-export type RecipeIndex = ReadonlyMap<number, RecipeStatic>;
+/** `craft_meta.recipeId` → the static facts about that recipe. */
+export type RecipeIndex = Lookup<number, RecipeStatic>;
 
 export interface RecipeDisplayInfo {
     /** See `@brico/crafts/names`'s `craftingRecipeDisplayName`. */
@@ -81,40 +82,39 @@ export interface RecipeDisplayInfo {
 }
 
 /** `craft_meta.recipeId` → display info (name + icon). */
-export type RecipeDisplayIndex = ReadonlyMap<number, RecipeDisplayInfo>;
+export type RecipeDisplayIndex = Lookup<number, RecipeDisplayInfo>;
 
-async function loadGameData(gameDataDir: string) {
-    const [recipeRows, itemRows, cargoRows] = await Promise.all([
-        loadGameDataTable<CraftingRecipeDesc>(gameDataDir, "crafting_recipe_desc", CraftingRecipeDesc.algebraicType),
-        loadGameDataTable<ItemDesc>(gameDataDir, "item_desc", ItemDesc.algebraicType),
-        loadGameDataTable<CargoDesc>(gameDataDir, "cargo_desc", CargoDesc.algebraicType),
-    ]);
-    const items = new Map(itemRows.map(item => [item.id, item]));
-    const cargo = new Map(cargoRows.map(row => [row.id, row]));
-    return {recipeRows, items, cargo};
+const RECIPE_TABLES: readonly TableDef<unknown>[] = [GameTables.craftingRecipe, GameTables.item, GameTables.cargo];
+
+/** Rejects if a table can't be loaded; afterwards the returned index follows the store. */
+async function deriveFromRecipes<V>(
+    store: StaticStore,
+    build: (recipe: CraftingRecipeDesc, items: ReadonlyMap<number, ItemDesc>, cargo: ReadonlyMap<number, CargoDesc>) => V,
+): Promise<Lookup<number, V>> {
+    await Promise.all(RECIPE_TABLES.map(def => store.load(def)));
+    return liveLookup(store.derived(RECIPE_TABLES, () => {
+        const items = store.index(GameTables.item, "id", true);
+        const cargo = store.index(GameTables.cargo, "id", true);
+        return new Map((store.peek(GameTables.craftingRecipe) ?? []).map(recipe => [recipe.id, build(recipe, items, cargo)]));
+    }));
 }
 
-export async function loadRecipeIndex(gameDataDir: string): Promise<RecipeIndex> {
-    const {recipeRows, items, cargo} = await loadGameData(gameDataDir);
-    return new Map(recipeRows.map(recipe => [recipe.id, toStatic(recipe, items, cargo)]));
+export function loadRecipeIndex(store: StaticStore): Promise<RecipeIndex> {
+    return deriveFromRecipes(store, toStatic);
 }
 
 /** Presentation-only recipe names/icons, kept out of `RecipeStatic`/`CraftSubject` since filters never use them. */
-export async function loadRecipeDisplayIndex(gameDataDir: string): Promise<RecipeDisplayIndex> {
-    const {recipeRows, items, cargo} = await loadGameData(gameDataDir);
-    return new Map(recipeRows.map(recipe => {
+export function loadRecipeDisplayIndex(store: StaticStore): Promise<RecipeDisplayIndex> {
+    return deriveFromRecipes(store, (recipe, items, cargo) => {
         const output = recipe.craftedItemStacks[0];
-        return [
-            recipe.id,
-            {
-                name: craftingRecipeDisplayName(
-                    recipe.name,
-                    itemNameFor(output, items, cargo),
-                    itemNameFor(recipe.consumedItemStacks[0], items, cargo),
-                    recipe.buildingRequirement?.buildingType ?? null,
-                ),
-                icon: iconRefFor(output),
-            },
-        ];
-    }));
+        return {
+            name: craftingRecipeDisplayName(
+                recipe.name,
+                itemNameFor(output, items, cargo),
+                itemNameFor(recipe.consumedItemStacks[0], items, cargo),
+                recipe.buildingRequirement?.buildingType ?? null,
+            ),
+            icon: iconRefFor(output),
+        };
+    });
 }

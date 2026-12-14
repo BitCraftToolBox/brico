@@ -9,9 +9,9 @@ import {HexiteShardPrice} from "~/components/shared/HexiteShardPrice.tsx";
 import {KnowledgeTable} from "~/components/shared/RelTablePresets";
 import {BitCraftTables, useTablesLoading} from "~/lib/bitcraft-data";
 import {chatLink} from "~/lib/chat-links";
-import {translateGameText} from "~/lib/data-translation";
 import {AchievementLink, IconLink, ItemLink, pageIcon, PremiumItemLink} from "~/lib/game-links";
 import {collectibleTypeLabel} from "~/lib/game-strings";
+import {translateGameText} from "~/lib/game-text";
 import {gameText} from "~/lib/labels";
 import {collectibleDressingRoomHref, collectibleModelPath, HAIR_COLOR_PREVIEW_STYLE, hairColorPreview, MASK_PATTERN_PARTS,} from "~/lib/models";
 import {ogImageForAsset} from "~/lib/og-meta";
@@ -119,7 +119,7 @@ export default function CollectibleDetail() {
                 {label: msg`Max Equip Count`, value: collectible()?.maxEquipCount},
             ]}
             rawData={collectible()}
-            spacetimeTable={BitCraftTables.CollectibleDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.CollectibleDesc.name}
             objectId={collectible()?.id}
             chatLink={chatLink("coll", collectible()?.id)}
             tabs={[

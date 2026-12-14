@@ -1,7 +1,7 @@
 /**
  * Labels — one type for "a piece of display text", resolvable from either translation system.
  *
- * The app has two of them (see `~/lib/i18n` and `~/lib/data-translation`) and a few labels
+ * The app has two of them (see `~/lib/i18n` and `~/lib/game-text`) and a few labels
  * genuinely belong to the *game's*: most sidebar titles are the names of BitCraft's own compendium
  * sections, and rarity/stat names are game vocabulary the player already knows from the client.
  * Translating those ourselves would invent a second wording for text the game has already
@@ -15,9 +15,10 @@
  * construction, or it freezes at the wrong moment.
  */
 
+import {interpolate} from "@bctb/i18n";
 import {i18n, type MessageDescriptor} from "@lingui/core";
 import {useLingui} from "@lingui/solid";
-import {translateGameText} from "~/lib/data-translation";
+import {translateGameText} from "~/lib/game-text";
 
 /**
  * A label whose text the game itself already translates. `source` is the exact English string to
@@ -65,7 +66,7 @@ export function isGameLabel(label: Label | string): label is GameLabel {
  * ```
  *
  * Matching is still exact string equality on the *un*filled template, so the descriptor's msgid
- * has to read exactly as the game's does — see `interpolate` for how the values are put back.
+ * has to read exactly as the game's does; `interpolate` (`@bctb/i18n`) puts the values back.
  */
 export function gameText(fallback: MessageDescriptor, source?: string): GameLabel {
     return {
@@ -88,30 +89,6 @@ export function labelSource(label: Label | string): string {
 
 /** Resolves a `Label` to display text. See `useLabel` — this is its non-hook form. */
 export type LabelResolver = (label: Label | string) => string;
-
-/**
- * Fills the `{0}` / `{name}` placeholders of a template with a descriptor's `values`.
- *
- * Only needed on the game-catalog path: Lingui interpolates its own messages, but a string coming
- * out of the game CSV has never seen the descriptor. The game's templates use ICU-style positional
- * placeholders (`Tier {0}`, `Requires a Tier {0} {1} equipped to {2}`) and translators reorder them
- * freely (fr: `Nécessite un(e) {1} de niveau {0} équipé(e) sur {2}`), so match by name first.
- *
- * The positional fallback covers the naming mismatch Lingui can introduce: it names a placeholder
- * after the interpolated expression when that's a plain identifier (`` msg`Tier ${tier}` `` →
- * `Tier {tier}`) and numbers it otherwise (`` msg`Tier ${props.tier}` `` → `Tier {0}`). Values are
- * emitted in source order, so falling back to argument order lines the two up. Anything still
- * unmatched is left as-is rather than printed as "undefined".
- */
-function interpolate(template: string, values: Record<string, unknown> | undefined): string {
-    if (!values) return template;
-    const ordered = Object.values(values);
-    let next = 0;
-    return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => {
-        const value = name in values ? values[name] : ordered[next++];
-        return value === undefined ? placeholder : String(value);
-    });
-}
 
 function resolveLabel(_: (d: MessageDescriptor) => string, label: Label | string): string {
     if (typeof label === "string") return label;

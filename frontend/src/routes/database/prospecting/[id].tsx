@@ -171,7 +171,7 @@ export default function ProspectingDetail() {
             metaImage={ogImageForCodepoint(prospecting()?.iconAssetPath)}
             details={detailGroups()}
             rawData={prospecting()}
-            spacetimeTable={BitCraftTables.ProspectingDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.ProspectingDesc.name}
             objectId={prospecting()?.id}
             tabs={[
                 {

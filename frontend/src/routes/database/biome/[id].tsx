@@ -45,7 +45,7 @@ export default function BiomeDetail() {
                 {label: msg`Disallow Player Build`, value: biome()?.disallowPlayerBuild},
             ]}
             rawData={biome()}
-            spacetimeTable={BitCraftTables.BiomeDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.BiomeDesc.name}
             objectId={biome()?.biomeType}
             tabs={[
                 {

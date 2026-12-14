@@ -58,7 +58,7 @@ export default function AchievementDetail() {
             metaKind="achievement"
             metaImage={ogImageForPage("Achievements")}
             rawData={achievement()}
-            spacetimeTable={BitCraftTables.AchievementDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.AchievementDesc.name}
             objectId={achievement()?.id}
             details={[{label: gameText(msg`Achievement Points`), value: achievement()?.pointsReward}]}
             tabs={[

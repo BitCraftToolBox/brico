@@ -147,7 +147,7 @@ export default function CreatureDetail() {
             metaImage={ogImageForAsset(creature()?.iconAddress)}
             details={detailGroups()}
             rawData={creature()}
-            spacetimeTable={BitCraftTables.EnemyDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.EnemyDesc.name}
             objectId={creature()?.enemyType}
             chatLink={chatLink("mob", creature()?.enemyType)}
             tabs={[

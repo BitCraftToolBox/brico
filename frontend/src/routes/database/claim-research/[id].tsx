@@ -90,7 +90,7 @@ export default function ClaimResearchDetail() {
                 }
             ]}
             rawData={tech()}
-            spacetimeTable={BitCraftTables.ClaimTechDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.ClaimTechDesc.name}
             objectId={tech()?.id}
             tabs={[
                 {

@@ -19,7 +19,7 @@ import {isBotUserAgent} from "~/lib/bot-detect";
 import {DASHBOARD_PATH} from "~/lib/crafts/dashboard";
 import {FilterSyncProvider} from "~/lib/crafts/filter-sync";
 import {useWalletCurrencyAutoAdd} from "~/lib/crafts/shown-currencies";
-import {setActiveDataLocale} from "~/lib/data-translation";
+import {setActiveDataLocale} from "~/lib/game-text";
 import {GlobalSearchProvider} from "~/lib/global-search-context";
 import {activateUILocale, i18n} from "~/lib/i18n";
 import {NotificationsProvider} from "~/lib/notifications/state";
@@ -54,9 +54,9 @@ function AppRoot(props: { children: any }) {
     });
 
     // Bridge the persisted preferences into the two module-level locale states: Lingui's active
-    // catalog and the signal BitCraftTable reads. Both are guarded against ever being written on
-    // the server (a warm Cloudflare isolate serves interleaved requests), and effects never run
-    // there — see the invariant on `activeDataLocale` in data-translation.ts.
+    // catalog and the data locale the game tables translate into. Both are guarded against ever
+    // being written on the server (a warm Cloudflare isolate serves interleaved requests), and
+    // effects never run there.
     //
     // Neither switch takes visible effect until its translations have loaded: `activateUILocale`
     // awaits the catalog chunk before activating, and `setActiveDataLocale` only requests the

@@ -111,7 +111,7 @@ export default function DeployableDetail() {
             metaImage={ogImageForAsset(collectible()?.iconAssetName)}
             details={detailGroups()}
             rawData={deployable()}
-            spacetimeTable={BitCraftTables.DeployableDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.DeployableDesc.name}
             objectId={deployable()?.id}
             chatLink={chatLink("coll", collectible()?.id)}
             tabs={[

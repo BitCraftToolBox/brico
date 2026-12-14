@@ -1,13 +1,13 @@
+import {collatorFor, displayLocaleTag} from "@bctb/i18n";
 import {i18n, type Messages} from "@lingui/core";
 import {createSignal} from "solid-js";
 import {isServer} from "solid-js/web";
-import {displayLocaleTag} from "~/lib/data-translation";
 import {messages as messagesEn} from "~/locales/en/messages.po";
 
 /**
  * The single Lingui instance for the app's *own* UI strings (nav labels, table headers,
  * settings copy, …). Game-data text is a separate system entirely — see
- * `src/lib/data-translation.ts`, and `~/lib/labels` for the handful of UI labels that
+ * `~/lib/game-text` and `@bctb/i18n`, and `~/lib/labels` for the handful of UI labels that
  * deliberately borrow the game's translation instead of getting their own.
  */
 
@@ -30,7 +30,7 @@ export const PSEUDOLOCALE_ENABLED = import.meta.env.VITE_ENABLE_PSEUDOLOCALE ===
  * Must stay in sync with `locales` in `lingui.config.ts`: that list decides which catalogs
  * `npm run i18n:extract` writes, this one decides which the app is willing to activate.
  *
- * BCP-47 throughout, unlike `DATA_LOCALES` in `data-translation.ts` — that list holds upstream
+ * BCP-47 throughout, unlike `DATA_LOCALES` in `@bctb/i18n` — that list holds upstream
  * *filenames*, where Japanese is the non-standard `jp`. `dataLocaleFor()` bridges the two.
  */
 export const UI_LOCALES = [
@@ -175,7 +175,7 @@ const loaded = new Set<string>(["en"]);
  * (`relations.ts`, `placeables.ts`) therefore call `trackUILocale()` so the memo they run inside
  * re-evaluates on a locale change.
  *
- * Distinct from `activeDataLocale` in `data-translation.ts`, which is the *game text* locale.
+ * Distinct from `activeDataLocale` in `~/lib/game-text`, which is the *game text* locale.
  */
 const [uiLocale, setUILocale] = createSignal<string>(i18n.locale);
 
@@ -190,9 +190,6 @@ export function trackUILocale(): void {
 
 // ── Collation ─────────────────────────────────────────────────
 
-let collator: Intl.Collator | undefined;
-let collatorLocale: string | undefined;
-
 /**
  * Locale-aware comparison for sorting user-visible text — use this instead of a bare
  * `localeCompare()`, which sorts by whatever locale the *runtime* happens to default to and so
@@ -200,24 +197,14 @@ let collatorLocale: string | undefined;
  * language on screen.
  *
  * Collated by the UI locale, which is the language the user reads in. Reactive: calling this in a
- * sort inside a computation makes that computation re-run when the locale changes. A `Collator` is
- * an order of magnitude faster than repeated `localeCompare`, so it's cached and rebuilt only on a
- * locale change.
+ * sort inside a computation makes that computation re-run when the locale changes. Uses a cached
+ * `Intl.Collator`, an order of magnitude faster than repeated `localeCompare`.
  *
  * Not for comparisons that decide behaviour rather than order — those want the canonical English
  * value via `sourceRow()`, not a collation.
  */
 export function compareText(a: string, b: string): number {
-    const locale = uiLocale();
-    if (!collator || collatorLocale !== locale) {
-        collatorLocale = locale;
-        try {
-            collator = new Intl.Collator(locale);
-        } catch {
-            collator = new Intl.Collator();
-        }
-    }
-    return collator.compare(a, b);
+    return collatorFor(uiLocale()).compare(a, b);
 }
 
 /** True while a locale's catalog chunk is in flight. Drives the "loading…" hint in Settings. */

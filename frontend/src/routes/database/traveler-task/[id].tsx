@@ -49,7 +49,7 @@ export default function TravelerTaskDetail() {
                 {label: msg`XP Reward`, value: xpStr()},
             ]}
             rawData={task()}
-            spacetimeTable={BitCraftTables.TravelerTaskDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.TravelerTaskDesc.name}
             objectId={task()?.id}
             tabs={[
                 {

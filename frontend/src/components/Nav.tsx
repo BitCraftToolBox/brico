@@ -1,3 +1,4 @@
+import {dataLocaleFor} from "@bctb/i18n";
 import {useColorMode} from "@kobalte/core"
 import {msg} from "@lingui/core/macro";
 import {useLingui} from "@lingui/solid";
@@ -21,7 +22,6 @@ import GlobalSearchInput from "~/components/GlobalSearchInput";
 import {Button} from "~/components/ui/button"
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger} from "~/components/ui/dropdown-menu"
 import {SidebarTrigger} from "~/components/ui/sidebar";
-import {dataLocaleFor} from "~/lib/data-translation";
 import {localeLabel, PSEUDOLOCALE_ENABLED, UI_LOCALES, type UILocale} from "~/lib/i18n";
 import {AUTO_LOCALE, useSettings} from "~/lib/settings";
 import {type ConnectionSnapshot, useConnectionManager} from "~/lib/spacetime/manager";

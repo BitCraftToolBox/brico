@@ -78,7 +78,7 @@ export default function PavingDetail() {
                 {label: msg`Build Time`, value: tile() ? readableSeconds(tile()!.pavingDuration) : undefined},
             ]}
             rawData={tile()}
-            spacetimeTable={BitCraftTables.PavingTileDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.PavingTileDesc.name}
             objectId={tile()?.id}
             tabs={[
                 {

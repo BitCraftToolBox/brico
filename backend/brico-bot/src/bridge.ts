@@ -75,7 +75,7 @@ export interface BridgeOptions {
     log: Logger;
     watches: WatchSource;
     sink: MatchSink;
-    /** Static recipe facts (effort, skill, level, output item), read once from offline BSATN. */
+    /** Static recipe facts (effort, skill, level, output item), from offline BSATN. */
     recipes: RecipeIndex;
     /** The cache the relay's row callbacks feed; a private one is created if omitted. */
     cache?: RowCache;

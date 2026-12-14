@@ -1,7 +1,7 @@
 import type {CollectibleType, PremiumItemDesc} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
 import {msg} from "@lingui/core/macro";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {sourceRow} from "~/lib/data-translation";
 import {trackUILocale} from "~/lib/i18n";
 import {gameText, labelText} from "~/lib/labels";
 

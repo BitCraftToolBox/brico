@@ -14,7 +14,7 @@
  *     the placeholder the macro emits (see `templateToMsgid`), i.e. what Lingui extracts as the
  *     catalog key; source is the second argument if given, else the same text. No
  *     trimming/case-folding of either: both are matched or displayed verbatim elsewhere.
- *  3. Download the 9 non-English game-data CSVs (same source as `src/lib/data-translation.ts`),
+ *  3. Download the 9 non-English game-data CSVs (same source as `~/lib/game-text`),
  *     parsing each into a `source -> translation` map with the same rules the app uses (first
  *     occurrence wins, skip rows with an empty translation).
  *  4. For each pair, look up `source` in the matching locale's map.
@@ -35,8 +35,8 @@ const LOCALES_DIR = path.join(ROOT, "src/locales");
 const CDN_BASE = "https://cdn.brico.app/I18N";
 const DRY_RUN = process.argv.includes("--dry-run");
 
-// UI catalog directory (src/locales/<dir>) -> upstream CSV filename (DATA_LOCALES in
-// src/lib/data-translation.ts). `en` is the source language (no CSV, nothing to backfill) and
+// UI catalog directory (src/locales/<dir>) -> upstream CSV filename
+// (`DATA_LOCALES` in `@bctb/i18n`). `en` is the source language (no CSV, nothing to backfill) and
 // `zu` is the pseudolocale review target, not a real translation — both intentionally omitted.
 const LOCALE_TO_CSV = {
     de: "de",

@@ -3,10 +3,10 @@
  */
 
 import type {Rarity} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
 import Fuse, {FuseResult, IFuseOptions} from "fuse.js";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {parseChatLink, resolveChatLink} from "~/lib/chat-links";
-import {sourceRow} from "~/lib/data-translation";
 import {collectibleTypeLabel, deployableTypeLabel} from "~/lib/game-strings";
 import {type Label} from "~/lib/labels";
 import {getTravelerTaskName, getTravelerTradeName, type QuestEntry, reqOrRewardName} from "~/lib/relations";

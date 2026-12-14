@@ -7,6 +7,7 @@
  * 3. Relationship Tabs: Each tab renders a mini table of related objects
  */
 
+import {sourceRow} from "@bctb/i18n";
 import {msg} from "@lingui/core/macro";
 import {useLingui} from "@lingui/solid";
 import {Trans} from "@lingui/solid/macro";
@@ -28,7 +29,6 @@ import {Card, CardContent, CardHeader} from "~/components/ui/card";
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "~/components/ui/tabs";
 import {Tooltip, TooltipContent, TooltipTrigger} from "~/components/ui/tooltip";
 import {Rarities} from "~/lib/bitcraft-utils";
-import {sourceRow} from "~/lib/data-translation";
 import {breadcrumb} from "~/lib/game-links";
 import {rarityLabel} from "~/lib/game-strings";
 import {type Label, useLabel} from "~/lib/labels";

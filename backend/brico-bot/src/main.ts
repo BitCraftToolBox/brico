@@ -33,6 +33,7 @@ import {syncAllGuildCommands} from "./discord/sync-guild-commands.ts";
 import {loadItemIconIndex} from "./game-data/item-icons.ts";
 import {loadRecipeDisplayIndex, loadRecipeIndex} from "./game-data/recipes.ts";
 import {loadSkillNameIndex} from "./game-data/skills.ts";
+import {createGameDataStore} from "./game-data/store.ts";
 import {createLinkHttpServer} from "./http-server.ts";
 import {createLogger} from "./log.ts";
 import {timeReducerCall} from "./metrics.ts";
@@ -63,16 +64,17 @@ async function main(): Promise<void> {
     // Loaded once, up front, and fatal on failure: every craft's `effortRequired`/`skill`/`tier`/
     // `item` is derived from this, so a bridge that started matching without it would silently
     // treat every craft as effort-0 and item-less rather than failing loudly.
-    const recipes = await loadRecipeIndex(config.gameDataDir);
+    const gameData = createGameDataStore(config.gameDataDir);
+    const recipes = await loadRecipeIndex(gameData);
     log.info("loaded static recipe data", {gameDataDir: config.gameDataDir, recipes: recipes.size});
 
     // Recipe/skill/icon display data for the Discord features; loaded even when the bot is disabled.
-    const recipeNames = await loadRecipeDisplayIndex(config.gameDataDir);
+    const recipeNames = await loadRecipeDisplayIndex(gameData);
 
-    const skillNames = await loadSkillNameIndex(config.gameDataDir);
+    const skillNames = await loadSkillNameIndex(gameData);
 
     // Backs `GET /icons/:shape/:id.webp`.
-    const itemIcons = await loadItemIconIndex(config.gameDataDir);
+    const itemIcons = await loadItemIconIndex(gameData);
     const iconRenderer = createIconRenderer(config.assetCdnBase);
 
     const tokens = createFileTokenStore(config.stateDir);

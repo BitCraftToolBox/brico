@@ -56,10 +56,10 @@ import {
     TravelerTaskKnowledgeRequirementDesc,
     TravelerTradeOrderDesc
 } from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
 import {craftingRecipeDisplayName} from "@brico/crafts/names";
 import {t} from "@lingui/core/macro";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {sourceRow} from "~/lib/data-translation";
 import {compareText, trackUILocale} from "~/lib/i18n";
 import {ITEM_LIST_SOURCE_OVERRIDES} from "~/lib/item-list-overrides";
 import {fixFloat} from "~/lib/utils";

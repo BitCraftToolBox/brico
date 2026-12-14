@@ -183,7 +183,7 @@ export default function BuffDetail() {
             metaImage={ogImageForCodepoint(buff()?.iconAssetName)}
             details={details()}
             rawData={buff()}
-            spacetimeTable={BitCraftTables.BuffDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.BuffDesc.name}
             objectId={buff()?.id}
             tabs={[
                 {

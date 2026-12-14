@@ -149,7 +149,7 @@ export default function CargoDetail() {
                 {label: msg`Can list on marketplace`, value: cargo()?.cannotListOnMarketplace ? false : undefined},
             ]}
             rawData={cargo()}
-            spacetimeTable={BitCraftTables.CargoDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.CargoDesc.name}
             objectId={cargo()?.id}
             chatLink={chatLink("cargo", cargo()?.id)}
             tabs={!cargo() ? [] : [

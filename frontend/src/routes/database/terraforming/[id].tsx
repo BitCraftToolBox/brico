@@ -49,7 +49,7 @@ export default function TerraformingDetail() {
                 {label: msg`Tool`, value: tool()},
             ]}
             rawData={recipe()}
-            spacetimeTable={BitCraftTables.TerraformRecipeDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.TerraformRecipeDesc.name}
             objectId={recipe()?.difference}
             tabs={[
                 {

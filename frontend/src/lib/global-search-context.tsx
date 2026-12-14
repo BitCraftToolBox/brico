@@ -1,6 +1,6 @@
 import {Accessor, createContext, createMemo, JSX, useContext} from "solid-js";
 import {isServer} from "solid-js/web";
-import {activeDataLocale} from "~/lib/data-translation";
+import {activeDataLocale} from "~/lib/game-text";
 import {
     createGlobalSearchIndex,
     globalSearch as runGlobalSearch,

@@ -5,7 +5,7 @@
  * the coalescer then ticks the consumer at most once per interval. The full table read
  * (`readSnapshot`) seeds the cache when a subscription applies and is what the periodic
  * reconciliation compares the cache against. A craft's *recipe* is not subscribed to — that's static
- * game data, read once from offline BSATN via `../game-data/recipes.ts`.
+ * game data, read from offline BSATN via `../game-data/recipes.ts`.
  */
 import {attachFeed, createCoalescer, createSupervisedConnection, type RowEvents, type SupervisedConnection, type SupervisorOptions, type TableFeed} from "@bctb/live";
 import {DbConnection, type SubscriptionHandle, tables} from "@bctb/prism-bindings";

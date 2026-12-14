@@ -136,7 +136,7 @@ export default function QuestChainDetail() {
                 </div>
             ) : undefined}
             rawData={quest()}
-            spacetimeTable={BitCraftTables.QuestChainDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.QuestChainDesc.name}
             objectId={quest()?.id}
             tabs={[
                 {

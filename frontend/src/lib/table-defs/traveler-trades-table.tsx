@@ -1,11 +1,12 @@
 import {ItemStack, TravelerTradeOrderDesc} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
 import {msg} from "@lingui/core/macro";
 import {CellContext} from "@tanstack/solid-table";
 import {Show} from "solid-js";
 import {ItemStackArray} from "~/components/shared/ItemStacks";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {sourceRow, translateGameText} from "~/lib/data-translation";
 import {SkillLinkById} from "~/lib/game-links";
+import {translateGameText} from "~/lib/game-text";
 import {gameText} from "~/lib/labels";
 import {getTravelerNpcName, getTravelerTradeName} from "~/lib/relations";
 import {BitCraftToDataDef} from "~/lib/table-utils/base";

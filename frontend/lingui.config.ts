@@ -8,7 +8,7 @@ import {defineConfig} from "@lingui/solid/config";
  * Keep in sync with `UI_LOCALES` in `src/lib/i18n.ts` — this list decides which catalogs
  * extraction writes, that one which the app is willing to activate.
  *
- * Still a SEPARATE list from `DATA_LOCALES` in `src/lib/data-translation.ts`, which holds the
+ * Still a SEPARATE list from `DATA_LOCALES` in `@bctb/i18n`, which holds the
  * upstream CSV *filenames* for game text (Japanese ships there as the non-BCP-47 `jp`) and only
  * changes when BitCraft publishes a new one. These are BCP-47.
  *

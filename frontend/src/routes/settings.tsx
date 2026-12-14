@@ -1,3 +1,4 @@
+import {DATA_LOCALES} from "@bctb/i18n";
 import {ConfigColorMode} from "@kobalte/core";
 import * as SelectPrimitive from "@kobalte/core/select";
 import {msg} from "@lingui/core/macro";
@@ -26,7 +27,7 @@ import BricoFace from "~/components/ui/brico-face";
 import {Button} from "~/components/ui/button";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "~/components/ui/select";
 import {Switch, SwitchControl, SwitchThumb} from "~/components/ui/switch";
-import {DATA_LOCALES, dataTranslationsPending} from "~/lib/data-translation";
+import {dataTranslationsPending} from "~/lib/game-text";
 import {localeLabel, PSEUDOLOCALE_ENABLED, UI_LOCALES, uiLocaleLoading} from "~/lib/i18n";
 import {useLabel} from "~/lib/labels";
 import {AUTO_LOCALE, NaturalSortOrder, type PayoutDisplayMode, type SortMode, useSettings, type ViewMode} from "~/lib/settings";
