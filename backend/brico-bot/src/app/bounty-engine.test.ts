@@ -13,7 +13,6 @@ import {Identity, Timestamp} from "spacetimedb";
 
 import type {RecipeIndex, RecipeStatic} from "../game-data/recipes.ts";
 import type {Logger} from "../log.ts";
-import {readSnapshot} from "../relay/prism.ts";
 import {createRowCache} from "../relay/row-cache.ts";
 import type {FundingDecision} from "../stelo/funding.ts";
 import {fakeTable} from "../testing/fake-table.ts";
@@ -177,7 +176,7 @@ function createSide(options: {forceFull: boolean; seed: number; funding?: Escrow
     };
     const appCache = createAppCache(quiet);
     const module = fakeModule(appCache, options.seed);
-    const app = {connection: {connection: module.conn}, isLive: true} as unknown as BricoAppConnection;
+    const app = {live: {conn: () => module.conn}, isLive: true} as unknown as BricoAppConnection;
     const engine = createBountyEngine(app, appCache, quiet, options.funding);
     let started = false;
 
@@ -187,8 +186,8 @@ function createSide(options: {forceFull: boolean; seed: number; funding?: Escrow
         async tick() {
             if (!started) {
                 started = true;
-                rowCache.load(readSnapshot(raw<any>({db: prism})));
-                appCache.load(module.conn);
+                for (const table of Object.values(prism)) table.reset();
+                for (const table of Object.values(module.tables)) table.reset();
             }
             const delta = rowCache.drain();
             const appDelta = appCache.drain();

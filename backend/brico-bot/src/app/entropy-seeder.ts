@@ -20,7 +20,7 @@ export function startEntropySeeder(app: BricoAppConnection, log: Logger, interva
     const scoped = log.child("entropy");
 
     const seed = () => {
-        const conn = app.connection?.connection;
+        const conn = app.live?.conn();
         if (!conn?.isActive || !app.isLive) return;
         const chunks = Array.from({length: CHUNKS_PER_CALL}, () => randomBytes(CHUNK_BYTES).toString("hex"));
         timeReducerCall("seed_api_key_entropy", conn.reducers.seedApiKeyEntropy({chunks})).catch(cause => {

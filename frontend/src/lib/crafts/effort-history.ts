@@ -65,7 +65,7 @@ function takeSample(entry: HistoryEntry, t: number, reading: NonNullable<EffortR
 /**
  * Begins sampling `craftId` every `SAMPLE_INTERVAL_MS` and keeps going until `stopEffortHistory`.
  * A no-op if that craft is already being sampled, so re-entering a craft inside the connection
- * manager's grace period resumes the same history.
+ * registry's grace period resumes the same history.
  */
 export function startEffortHistory(craftId: bigint, read: () => EffortReading): void {
     if (entries.has(craftId)) return;

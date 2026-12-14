@@ -18,7 +18,7 @@ function jwt(claims: Record<string, unknown>): string {
 
 function memoryTokens(initial: Record<string, string> = {}): TokenStore & {values: Map<string, string>} {
     const values = new Map(Object.entries(initial));
-    return {values, read: key => values.get(key), write: (key, token) => void values.set(key, token)};
+    return {values, read: key => values.get(key), write: (key, token) => void values.set(key, token), clear: key => void values.delete(key)};
 }
 
 /** A minimal OIDC provider: discovery plus a refresh-grant token endpoint that rotates the refresh token. */

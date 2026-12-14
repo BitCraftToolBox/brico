@@ -16,7 +16,7 @@ export function createNotificationSink(app: BricoAppConnection, log: Logger): Ma
         // File/default watches have no account — nothing to notify.
         if (event.watch.owner === null || event.watch.filterId === null) return;
 
-        const conn = app.connection?.connection;
+        const conn = app.live?.conn();
         if (!conn?.isActive) {
             scoped.warn("dropping notification: brico-app not live", {watch: event.watch.id, kind: event.kind});
             notificationsTotal.inc({sink: "toast", kind: event.kind, outcome: "dropped"});

@@ -7,6 +7,7 @@
  * very bounty it assigns would be circular) with either a flat ratio+currency or a skill/tier
  * grid, matching `BountyRuleValue`'s shape.
  */
+import {useLiveConnection} from "@bctb/live/solid";
 import type {BountyRule, BountyRuleValue, GridCell} from "@brico/bindings/brico-app/types";
 import {BOUNTY_CURRENCIES} from "@brico/crafts/currencies";
 import {CLAIM_ACCESS_FLAGS, type FilterField, type FilterNode, matchAll, validateFilter,} from "@brico/crafts/filter";
@@ -51,7 +52,6 @@ import {compareText} from "~/lib/i18n";
 import {useLabel} from "~/lib/labels";
 import {type PayoutDisplayMode, useSettings} from "~/lib/settings";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
 import {PRISM_SERVER} from "~/lib/spacetime/prism";
 import {cn} from "~/lib/utils";
 
@@ -499,8 +499,8 @@ export default function BountyRulesPage() {
     const label = useLabel();
     const {isLoggedIn, login} = useAccount();
     const {links} = useLinkedIntegrations();
-    const bricoConn = useConnection(BRICO_APP_SERVER);
-    const prismConn = useConnection(PRISM_SERVER);
+    const bricoConn = useLiveConnection(BRICO_APP_SERVER);
+    const prismConn = useLiveConnection(PRISM_SERVER);
     const {rules, upsert, remove, reorder} = createBountyRules();
     const [drafting, setDrafting] = createSignal(false);
 

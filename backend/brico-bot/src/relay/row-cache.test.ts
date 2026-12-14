@@ -3,7 +3,6 @@
  * row cache + `applyDelta` against the full path (`readSnapshot` + `craftRowsFrom` + `applyBounties`
  * + `update`) after every batch.
  */
-import type {DbConnection} from "@bctb/prism-bindings";
 import type {ClaimInfo, ClaimMember, CraftMeta, CraftProgress, PlayerState, Region} from "@bctb/prism-bindings/types";
 import {type FilterNode, matchAll, openWorkFilter} from "@brico/crafts/filter";
 import {createWatchMatcher, type MatchEvent} from "@brico/crafts/watch";
@@ -54,7 +53,6 @@ function harness(seed: number) {
         playerState: fakeTable<PlayerState>(r => String(r.entityId), cache.playerState),
         region: fakeTable<Region>(r => String(r.id), cache.region),
     };
-    const conn = {db: tables} as unknown as DbConnection;
 
     const operations: (() => void)[] = [
         () => {
@@ -89,6 +87,8 @@ function harness(seed: number) {
         () => tables.playerState.remove(String(pick(PLAYER_IDS))),
         () => tables.region.upsert({id: pick(REGION_IDS), name: pick(["North", "South", ""])} as Region),
         () => tables.region.remove(String(pick(REGION_IDS))),
+        // A subscription reapplying after a reconnect.
+        () => pick(Object.values(tables)).reset(),
     ];
     const randomAssignments = (): ReadonlyMap<bigint, AssignedBounty> => {
         const next = new Map<bigint, AssignedBounty>();
@@ -102,7 +102,7 @@ function harness(seed: number) {
         }
         return next;
     };
-    return {rand, int, pick, chance, cache, conn, tables, operations, randomAssignments};
+    return {rand, int, pick, chance, cache, tables, operations, randomAssignments};
 }
 
 const WATCHES: {id: string; filter: FilterNode; owner: string | null}[] = [
@@ -123,19 +123,19 @@ function summarize(events: MatchEvent<CraftRow>[]): string[] {
 
 for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
     test(`incremental rows and watch events equal the full rebuild (seed ${seed})`, () => {
-        const {int, chance, cache, conn, operations, randomAssignments, pick} = harness(seed);
+        const {int, chance, cache, tables, operations, randomAssignments, pick} = harness(seed);
 
         // Seed some state, then adopt it the way a (re)connect does.
         for (let i = 0; i < 60; i++) pick(operations)();
         let assignments = randomAssignments();
-        cache.load(readSnapshot(conn));
+        for (const table of Object.values(tables)) table.reset();
         cache.setAssignments(assignments);
         const initial = cache.drain();
         assert.ok(initial.changed.length >= 0);
 
         const oracle = new Map(WATCHES.map(watch => [watch.id, createWatchMatcher<CraftRow>()]));
         const candidate = new Map(WATCHES.map(watch => [watch.id, createWatchMatcher<CraftRow>()]));
-        const oracleRows = () => applyBounties(craftRowsFrom(readSnapshot(conn), RECIPES), assignments);
+        const oracleRows = () => applyBounties(craftRowsFrom(readSnapshot(tables), RECIPES), assignments);
         for (const watch of WATCHES) {
             const view = (row: CraftRow) => rowFor(row, watch.owner);
             oracle.get(watch.id)!.update(compiledFilter(watch.filter), oracleRows(), view);
@@ -149,7 +149,7 @@ for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
                 cache.setAssignments(assignments);
             }
 
-            const snapshot = readSnapshot(conn);
+            const snapshot = readSnapshot(tables);
             const expected = applyBounties(craftRowsFrom(snapshot, RECIPES), assignments);
             const delta = cache.drain();
 
@@ -176,26 +176,26 @@ for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
 }
 
 test("findDrift reports a table change the cache never heard about", () => {
-    const {cache, conn, tables} = harness(11);
+    const {cache, tables} = harness(11);
     tables.craftMeta.rows.set("1", {
         entityId: 1n, ownerEntityId: 0n, claimEntityId: 0n, buildingEntityId: 0n, firstSeen: new Timestamp(0n),
         recipeId: 1, count: 1, regionId: 1, public: true, status: {tag: "Active"},
     } as CraftMeta);
-    cache.load(readSnapshot(conn));
+    cache.load(readSnapshot(tables));
     cache.drain();
-    assert.equal(findDrift(cache, readSnapshot(conn), RECIPES), null);
+    assert.equal(findDrift(cache, readSnapshot(tables), RECIPES), null);
 
     tables.craftProgress.rows.set("1", {entityId: 1n, progress: 7} as CraftProgress);
-    const drift = findDrift(cache, readSnapshot(conn), RECIPES);
+    const drift = findDrift(cache, readSnapshot(tables), RECIPES);
     assert.deepEqual(drift, {first: "craft 1", crafts: 1});
 
     tables.craftMeta.rows.delete("1");
-    assert.match(findDrift(cache, readSnapshot(conn), RECIPES)?.first ?? "", /craft ids.*craft 1 \(not open\)/);
+    assert.match(findDrift(cache, readSnapshot(tables), RECIPES)?.first ?? "", /craft ids.*craft 1 \(not open\)/);
 });
 
 test("drain reports the players whose claim membership changed and the crafts deleted outright, then resets", () => {
-    const {cache, conn, tables} = harness(12);
-    cache.load(readSnapshot(conn));
+    const {cache, tables} = harness(12);
+    cache.load(readSnapshot(tables));
     cache.drain();
 
     const craft = (status: "Active" | "Claimed") => ({
@@ -219,4 +219,30 @@ test("drain reports the players whose claim membership changed and the crafts de
     delta = cache.drain();
     assert.deepEqual([...delta.memberPlayers], [200n]);
     assert.deepEqual([...delta.deletedCrafts], [1n]);
+});
+
+test("a reset adopts rows the cache missed and makes the next drain full", () => {
+    const {cache, tables} = harness(13);
+    for (const table of Object.values(tables)) table.reset();
+    cache.drain();
+
+    tables.craftMeta.rows.set("1", {
+        entityId: 1n, ownerEntityId: 200n, claimEntityId: 100n, buildingEntityId: 0n, firstSeen: new Timestamp(0n),
+        recipeId: 1, count: 1, regionId: 1, public: true, status: {tag: "Active"},
+    } as CraftMeta);
+    tables.claimMember.rows.set("100:200", {claimEntityId: 100n, playerEntityId: 200n, build: true, inventory: false, officer: false, coOwner: false, owner: true} as ClaimMember);
+    assert.notEqual(findDrift(cache, readSnapshot(tables), RECIPES), null);
+
+    tables.craftMeta.reset();
+    tables.claimMember.reset();
+    const delta = cache.drain();
+    assert.equal(delta.full, true);
+    assert.deepEqual(delta.changed.map(row => row.id), ["1"]);
+    assert.deepEqual(cache.snapshot.claimOwners.get(100n), [200n]);
+    assert.equal(findDrift(cache, readSnapshot(tables), RECIPES), null);
+    assert.equal(cache.drain().full, false, "only the drain right after a reset is full");
+
+    tables.craftMeta.rows.delete("1");
+    tables.craftMeta.reset();
+    assert.deepEqual(cache.drain().removedIds, ["1"], "a reset drops a craft the table no longer holds");
 });

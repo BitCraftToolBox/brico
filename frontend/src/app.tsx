@@ -1,3 +1,4 @@
+import {RegistryProvider} from "@bctb/live/solid";
 import {ColorModeProvider} from "@kobalte/core"
 import {I18nProvider} from "@lingui/solid";
 import {MetaProvider} from "@solidjs/meta";
@@ -24,7 +25,7 @@ import {GlobalSearchProvider} from "~/lib/global-search-context";
 import {activateUILocale, i18n} from "~/lib/i18n";
 import {NotificationsProvider} from "~/lib/notifications/state";
 import {SettingsProvider, useSettings} from "~/lib/settings";
-import {ConnectionManagerProvider} from "~/lib/spacetime/manager";
+import {createAppRegistry} from "~/lib/spacetime/registry";
 
 /** Inner wrapper — needs to be a child of SettingsProvider so useSettings() resolves */
 function AppRoot(props: { children: any }) {
@@ -109,7 +110,7 @@ export default function App() {
                 <MetaProvider>
                     <I18nProvider i18n={i18n}>
                         <SettingsProvider>
-                            <ConnectionManagerProvider>
+                            <RegistryProvider registry={createAppRegistry()}>
                                 <AccountProvider>
                                     <LinkedIntegrationsProvider>
                                         <FilterSyncProvider>
@@ -119,7 +120,7 @@ export default function App() {
                                         </FilterSyncProvider>
                                     </LinkedIntegrationsProvider>
                                 </AccountProvider>
-                            </ConnectionManagerProvider>
+                            </RegistryProvider>
                         </SettingsProvider>
                     </I18nProvider>
                 </MetaProvider>

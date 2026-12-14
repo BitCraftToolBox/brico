@@ -184,7 +184,7 @@ export function createDisplayManager(options: DisplayManagerOptions): DisplayMan
     }
 
     async function sweep(): Promise<void> {
-        const conn = options.app.connection?.connection;
+        const conn = options.app.live?.conn();
         if (!conn?.isActive || !options.app.isLive) return;
 
         const now = Date.now();

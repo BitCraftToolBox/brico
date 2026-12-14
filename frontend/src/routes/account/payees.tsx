@@ -10,6 +10,7 @@
  * The payment editor is a single page-level `Dialog` rather than a per-row popover as that would get torn
  * down and reset mid-keystroke as the report updates underneath it.
  */
+import {useLiveConnection} from "@bctb/live/solid";
 import type {BountyPayoutLogRow, LoyaltyBonusTotal, LoyaltyReward} from "@brico/bindings/brico-app/types";
 import {ESCROWED_BOUNTY_CURRENCIES} from "@brico/crafts/currencies";
 import {addRatio, bonusFromMultiplier} from "@brico/crafts/entitlement";
@@ -58,7 +59,6 @@ import {uiLocale} from "~/lib/i18n";
 import {type LabelResolver, useLabel} from "~/lib/labels";
 import {useSettings} from "~/lib/settings";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
 import {PRISM_SERVER} from "~/lib/spacetime/prism";
 import {cn, csvField, useCopy} from "~/lib/utils";
 import {formatBonusPercent} from "~/routes/account/loyalty";
@@ -177,7 +177,7 @@ interface EditTarget {
  * for why that's load-bearing. */
 function PaymentDialog(props: {target: Accessor<EditTarget | null>; onClose: () => void}) {
     const {_} = useLingui();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
     const [amount, setAmount] = createSignal("");
     const [note, setNote] = createSignal("");
     const [busy, setBusy] = createSignal(false);
@@ -432,8 +432,8 @@ export default function PayeesPage() {
     const label = useLabel();
     const {isLoggedIn, login} = useAccount();
     const settings = useSettings();
-    const bricoConn = useConnection(BRICO_APP_SERVER);
-    const prismConn = useConnection(PRISM_SERVER);
+    const bricoConn = useLiveConnection(BRICO_APP_SERVER);
+    const prismConn = useLiveConnection(PRISM_SERVER);
     const {rows, ready: rowsReady} = createPayerEntitlements();
     const {rewards} = createLoyaltyRewards();
     const {totals: bonusTotals} = createLoyaltyBonusTotals();

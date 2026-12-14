@@ -16,6 +16,7 @@
   "dependencies": {
     "@bctb/bindings": "*",
     "@bctb/live": "*",
+    "@bctb/model": "*",
     "@bctb/prism-bindings": "*",
     "@bctb/static-data": "*",
     "@brico/bindings": "*",

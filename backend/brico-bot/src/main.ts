@@ -111,7 +111,7 @@ async function main(): Promise<void> {
         // Forward reference: `discordBot`/`discordRest` are declared below but assigned before the socket is live.
         onReady: () => {
             if (!discordBot || !discordRest) return;
-            const conn = app.connection?.connection;
+            const conn = app.live?.conn();
             if (!conn) return;
             void syncAllGuildCommands({rest: discordRest, applicationId: discordBot.applicationId, conn, log: log.child("discord")}).catch(cause => {
                 log.error("guild command resync failed", {error: cause instanceof Error ? cause.message : String(cause)});
@@ -211,7 +211,7 @@ async function main(): Promise<void> {
                 code,
             }),
             onInstalled: async ({guildId}: {guildId: string}) => {
-                const conn = app.connection?.connection;
+                const conn = app.live?.conn();
                 if (!conn) throw new Error("brico-app connection is not live");
                 await timeReducerCall("upsert_discord_guild_install", conn.reducers.upsertDiscordGuildInstall({guildId, commandMode: "flat"}));
                 await registerGuildCommands(discordRest, discordBot.applicationId, guildId, "flat");
@@ -257,12 +257,12 @@ async function main(): Promise<void> {
         bitauth: bitauthClient,
         discordOAuth: discordOAuthClient,
         noteExternalLink: async ({code, externalId, externalHandle}) => {
-            const conn = app.connection?.connection;
+            const conn = app.live?.conn();
             if (!conn) throw new Error("brico-app connection is not live");
             await timeReducerCall("note_integration_link_external", conn.reducers.noteIntegrationLinkExternal({code, externalId, externalHandle}));
         },
         accountForLinkCode: code => {
-            const conn = app.connection?.connection;
+            const conn = app.live?.conn();
             if (!conn) return undefined;
             for (const row of conn.db.allIntegrationLinkRequest.iter()) {
                 if (row.code === code) return row.accountIdentity;
@@ -270,7 +270,7 @@ async function main(): Promise<void> {
             return undefined;
         },
         linkAdditionalBitauthAccounts: async ({accountIdentity, accounts}) => {
-            const conn = app.connection?.connection;
+            const conn = app.live?.conn();
             if (!conn) throw new Error("brico-app connection is not live");
             for (const {sub, name} of accounts) {
                 try {
@@ -331,7 +331,7 @@ async function main(): Promise<void> {
 
     const heartbeat = config.heartbeatMs > 0
         ? setInterval(() => {
-            log.info(`heartbeat prism=${relay.connection.status} bricoApp=${app.connection?.status ?? "disabled"} stelo=${stelo?.connection?.status ?? "disabled"} ${bridge.describe()}`);
+            log.info(`heartbeat prism=${relay.connection.status()} bricoApp=${app.live?.status() ?? "disabled"} stelo=${stelo?.live.status() ?? "disabled"} ${bridge.describe()}`);
         }, config.heartbeatMs)
         : null;
 

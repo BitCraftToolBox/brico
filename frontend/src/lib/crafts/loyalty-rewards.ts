@@ -1,13 +1,14 @@
 /**
  * loyalty-rewards.ts — `/account/loyalty`'s own view of `brico-app`'s `my_loyalty_reward`.
  */
+import {wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
 import type {LoyaltyReward} from "@brico/bindings/brico-app/types";
 import {type Accessor, createEffect, createSignal, untrack} from "solid-js";
 import {Timestamp} from "spacetimedb";
 import {useAccount} from "~/lib/account/state";
-import {BRICO_APP_SERVER, bricoAppTable} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
 
 export interface LoyaltyRewardsHandle {
     /** The caller's own loyalty-reward rows, as a payer. */
@@ -18,21 +19,19 @@ export interface LoyaltyRewardsHandle {
 
 export function createLoyaltyRewards(): LoyaltyRewardsHandle {
     const acc = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
     const [rewards, setRewards] = createSignal<LoyaltyReward[]>([]);
 
     function readRows() {
-        const active = conn.active();
-        setRewards(active ? [...active.db.myLoyaltyReward.iter()] as LoyaltyReward[] : []);
+        setRewards(conn.rows(tables.myLoyaltyReward).toArray());
     }
 
     let release: (() => void) | null = null;
     function subscribe() {
         if (release) return;
-        // `untrack` is load-bearing — see `~/lib/notifications/state.tsx`'s `subscribe()` doc
-        // comment for the exact re-subscribe race this avoids.
+        // Untracked so the request adds no dependencies to the calling effect.
         const request = untrack(() =>
-            conn.requestResource({key: "loyalty-rewards:self", tables: [bricoAppTable(tables.myLoyaltyReward)]}, readRows)
+            conn.request({key: "loyalty-rewards:self", tables: [wholeTable(tables.myLoyaltyReward)]}, {onChange: readRows})
         );
         release = request.release;
     }

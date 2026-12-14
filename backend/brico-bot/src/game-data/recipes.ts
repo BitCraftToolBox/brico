@@ -2,10 +2,10 @@
  * recipes.ts — the static half of a craft's recipe, read from `CraftingRecipeDesc`.
  */
 import {type CargoDesc, type CraftingRecipeDesc, type ItemDesc, ItemType} from "@bctb/bindings/region/types";
+import {formatCraftingRecipeName} from "@bctb/model";
 import type {TableDef} from "@bctb/static-data";
 import type {CraftInputItem} from "@brico/crafts/filter";
 import type {IconShape} from "@brico/crafts/icon-render";
-import {craftingRecipeDisplayName} from "@brico/crafts/names";
 import type {RecipeStatic} from "@brico/crafts/subject";
 
 import {GameTables, liveLookup, type Lookup, type StaticStore} from "./store.ts";
@@ -108,11 +108,11 @@ export function loadRecipeDisplayIndex(store: StaticStore): Promise<RecipeDispla
     return deriveFromRecipes(store, (recipe, items, cargo) => {
         const output = recipe.craftedItemStacks[0];
         return {
-            name: craftingRecipeDisplayName(
+            name: formatCraftingRecipeName(
                 recipe.name,
                 itemNameFor(output, items, cargo),
                 itemNameFor(recipe.consumedItemStacks[0], items, cargo),
-                recipe.buildingRequirement?.buildingType ?? null,
+                output?.itemId,
             ),
             icon: iconRefFor(output),
         };

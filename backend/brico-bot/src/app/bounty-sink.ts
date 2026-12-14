@@ -350,7 +350,7 @@ export function createBountyEngine(app: BricoAppConnection, cache: AppCache, log
     const writtenBonus = new Set<string>();
 
     const liveConnection = (): DbConnection | null => {
-        const conn = app.connection?.connection;
+        const conn = app.live?.conn();
         return conn?.isActive && app.isLive ? conn : null;
     };
 

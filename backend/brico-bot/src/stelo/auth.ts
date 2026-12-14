@@ -188,6 +188,8 @@ export function createSteloAuth(options: SteloAuthOptions): SteloAuth {
             return token;
         },
         write() {},
+        // The id token belongs to the renewal loop; a rejected one is replaced by renewing, not by dialing anonymously.
+        clear() {},
     };
 
     let timer: NodeJS.Timeout | null = null;

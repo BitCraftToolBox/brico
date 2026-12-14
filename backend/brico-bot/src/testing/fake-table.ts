@@ -20,5 +20,9 @@ export function fakeTable<T>(key: (row: T) => string, feed: TableFeed<T>) {
             rows.delete(k);
             feed.delete(before);
         },
+        /** Delivers the whole table as a snapshot, as a subscription applying (or reapplying after a reconnect) does. */
+        reset() {
+            feed.reset([...rows.values()]);
+        },
     };
 }

@@ -106,7 +106,7 @@ export function createFundingNotifier(deps: FundingNotifierDeps): FundingNotifie
     }
 
     function sinkOf(id: string, account: Identity): DiscordNotifySink | undefined {
-        const conn = app.connection?.connection;
+        const conn = app.live?.conn();
         if (!conn?.isActive) return undefined;
         for (const sink of conn.db.allDiscordNotifySink.iter()) {
             if (sink.id === id && sink.deletedAt === undefined && sink.accountIdentity.isEqual(account)) return sink;
@@ -161,7 +161,7 @@ export function createFundingNotifier(deps: FundingNotifierDeps): FundingNotifie
                 return;
             }
             log.warn("funding sink channel no longer accessible; removing sink", {sink: sink.id, channel: sink.channelId});
-            const conn = app.connection?.connection;
+            const conn = app.live?.conn();
             if (conn?.isActive) {
                 await timeReducerCall("detach_discord_notify_sink", conn.reducers.detachDiscordNotifySink({id: sink.id}))
                     .catch(detachCause => log.error("detach_discord_notify_sink failed", {sink: sink.id, error: describe(detachCause)}));

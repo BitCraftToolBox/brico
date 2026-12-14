@@ -142,15 +142,15 @@ seed other BitCraft players as the wallets' owners. The bot also needs to be reg
 | `src/metrics.ts` | Prometheus counters/histograms, served by `http-server.ts`'s `/metrics` route. |
 | `src/bridge.ts` | The bridge: relay snapshots × watches → `evaluateFilter` → added/finished/removed events, with bounty assignment run first each tick so watches see live `payout`/`currency`. |
 | `src/bridge.test.ts` | Match-transition tests against synthetic snapshots. |
-| `@bctb/live` (kit) | Supervised connection (token store, backoff, generation-guarded callbacks), `createCoalescer`, and the `attachFeed`/`keyedFeed` row-callback wiring used by the prism row cache and the `brico-app` cache. `@bctb/live/node` has the file token store. |
+| `@bctb/live` (kit) | The connection registry each connection runs on (supervised reconnect, token store, one resource per connection), row feeds (`listen` + `feedListener`/`keyedFeed`: a `reset` snapshot each time the subscription applies, including after a reconnect, then one batch per SDK message) that drive the prism row cache, the `brico-app` caches and the Stelo cache, and `createCoalescer`. `@bctb/live/node` has the file token store. |
 | `src/relay/prism.ts` | prism connection + coalesced `CraftSnapshot`, including `craft_contribution`. |
 | `src/relay/subject.ts` | Relay rows + static recipe data → `CraftSubject` for the filter engine. |
 | `src/game-data/store.ts` | The static tables the bot reads (`GameTables`) and `createGameDataStore`, one `@bctb/static-data` store over the offline BSATN files, so each table is decoded once; `Lookup`/`liveLookup`, the index type the game-data modules return, which reads the store's current rows on every call. |
 | `src/game-data/recipes.ts` | `CraftingRecipeDesc` → `RecipeIndex` (effort/skill/level/output item), loaded at startup (fatal on failure), then rebuilt from the store whenever its tables change. |
-| `src/app/connection.ts` | `brico-app` connection and its table registry. |
+| `src/app/connection.ts` | `brico-app` connection: the subscribed tables, the feeds into `AppCache`/`EscrowCache`, and the periodic drift check. |
 | `src/app/watch-source.ts` | Where watches come from: `brico-app` accounts, a JSON file, or built-in defaults. |
 | `src/app/notification-sink.ts` | Turns a fired watch into a `notification` row on `brico-app` via `postCraftNotification`. |
-| `src/app/app-cache.ts` | The bounty-related `brico-app` tables mirrored from row callbacks, with a per-tick delta of what changed. |
+| `src/app/app-cache.ts` | The bounty-related `brico-app` tables mirrored through feeds, with a per-tick delta of what changed (`full` after any reset). |
 | `src/app/bounty-sink.ts` | Per tick, over the changed crafts and ledger rows only: resolves each craft's bounty, prices contributor effort, and resolves loyalty bonuses, writing `craft_bounty_assignment`/`craft_bounty_entitlement`/`loyalty_bonus_total`. |
 | `src/http-server.ts` | The BitAuth/Discord link callback HTTP server. |
 | `src/auth/oidc-client.ts` | Generic OIDC Authorization Code + PKCE relying-party client, used for BitAuth. |

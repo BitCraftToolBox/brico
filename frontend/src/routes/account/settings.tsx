@@ -11,6 +11,7 @@
  * `createPlayerNames` (no ids) resolves the full player table once, shared with `/account/payees`
  * — see that function's doc comment for why this doesn't narrow to a caller-specific id set.
  */
+import {useLiveConnection} from "@bctb/live/solid";
 import type {DiscordNotifySink} from "@brico/bindings/brico-app/types";
 import {DEFAULT_NOTIFY_TEMPLATE} from "@brico/crafts/discord-notify";
 import {MAX_NOTIFY_TEMPLATE_LENGTH} from "@brico/crafts/errors";
@@ -46,7 +47,6 @@ import {createPlayerNames} from "~/lib/crafts/relay";
 import {breadcrumb} from "~/lib/game-links";
 import {compareText} from "~/lib/i18n";
 import {type CraftWatchTriggers, type PayoutDisplayMode, type SavedCraftFilter, useSettings} from "~/lib/settings";
-import {useConnection} from "~/lib/spacetime/manager";
 import {PRISM_SERVER} from "~/lib/spacetime/prism";
 import {cn} from "~/lib/utils";
 
@@ -186,7 +186,7 @@ export default function AccountSettingsPage() {
     const {names: playerNames} = createPlayerNames();
     const discord = createDiscordNotifySettings();
     const commentNotify = createCommentNotifySettings();
-    const conn = useConnection(PRISM_SERVER);
+    const conn = useLiveConnection(PRISM_SERVER);
     const [unlinkSinkTarget, setUnlinkSinkTarget] = createSignal<DiscordNotifySink | null>(null);
     const [unlinkSinkBusy, setUnlinkSinkBusy] = createSignal(false);
 

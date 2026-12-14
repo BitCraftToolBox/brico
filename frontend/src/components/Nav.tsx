@@ -1,4 +1,6 @@
 import {dataLocaleFor} from "@bctb/i18n";
+import type {ConnectionSnapshot} from "@bctb/live";
+import {useConnectionSnapshot} from "@bctb/live/solid";
 import {useColorMode} from "@kobalte/core"
 import {msg} from "@lingui/core/macro";
 import {useLingui} from "@lingui/solid";
@@ -24,7 +26,6 @@ import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparat
 import {SidebarTrigger} from "~/components/ui/sidebar";
 import {localeLabel, PSEUDOLOCALE_ENABLED, UI_LOCALES, type UILocale} from "~/lib/i18n";
 import {AUTO_LOCALE, useSettings} from "~/lib/settings";
-import {type ConnectionSnapshot, useConnectionManager} from "~/lib/spacetime/manager";
 import {Popover, PopoverContent, PopoverTrigger} from "./ui/popover";
 
 function LanguageMenu() {
@@ -129,7 +130,7 @@ const CONNECTION_STATUS_CLASS: Record<OverallConnectionStatus, string> = {
 export function ConnectionStatusIndicator() {
     const {_} = useLingui();
     const {devMenusEnabled, connectionManagerOpen: open, setConnectionManagerOpen: setOpen} = useSettings();
-    const connections = useConnectionManager().snapshot;
+    const connections = useConnectionSnapshot();
     const overall = createMemo(() => overallConnectionStatus(connections()));
     const toggleOpen = () => setOpen(!open());
 

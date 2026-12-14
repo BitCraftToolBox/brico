@@ -57,7 +57,7 @@ import {
     TravelerTradeOrderDesc
 } from "@bctb/bindings/region/types";
 import {sourceRow} from "@bctb/i18n";
-import {craftingRecipeDisplayName} from "@brico/crafts/names";
+import {formatCraftingRecipeName} from "@bctb/model";
 import {t} from "@lingui/core/macro";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {compareText, trackUILocale} from "~/lib/i18n";
@@ -708,7 +708,7 @@ export function knowledgeUsedBy(knowledgeId: number): KnowledgeUsage[] {
 
 // ─── Display Name Helpers ───────────────────────────────────────
 
-/** Resolve a crafting recipe's display name, substituting item names into the template (shared logic: `craftingRecipeDisplayName`). */
+/** Resolve a crafting recipe's display name, substituting item names into the template (`formatCraftingRecipeName`). */
 export function getCraftingRecipeName(recipe: CraftingRecipeDesc): string {
     const itemData = BitCraftTables.ItemDesc.indexedBy("id")();
     const cargoData = BitCraftTables.CargoDesc.indexedBy("id")();
@@ -721,7 +721,7 @@ export function getCraftingRecipeName(recipe: CraftingRecipeDesc): string {
         ? (mainInput.itemType.tag === ItemType.Item.tag
             ? itemData.get(mainInput.itemId) : cargoData.get(mainInput.itemId))
         : undefined;
-    return craftingRecipeDisplayName(recipe.name, outputItem?.name, inputItem?.name, recipe.buildingRequirement?.buildingType ?? null);
+    return formatCraftingRecipeName(recipe.name, outputItem?.name, inputItem?.name, mainOutput?.itemId);
 }
 
 /**

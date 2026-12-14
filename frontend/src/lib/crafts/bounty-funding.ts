@@ -3,6 +3,8 @@
  * read by the craft detail page, the override editor, the My bounties page and the Stelo wallet
  * unlink dialog.
  */
+import {wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
 import type {
     BountyEscrowWallet,
@@ -17,8 +19,7 @@ import {type Accessor, createEffect, createSignal, untrack} from "solid-js";
 import {useAccount} from "~/lib/account/state";
 import {CRAFT_BOUNTY_RESOURCE} from "~/lib/crafts/bounty";
 import type {AssignmentFacts} from "~/lib/crafts/my-bounties";
-import {BRICO_APP_SERVER, bricoAppTable} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
 
 export interface CraftBountyOverridesHandle {
     /** The caller's own overrides by craft id. */
@@ -30,18 +31,12 @@ export interface CraftBountyOverridesHandle {
 /** Subscribes to `my_craft_bounty_override` while logged in. */
 export function createCraftBountyOverrides(): CraftBountyOverridesHandle {
     const acc = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
     const [overrides, setOverrides] = createSignal<ReadonlyMap<bigint, CraftBountyOverride>>(new Map());
     const [ready, setReady] = createSignal(false);
 
     function readRows() {
-        const active = conn.active();
-        if (!active) {
-            setOverrides(new Map());
-            setReady(false);
-            return;
-        }
-        setOverrides(new Map(active.db.myCraftBountyOverride.iter().map(row => [row.craftId, row as CraftBountyOverride])));
+        setOverrides(new Map(conn.rows(tables.myCraftBountyOverride).map(row => [row.craftId, row])));
         setReady(true);
     }
 
@@ -50,7 +45,7 @@ export function createCraftBountyOverrides(): CraftBountyOverridesHandle {
         if (acc.isLoggedIn()) {
             if (release) return;
             release = untrack(() =>
-                conn.requestResource({key: "craft-overrides:self", tables: [bricoAppTable(tables.myCraftBountyOverride)]}, readRows)
+                conn.request({key: "craft-overrides:self", tables: [wholeTable(tables.myCraftBountyOverride)]}, {onChange: readRows})
             ).release;
         } else {
             release?.();
@@ -69,18 +64,17 @@ export function createCraftBountyOverrides(): CraftBountyOverridesHandle {
  */
 export function createMyBountyAssignments(): Accessor<readonly AssignmentFacts[]> {
     const acc = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
     const [assignments, setAssignments] = createSignal<readonly AssignmentFacts[]>([]);
 
     function readRows() {
-        const active = conn.active();
-        const me = active?.identity;
-        if (!active || !me) return setAssignments([]);
+        const me = conn.identity();
+        if (!me) return setAssignments([]);
         const mine: AssignmentFacts[] = [];
-        for (const row of active.db.allCraftBountyAssignment.iter() as Iterable<CraftBountyAssignment>) {
+        for (const row of conn.rows(tables.allCraftBountyAssignment)) {
             if (row.assignedByAccountIdentity.isEqual(me)) mine.push({...factsOf(row), private: false});
         }
-        for (const row of active.db.myPrivateCraftBountyAssignment.iter() as Iterable<CraftPrivateBountyAssignment>) {
+        for (const row of conn.rows(tables.myPrivateCraftBountyAssignment)) {
             mine.push({...factsOf(row), private: true});
         }
         setAssignments(mine);
@@ -90,7 +84,7 @@ export function createMyBountyAssignments(): Accessor<readonly AssignmentFacts[]
     createEffect(() => {
         if (acc.isLoggedIn()) {
             if (release) return;
-            release = untrack(() => conn.requestResource(CRAFT_BOUNTY_RESOURCE, readRows)).release;
+            release = untrack(() => conn.request(CRAFT_BOUNTY_RESOURCE, {onChange: readRows})).release;
         } else {
             release?.();
             release = null;
@@ -120,7 +114,7 @@ export interface CraftBountyFundingHandle {
 /** Subscribes to the funding-status, escrow and transfer views while logged in. */
 export function createCraftBountyFunding(): CraftBountyFundingHandle {
     const acc = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
     const [funding, setFunding] = createSignal<ReadonlyMap<bigint, CraftBountyFunding>>(new Map());
     const [openEscrows, setOpenEscrows] = createSignal<ReadonlyMap<bigint, CraftBountyEscrow>>(new Map());
     const [escrowWallets, setEscrowWallets] = createSignal<readonly BountyEscrowWallet[]>([]);
@@ -136,16 +130,14 @@ export function createCraftBountyFunding(): CraftBountyFundingHandle {
     }
 
     function readRows() {
-        const active = conn.active();
-        if (!active) return clear();
-        setFunding(new Map(active.db.myCraftBountyFunding.iter().map(row => [row.craftId, row as CraftBountyFunding])));
+        setFunding(new Map(conn.rows(tables.myCraftBountyFunding).map(row => [row.craftId, row])));
         setOpenEscrows(new Map(
-            active.db.myCraftBountyEscrow.iter()
+            conn.rows(tables.myCraftBountyEscrow)
                 .filter(row => row.closedAt === undefined)
-                .map(row => [row.craftId, row as CraftBountyEscrow]),
+                .map(row => [row.craftId, row]),
         ));
-        setEscrowWallets([...active.db.myBountyEscrowWallet.iter()] as BountyEscrowWallet[]);
-        setFailedTransfers(active.db.mySteloTransfer.iter().filter(row => row.state.tag === "Failed").toArray() as SteloTransfer[]);
+        setEscrowWallets(conn.rows(tables.myBountyEscrowWallet).toArray());
+        setFailedTransfers(conn.rows(tables.mySteloTransfer).filter(row => row.state.tag === "Failed").toArray());
         setReady(true);
     }
 
@@ -154,15 +146,15 @@ export function createCraftBountyFunding(): CraftBountyFundingHandle {
         if (acc.isLoggedIn()) {
             if (release) return;
             release = untrack(() =>
-                conn.requestResource({
+                conn.request({
                     key: "craft-funding:self",
                     tables: [
-                        bricoAppTable(tables.myCraftBountyFunding),
-                        bricoAppTable(tables.myCraftBountyEscrow),
-                        bricoAppTable(tables.myBountyEscrowWallet),
-                        bricoAppTable(tables.mySteloTransfer),
+                        wholeTable(tables.myCraftBountyFunding),
+                        wholeTable(tables.myCraftBountyEscrow),
+                        wholeTable(tables.myBountyEscrowWallet),
+                        wholeTable(tables.mySteloTransfer),
                     ],
-                }, readRows)
+                }, {onChange: readRows})
             ).release;
         } else {
             release?.();
