@@ -46,7 +46,7 @@ import {
 } from "@bctb/bindings/region/types";
 import {sourceRow} from "@bctb/i18n";
 import {distinctRows, formatCraftingRecipeName, type Ref, withItemListContainers} from "@bctb/model";
-import type {EdgeId} from "@bctb/model/edges";
+import type {EdgeId, EdgeTable} from "@bctb/model/edges";
 import {t} from "@lingui/core/macro";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 import {compareText, trackUILocale} from "~/lib/i18n";
@@ -90,6 +90,15 @@ function producing<R>(ref: Ref, edges: EdgeId | readonly EdgeId[]): R[] {
 
 const matchesStack = (stack: ItemStack | InputItemStack | undefined, ref: Ref) =>
     !!stack && stack.itemId === ref.key && stackRef(stack.itemId, stack.itemType.tag).table === ref.table;
+
+/**
+ * Whether an output stack produces this item/cargo the way `producing` counts it: the item itself,
+ * or an item whose item list contains it. For tabs that pick the matching entries out of a row.
+ */
+export function producesStack(itemId: number, itemType: string): (stack: ItemStack | InputItemStack | undefined) => boolean {
+    const refs = withItemListContainers(relationGraph, stackRef(itemId, itemType));
+    return stack => refs.some(ref => matchesStack(stack, ref));
+}
 
 // ─── Crafting Recipes ───────────────────────────────────────────
 
@@ -532,7 +541,7 @@ export function prospectingRequiring(itemId: number, itemType: string): Prospect
 // ─── Knowledge Usage ─────────────────────────────────────────────
 
 /** A row that references a knowledge, and the table it is from. */
-export type KnowledgeUsage = { table: string; row: any };
+export type KnowledgeUsage = { table: EdgeTable; row: any };
 
 /** Quest tables have their own tabs on the knowledge page. */
 const QUEST_TABLES = new Set(["quest_chain_desc", "quest_stage_desc"]);
@@ -547,7 +556,8 @@ export function knowledgeUsedBy(knowledgeId: number): KnowledgeUsage[] {
     for (const {table, row} of relationGraph.in({table: "secondary_knowledge_desc", key: knowledgeId}, {role: ["requires", "blocks", "discovers"]})) {
         if (QUEST_TABLES.has(table) || seen.has(row)) continue;
         seen.add(row);
-        usages.push({table, row});
+        // Every edge in EDGES has a source in EdgeTable; Incoming widens it to string.
+        usages.push({table: table as EdgeTable, row});
     }
     return usages;
 }

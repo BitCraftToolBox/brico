@@ -3,7 +3,7 @@
  * so those catalogs don't have to sit empty waiting on Crowdin for wording BitCraft already
  * translates itself.
  *
- * `gameText(msg\`X\`)` / `gameText(msg\`X\`, "Y")` (see `src/lib/labels.ts`) marks a message as
+ * `gameText(msg\`X\`)` / `gameText(msg\`X\`, "Y")` (`@bctb/i18n`'s `gameLabel`, re-exported by `src/lib/labels.ts`) marks a message as
  * game vocabulary; at runtime `useLabel()` already prefers the game CSV over the Lingui catalog
  * for these, so this script changes nothing about what users see — it's purely so the `.po` files
  * on disk (and Crowdin, once synced) show a real translation instead of blank.
@@ -110,7 +110,7 @@ function placeholderName(expression, nextIndex) {
  * interpolated label lines up with its catalog entry: `` gameText(msg`Tier ${props.tier}`) ``
  * scans as `Tier ${props.tier}` but is extracted as `Tier {0}` — and the game CSVs happen to use
  * the same `{0}` placeholders, which is what makes those labels translatable at all (see
- * `interpolate` in `src/lib/labels.ts`).
+ * `interpolate` in `@bctb/i18n`).
  *
  * The macro numbers unnamed placeholders from a counter that is **per macro call** (a fresh
  * `MacroJs` is constructed for every `CallExpression`/`TaggedTemplateExpression` it visits) and

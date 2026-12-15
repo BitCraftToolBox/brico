@@ -92,7 +92,7 @@ export function ConditionPhrase(props: {
     // Destructured to plain identifiers so Lingui's macro names the extracted placeholders after
     // them (`{field}`, `{cmpEl}`, `{value}`) instead of falling back to positional `{0} {1} {2}` —
     // it only does the named form for a bare identifier, not a member expression like
-    // `props.field` (see `labels.ts`'s `interpolate` doc comment for the same rule applied to
+    // `props.field` (see `interpolate` in `@bctb/i18n` for the same rule applied to
     // `msg` templates). Safe to destructure here despite Solid's usual "don't destructure props"
     // warning: `field`/`cmpEl`/`value` are read exactly once per render either way (every branch
     // below needs all three, so this doesn't change *when* or *how often* their getters run), and

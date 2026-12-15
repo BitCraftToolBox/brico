@@ -35,6 +35,7 @@ import {
     TravelerTaskKnowledgeRequirementDesc,
     TravelerTradeOrderDesc
 } from "@bctb/bindings/region/types";
+import type {EdgeTable} from "@bctb/model/edges";
 import type {MessageDescriptor} from "@lingui/core";
 import {msg} from "@lingui/core/macro";
 import {Plural, Trans} from "@lingui/solid/macro";
@@ -104,6 +105,7 @@ import {
     getTravelerTradeName,
     ItemListSource,
     KnowledgeUsage,
+    producesStack,
     resourceForExtraction,
 } from "~/lib/relations";
 import {fixFloat} from "~/lib/utils";
@@ -558,11 +560,14 @@ export function collectiblesTab(collectibles: CollectibleDesc[]) : RelationshipT
     }
 }
 
-/** Buildings that burn this item as infrastructure fuel or leave it behind, one row per matching fuel entry. */
+/**
+ * Buildings that burn this item as infrastructure fuel or leave it behind (directly or through an
+ * item list, as `buildingsWithFuelOutput` finds them), one row per matching fuel entry.
+ */
 export function infrastructureFuelTab(itemId: number, itemType: string, buildings: BuildingDesc[]): RelationshipTab {
-    const isTarget = (s: {itemId: number; itemType: {tag: string}}) => s.itemId === itemId && s.itemType.tag === itemType;
+    const isOutput = producesStack(itemId, itemType);
     const rows = buildings.flatMap(building => (building.infrastructureFuels ?? [])
-        .filter(f => (itemType === ItemType.Item.tag && f.itemId === itemId) || f.outputs.some(isTarget))
+        .filter(f => (itemType === ItemType.Item.tag && f.itemId === itemId) || f.outputs.some(isOutput))
         .map(fuel => ({building, fuel})));
     return {
         id: "infrastructure-fuel",
@@ -865,7 +870,7 @@ export function placeableInteractionsCombinedTab(
 
 // ─── Knowledge Usage Tab ─────────────────────────────────────────
 
-const KNOWLEDGE_USAGE_TYPE_LABELS: Record<string, MessageDescriptor> = {
+const KNOWLEDGE_USAGE_TYPE_LABELS: Partial<Record<EdgeTable, MessageDescriptor>> = {
     ability_unlock_desc: msg`Ability`,
     collectible_desc: msg`Collectible`,
     construction_recipe_desc: msg`Construction Recipe`,
@@ -882,13 +887,13 @@ const KNOWLEDGE_USAGE_TYPE_LABELS: Record<string, MessageDescriptor> = {
 };
 
 /** A table without a label shows its schema name, so a newly referencing table is still listed. */
-function usageTypeLabel(table: string): string {
+function usageTypeLabel(table: EdgeTable): string {
     trackUILocale();
     const label = KNOWLEDGE_USAGE_TYPE_LABELS[table];
     return label ? i18n._(label) : table;
 }
 
-const KNOWLEDGE_USAGE_LINKS: Record<string, (row: any) => JSX.Element> = {
+const KNOWLEDGE_USAGE_LINKS: Partial<Record<EdgeTable, (row: any) => JSX.Element>> = {
     ability_unlock_desc: (row: AbilityUnlockDesc) => {
         const abilityData = row.abilityData;
         switch (abilityData?.tag) {

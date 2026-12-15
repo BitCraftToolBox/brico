@@ -57,9 +57,13 @@ export default function BuildingDetail() {
         return deconstructionRecipeForBuilding(b.id);
     });
 
-    const buildingBuffDescs = createMemo(() =>
-        BitCraftTables.BuildingBuffDesc.get()?.filter(b => b.buildingId === building()?.id) ?? []
-    );
+    // The game reads only one building_buff_desc per building (`activate_building_buff` reducer),
+    // and game data has at most one each; its `buffs` list can grant several.
+    const buildingBuffDescs = createMemo(() => {
+        const b = building();
+        const desc = b ? BitCraftTables.BuildingBuffDesc.indexedBy("buildingId")().get(b.id) : undefined;
+        return desc ? [desc] : [];
+    });
 
     const extractedFrom = createMemo(() => {
         const b = building();
