@@ -1,132 +1,46 @@
 /**
- * Labels — one type for "a piece of display text", resolvable from either translation system.
+ * Labels: display text resolvable from either translation system (`@bctb/i18n`'s `Label`). Game
+ * vocabulary (`gameText(msg\`Items\`)`) goes through the game catalogs, unless a UI translator
+ * overrides that label in Crowdin; see `docs/I18N.md`.
  *
- * The app has two of them (see `~/lib/i18n` and `~/lib/game-text`) and a few labels
- * genuinely belong to the *game's*: most sidebar titles are the names of BitCraft's own compendium
- * sections, and rarity/stat names are game vocabulary the player already knows from the client.
- * Translating those ourselves would invent a second wording for text the game has already
- * localized — so they go through the game catalogs by default. But a UI translator (Crowdin) can
- * still override the game's wording for a specific label, and that override wins: priority is
- * UI-translator-override, then the game catalog, then the English source.
- *
- * Both kinds resolve reactively, so a locale change on either side updates the label with no
- * call-site involvement. Resolve inside a component with `useLabel()`; outside one — a `msg`
- * descriptor built at module scope, say — store the `Label` and resolve at render time, never at
- * construction, or it freezes at the wrong moment.
+ * Resolve inside a component with `useLabel()`. Outside one (a `msg` descriptor built at module
+ * scope, say) store the `Label` and resolve at render time, never at construction, or it freezes
+ * at the wrong locale.
  */
 
-import {interpolate} from "@bctb/i18n";
-import {i18n, type MessageDescriptor} from "@lingui/core";
+import {gameLabel, type Label, type LabelTranslators, resolveLabel} from "@bctb/i18n";
+import {i18n} from "@lingui/core";
 import {useLingui} from "@lingui/solid";
 import {translateGameText} from "~/lib/game-text";
 
-/**
- * A label whose text the game itself already translates. `source` is the exact English string to
- * match against the game catalogs' `source` column; `fallback` is the Lingui message used when
- * that lookup misses, which covers both the `en` case and app-only wording the game has no entry
- * for ("Item Lists", "Quest Chains", "Toolbox", …).
- */
-export type GameLabel = {
-    readonly kind: "game";
-    readonly source: string;
-    readonly fallback: MessageDescriptor;
-};
+export {type GameLabel, isGameLabel, type Label, labelSource} from "@bctb/i18n";
 
 /**
- * Either kind of translatable label. A `MessageDescriptor` (from the `msg` macro) is the default;
- * wrap it in `gameText()` to prefer the game's translation.
- *
- * `string` is accepted at most call sites too, for text not yet migrated to either system.
+ * Marks a `msg` descriptor as game vocabulary (`@bctb/i18n`'s `gameLabel`). Pass `source` only when
+ * the game words it differently: `gameText(msg\`Experience\`, "EXP")`.
  */
-export type Label = MessageDescriptor | GameLabel;
+export const gameText = gameLabel;
 
-export function isGameLabel(label: Label | string): label is GameLabel {
-    return typeof label !== "string" && (label as GameLabel).kind === "game";
-}
-
-/**
- * Marks a label as game vocabulary: normally rendered from the game-data catalogs, but a UI
- * translator can still override the wording for this specific label — that override takes
- * priority over the game's translation, which in turn takes priority over the English source.
- *
- * ```ts
- * titleLabel: gameText(msg`Items`)                       // source defaults to the msgid
- * titleLabel: gameText(msg`Experience`, "EXP")       // …unless the game words it differently
- * ```
- *
- * The source string defaults to the descriptor's message (i.e. the English text the `msg` macro
- * was written with), so the two never drift apart. Pass `source` explicitly only when the app's
- * wording differs from the game's.
- *
- * Interpolated descriptors work, because the game's own strings carry the same `{0}` placeholders
- * and Lingui's `msg` macro leaves them in the msgid:
- *
- * ```ts
- * label(gameText(msg`Tier ${props.tier}`))              // msgid "Tier {0}" → "Palier 3"
- * ```
- *
- * Matching is still exact string equality on the *un*filled template, so the descriptor's msgid
- * has to read exactly as the game's does; `interpolate` (`@bctb/i18n`) puts the values back.
- */
-export function gameText(fallback: MessageDescriptor, source?: string): GameLabel {
-    return {
-        kind: "game",
-        source: source ?? fallback.message ?? String(fallback.id),
-        fallback,
-    };
-}
-
-/**
- * The canonical English text of a `Label`, untranslated — for identity uses (persisted keys,
- * `name`/`id`-style props) where a `Label` is accepted for display but the value must stay stable
- * across locales. Not reactive; there is nothing to react to.
- */
-export function labelSource(label: Label | string): string {
-    if (typeof label === "string") return label;
-    if (isGameLabel(label)) return interpolate(label.source, label.fallback.values);
-    return interpolate(label.message ?? String(label.id), label.values);
-}
-
-/** Resolves a `Label` to display text. See `useLabel` — this is its non-hook form. */
+/** Resolves a `Label` to display text. */
 export type LabelResolver = (label: Label | string) => string;
 
-function resolveLabel(_: (d: MessageDescriptor) => string, label: Label | string): string {
-    if (typeof label === "string") return label;
-    if (isGameLabel(label)) {
-        const values = label.fallback.values;
-        const uiText = _(label.fallback);
-        // A UI translator has overridden this string — that wins over the game's own wording, so
-        // Crowdin can correct or replace game vocabulary. An untouched catalog resolves to the
-        // descriptor's own English text unchanged, which is how we tell "overridden" apart from
-        // "not yet translated" without a separate flag. Compare against the *descriptor's* English
-        // (interpolated, as Lingui just did), not `source`: those differ whenever the app's wording
-        // differs from the game's, and every interpolated label differs from its own template.
-        const english = interpolate(label.fallback.message ?? label.source, values);
-        if (uiText !== english) return uiText;
-        const translated = translateGameText(label.source);
-        // A miss returns the source unchanged; fall back to the (English) UI text in that case.
-        return translated === label.source ? uiText : interpolate(translated, values);
-    }
-    return _(label);
-}
-
 /**
- * Returns a resolver for `Label` values.
- *
- * Reactive on *both* locales: `_` comes from Lingui's Solid context, and `translateGameText` reads
- * `activeDataLocale`. Call the returned function inside JSX or a computation — calling it once and
- * caching the string defeats the whole point.
+ * Returns a resolver for `Label` values, reactive on both the UI locale (Lingui's Solid context) and
+ * the data locale. Call it inside JSX or a computation; a cached string does not follow the locale.
  */
 export function useLabel(): LabelResolver {
     const {_} = useLingui();
-    return (label) => resolveLabel(_, label);
+    const translators: LabelTranslators = {ui: d => _(d), game: translateGameText};
+    return label => resolveLabel(label, translators);
 }
+
+const globalTranslators: LabelTranslators = {ui: d => i18n._(d), game: translateGameText};
 
 /**
  * Non-hook form of `useLabel`, for module-scope helpers that build JSX outside a component body
- * (e.g. `breadcrumb()`). Uses the module-global Lingui instance directly, so — same as the bare `t`
- * macro (see i18n.ts) — the caller must call `trackUILocale()` first for reactivity.
+ * (e.g. `breadcrumb()`). Uses the module-global Lingui instance, so, as with the bare `t` macro
+ * (see i18n.ts), the caller must call `trackUILocale()` first for reactivity.
  */
 export function labelText(label: Label | string): string {
-    return resolveLabel((d) => i18n._(d), label);
+    return resolveLabel(label, globalTranslators);
 }

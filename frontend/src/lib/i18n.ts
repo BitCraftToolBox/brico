@@ -1,4 +1,4 @@
-import {collatorFor, displayLocaleTag} from "@bctb/i18n";
+import {collatorFor, displayLocaleTag, matchLocale, negotiateLocale, UI_LOCALES as GAME_UI_LOCALES} from "@bctb/i18n";
 import {i18n, type Messages} from "@lingui/core";
 import {createSignal} from "solid-js";
 import {isServer} from "solid-js/web";
@@ -24,17 +24,12 @@ import {messages as messagesEn} from "~/locales/en/messages.po";
 export const PSEUDOLOCALE_ENABLED = import.meta.env.VITE_ENABLE_PSEUDOLOCALE === "true";
 
 /**
- * Every locale the webapp's UI is wired for. Mirrors the languages BitCraft itself ships, so a
- * Crowdin translation can land for any of them without a code change.
- *
- * Must stay in sync with `locales` in `lingui.config.ts`: that list decides which catalogs
- * `npm run i18n:extract` writes, this one decides which the app is willing to activate.
- *
- * BCP-47 throughout, unlike `DATA_LOCALES` in `@bctb/i18n` — that list holds upstream
- * *filenames*, where Japanese is the non-standard `jp`. `dataLocaleFor()` bridges the two.
+ * Every locale the webapp's UI is wired for: the languages BitCraft ships (`UI_LOCALES` in
+ * `@bctb/i18n`), plus the pseudolocale when enabled. `lingui.config.ts` decides which catalogs
+ * `npm run i18n:extract` writes, this list which the app is willing to activate.
  */
 export const UI_LOCALES = [
-    "en", "de", "es", "fr", "pl", "pt-BR", "ru", "ja", "zh-Hans", "zh-Hant", ...PSEUDOLOCALE_ENABLED ? ["zu"] : []
+    ...GAME_UI_LOCALES, ...PSEUDOLOCALE_ENABLED ? ["zu"] : []
 ] as const;
 
 export type UILocale = typeof UI_LOCALES[number];
@@ -45,32 +40,9 @@ export function isUILocale(locale: string): locale is UILocale {
     return (UI_LOCALES as readonly string[]).includes(locale);
 }
 
-/**
- * Region/script tags that don't reduce to one of `UI_LOCALES` by simply dropping the subtag.
- * `de-AT` → `de` works by truncation; `zh-TW` must not become `zh-Hans`.
- */
-const REGION_ALIASES: Record<string, UILocale> = {
-    "zh-tw": "zh-Hant",
-    "zh-hk": "zh-Hant",
-    "zh-mo": "zh-Hant",
-    "zh-cn": "zh-Hans",
-    "zh-sg": "zh-Hans",
-    "zh-hans": "zh-Hans",
-    "zh-hant": "zh-Hant",
-    "zh": "zh-Hans",
-    "pt": "pt-BR",
-    "pt-pt": "pt-BR",
-};
-
-/** Best `UI_LOCALES` match for one BCP-47 tag, or `undefined` if nothing fits. */
+/** Best `UI_LOCALES` match for one BCP-47 tag (`de-AT` → `de`, `zh-TW` → `zh-Hant`), or `undefined` if nothing fits. */
 export function matchUILocale(tag: string): UILocale | undefined {
-    const lower = tag.toLowerCase();
-    const exact = UI_LOCALES.find(l => l.toLowerCase() === lower);
-    if (exact) return exact;
-    if (REGION_ALIASES[lower]) return REGION_ALIASES[lower];
-    const base = lower.split("-")[0];
-    if (REGION_ALIASES[base]) return REGION_ALIASES[base];
-    return UI_LOCALES.find(l => l.toLowerCase() === base);
+    return matchLocale(tag, UI_LOCALES);
 }
 
 /**
@@ -84,11 +56,7 @@ export function detectUILocale(): UILocale {
     if (isServer || typeof navigator === "undefined") return DEFAULT_UI_LOCALE;
     if (PSEUDOLOCALE_ENABLED) return "zu";
     const preferred = navigator.languages?.length ? navigator.languages : [navigator.language];
-    for (const tag of preferred) {
-        const match = tag && matchUILocale(tag);
-        if (match) return match;
-    }
-    return DEFAULT_UI_LOCALE;
+    return negotiateLocale(preferred, UI_LOCALES) ?? DEFAULT_UI_LOCALE;
 }
 
 /**

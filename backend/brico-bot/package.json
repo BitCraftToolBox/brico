@@ -19,6 +19,7 @@
     "@bctb/model": "*",
     "@bctb/prism-bindings": "*",
     "@bctb/static-data": "*",
+    "@bctb/ui": "*",
     "@brico/bindings": "*",
     "@brico/crafts": "*",
     "@discordjs/rest": "^2.6.3",

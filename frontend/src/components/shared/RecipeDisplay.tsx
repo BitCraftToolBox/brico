@@ -35,11 +35,12 @@ import {
     TravelerTaskDesc,
     TravelerTradeOrderDesc
 } from "@bctb/bindings/region/types";
+import {boxStyle, SHAPES} from "@bctb/ui";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {TbOutlineArrowBigDownLines as IconDown, TbOutlineLock as IconLock} from "solid-icons/tb";
 import {Accessor, children, Component, createEffect, createMemo, createSignal, For, JSX, Show} from "solid-js";
-import {BuildingIcon, EnemyIcon, GameIcon, ItemIcon, ItemListSourceIcon, PlaceableIcon, ResourceIcon, SHAPE_SIZES} from "~/components/shared/GameIcon";
+import {BuildingIcon, EnemyIcon, GameIcon, ItemIcon, ItemListSourceIcon, PlaceableIcon, ResourceIcon} from "~/components/shared/GameIcon";
 import {expandStack, InputItemStackArray, ItemStackArray, ItemStackIcon, ProbBadge, QuestDropDisplay} from "~/components/shared/ItemStacks";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "~/components/ui/select";
 import {Tooltip, TooltipContent, TooltipTrigger} from "~/components/ui/tooltip";
@@ -71,7 +72,7 @@ import {
     questDropsForItemList,
     resourceForExtraction
 } from "~/lib/relations";
-import {cn, fixFloat, readableSeconds} from "~/lib/utils";
+import {fixFloat, readableSeconds} from "~/lib/utils";
 
 // ─── Stat Line Display ─────────────────────────────────────────
 
@@ -785,7 +786,7 @@ export const InteractionPanel: Component<{ interaction: PlaceableInteractionDesc
                                             <span class="text-[10px] font-medium text-muted-foreground bg-muted/80 rounded px-1 py-px leading-tight">
                                                 {Math.round(weight * 100)}%
                                             </span>
-                                            <span class={cn(SHAPE_SIZES.square.small.container)}></span>
+                                            <span style={boxStyle(SHAPES.square.small.container)}></span>
                                             <span class="text-[10px] text-muted-foreground text-center max-w-14 leading-tight"><Trans>Despawn</Trans></span>
                                         </div>
                                     ) : undefined;

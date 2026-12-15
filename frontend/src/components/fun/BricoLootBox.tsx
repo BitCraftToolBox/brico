@@ -1,13 +1,13 @@
 import type {CargoDesc, ItemDesc, ItemListDesc} from "@bctb/bindings/region/types";
 import {ItemType, Rarity} from "@bctb/bindings/region/types";
+import {IconFrame} from "@bctb/ui/solid";
 import {useColorMode} from "@kobalte/core";
 import {type Component, createEffect, createSignal, on, onCleanup, onMount, Show} from "solid-js";
 import {Portal} from "solid-js/web";
-import {CargoIcon, ItemIcon, rarityToFrameSlug, SHAPE_SIZES} from "~/components/shared/GameIcon";
+import {CargoIcon, ItemIcon} from "~/components/shared/GameIcon";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {ASSET_CDN_BASE, getAssetURL, Tiers} from "~/lib/bitcraft-utils";
+import {assets} from "~/lib/bitcraft-utils";
 import {useSettings} from "~/lib/settings";
-import {cn} from "~/lib/utils";
 
 const CHEST_ASSET = "GeneratedIcons/Other/Buildings/Storage/ChestSmallT4";
 const KEY_ASSET = "GeneratedIcons/Cargo/Brico'sBigKey";
@@ -257,13 +257,10 @@ export const BricoLootBox: Component<BricoLootBoxProps> = (props) => {
     const chestTier = () => props.chest?.[2] || CHEST_TIER;
     const chestAsset = () => props.chest?.[0] || CHEST_ASSET;
 
-    const frameSrc = () => {
-        const theme = colorMode() === "dark" ? "dark" : "light";
-        return `${ASSET_CDN_BASE}/UI/Frames/creaturebuildingresource-frame-${rarityToFrameSlug(chestRarity())}-${theme}.webp`;
-    };
+    const frameSrc = () => assets.frame("square", chestRarity().tag, colorMode() === "dark" ? "dark" : "light");
 
-    const chestIconSrc = () => getAssetURL(chestAsset());
-    const keyIconSrc = () => getAssetURL(KEY_ASSET);
+    const chestIconSrc = () => assets.sprite(chestAsset());
+    const keyIconSrc = () => assets.sprite(KEY_ASSET);
     const baseItem: () => LootResult | null = () => {
         const [id, type] = resolvedItemId();
         if (id === null || type === null) return null;
@@ -277,15 +274,15 @@ export const BricoLootBox: Component<BricoLootBoxProps> = (props) => {
     };
 
     const ChestGraphic: Component = () => (
-        <div class={cn("relative", SHAPE_SIZES.square.large.container)}>
-            <img
-                src={chestIconSrc()}
-                alt=""
-                class={cn("absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 object-contain", Tiers.getBackgroundColorClass(chestTier()), SHAPE_SIZES.square.large.icon)}
-                onerror={(e) => ((e.target as HTMLImageElement).src = "/assets/Unknown.webp")}
-            />
-            <img src={frameSrc()} alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-fill pointer-events-none" />
-        </div>
+        <IconFrame
+            sprite={chestIconSrc()}
+            frame={frameSrc()}
+            shape="square"
+            size="large"
+            tier={chestTier()}
+            alt=""
+            fallbackSprite="/assets/Unknown.webp"
+        />
     );
 
     return (

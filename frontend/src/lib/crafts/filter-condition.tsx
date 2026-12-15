@@ -10,7 +10,7 @@ import {type ClaimAccessFlag, type Comparator, FIELDS, type FilterField, type Fi
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {type JSX, Match, Show, Switch} from "solid-js";
-import {getAssetURL} from "~/lib/bitcraft-utils.ts";
+import {assets} from "~/lib/bitcraft-utils.ts";
 import type {VocabCurrencyId} from "~/lib/crafts/currency-ids";
 import {claimAccessFlagLabel, cmpLabel, type CurrencyData, currencyData, fieldLabel, quantifierLabel} from "~/lib/crafts/filter-vocab";
 import {type Label, type LabelResolver, useLabel} from "~/lib/labels";
@@ -27,7 +27,7 @@ export interface CurrencyVocab extends CurrencyData {
 
 /** Icons keyed the same as `filter-vocab.ts`'s `CURRENCY_DATA` — kept separate since it's JSX. */
 const CURRENCY_ICONS: Record<VocabCurrencyId, () => JSX.Element> = {
-    "hex-coin": () => <img src={getAssetURL("Items/HexCoin")} class="size-4" alt="hex coin icon"/>,
+    "hex-coin": () => <img src={assets.sprite("Items/HexCoin")} class="size-4" alt="hex coin icon"/>,
     "stelo-hex-coin": () => <img src="/Stelo.svg" class="size-4" alt="stelo icon"/>,
     "solis-lux": () => <img src="/solis-lux.svg" class="size-4" alt="solis currency icon"/>,
 };

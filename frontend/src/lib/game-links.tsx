@@ -20,7 +20,7 @@ import {children, For, JSX, Show} from "solid-js";
 import {FontIcon} from "~/components/icons/font-icons";
 import {Tooltip, TooltipContent, TooltipTrigger} from "~/components/ui/tooltip";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {getAssetURL} from "~/lib/bitcraft-utils";
+import {assets} from "~/lib/bitcraft-utils";
 import {trackUILocale} from "~/lib/i18n";
 import {type Label, labelText} from "~/lib/labels";
 import {PAGE_ICONS, PAGE_TITLE_LABELS, SidebarPages} from "~/lib/sidebar-items";
@@ -382,7 +382,7 @@ export function ItemListLink(props: { id: number; name?: string; class?: string;
  */
 export function CombatActionLink(props: { id: number; name?: string; iconAssetName?: string; class?: string }) {
     const icon = () => props.iconAssetName
-        ? <img src={getAssetURL(props.iconAssetName)} alt="" class="size-4 shrink-0 object-contain"/>
+        ? <img src={assets.sprite(props.iconAssetName)} alt="" class="size-4 shrink-0 object-contain"/>
         : pageIcon("Combat Actions");
     return (
         <IconLink href={`/database/combat/${props.id}`} icon={icon()} class={props.class}>
@@ -399,7 +399,7 @@ export function CombatActionLink(props: { id: number; name?: string; iconAssetNa
  */
 export function AbilityLink(props: { id: number; name?: string; iconPath?: string; class?: string }) {
     const icon = () => props.iconPath
-        ? <img src={getAssetURL(props.iconPath)} alt="" class="size-4 shrink-0 object-contain"/>
+        ? <img src={assets.sprite(props.iconPath)} alt="" class="size-4 shrink-0 object-contain"/>
         : pageIcon("Abilities");
     return (
         <IconLink href={`/database/ability/${props.id}`} icon={icon()} class={props.class}>

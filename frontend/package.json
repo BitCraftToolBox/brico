@@ -25,6 +25,7 @@
     "@bctb/model": "*",
     "@bctb/prism-bindings": "*",
     "@bctb/static-data": "*",
+    "@bctb/ui": "*",
     "@brico/bindings": "*",
     "@brico/crafts": "*",
     "@fontsource-variable/inter": "^5.2.8",

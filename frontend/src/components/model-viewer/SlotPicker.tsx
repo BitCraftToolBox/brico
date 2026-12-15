@@ -11,7 +11,7 @@ import Fuse from "fuse.js";
 import {TbOutlineEye as IconPreview, TbOutlineSearch as IconSearch} from "solid-icons/tb";
 import {createMemo, createSignal, For, type JSX, onCleanup, onMount, Show} from "solid-js";
 import {TierIcon} from "~/components/shared/GameIcon";
-import {Rarities} from "~/lib/bitcraft-utils";
+import {rarityBorderClass} from "~/lib/bitcraft-utils";
 import {cn} from "~/lib/utils";
 
 export interface PickerOption {
@@ -120,7 +120,7 @@ export function SlotPicker(props: {
                             <button type="button" class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-1.5 pl-3 text-left text-sm" onClick={e => choose(i() + 1, e.shiftKey)}>
                                 <span class={cn(
                                     "inline-flex items-center gap-1.5 truncate rounded-sm px-1 font-medium",
-                                    option.rarity && `border ${Rarities.getBorderColorClass(option.rarity)}`,
+                                    option.rarity && `border ${rarityBorderClass(option.rarity.tag)}`,
                                 )}>
                                     <Show when={option.tier} keyed>{tier => <TierIcon tier={tier}/>}</Show>
                                     {option.name}

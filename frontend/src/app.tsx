@@ -1,4 +1,5 @@
 import {RegistryProvider} from "@bctb/live/solid";
+import {UIEnvProvider} from "@bctb/ui/solid";
 import {ColorModeProvider} from "@kobalte/core"
 import {I18nProvider} from "@lingui/solid";
 import {MetaProvider} from "@solidjs/meta";
@@ -16,6 +17,7 @@ import {Toaster} from "~/components/ui/toast";
 import {LinkedIntegrationsProvider} from "~/lib/account/links";
 import {AccountProvider} from "~/lib/account/state";
 import {useGameDataReady, useLoadingProgress} from "~/lib/bitcraft-data";
+import {assets} from "~/lib/bitcraft-utils";
 import {isBotUserAgent} from "~/lib/bot-detect";
 import {DASHBOARD_PATH} from "~/lib/crafts/dashboard";
 import {FilterSyncProvider} from "~/lib/crafts/filter-sync";
@@ -48,9 +50,9 @@ function AppRoot(props: { children: any }) {
 
     createEffect(() => {
         if (midnightDark()) {
-            document.documentElement.setAttribute("data-midnight-dark", "");
+            document.documentElement.setAttribute("data-bc-midnight", "");
         } else {
-            document.documentElement.removeAttribute("data-midnight-dark");
+            document.documentElement.removeAttribute("data-bc-midnight");
         }
     });
 
@@ -109,19 +111,21 @@ export default function App() {
             root={props => (
                 <MetaProvider>
                     <I18nProvider i18n={i18n}>
-                        <SettingsProvider>
-                            <RegistryProvider registry={createAppRegistry()}>
-                                <AccountProvider>
-                                    <LinkedIntegrationsProvider>
-                                        <FilterSyncProvider>
-                                            <NotificationsProvider>
-                                                <AppRoot>{props.children}</AppRoot>
-                                            </NotificationsProvider>
-                                        </FilterSyncProvider>
-                                    </LinkedIntegrationsProvider>
-                                </AccountProvider>
-                            </RegistryProvider>
-                        </SettingsProvider>
+                        <UIEnvProvider value={{assets}}>
+                            <SettingsProvider>
+                                <RegistryProvider registry={createAppRegistry()}>
+                                    <AccountProvider>
+                                        <LinkedIntegrationsProvider>
+                                            <FilterSyncProvider>
+                                                <NotificationsProvider>
+                                                    <AppRoot>{props.children}</AppRoot>
+                                                </NotificationsProvider>
+                                            </FilterSyncProvider>
+                                        </LinkedIntegrationsProvider>
+                                    </AccountProvider>
+                                </RegistryProvider>
+                            </SettingsProvider>
+                        </UIEnvProvider>
                     </I18nProvider>
                 </MetaProvider>
             )}

@@ -73,28 +73,6 @@ module.exports = {
           'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
           border: 'hsl(var(--sidebar-border))',
           ring: 'hsl(var(--sidebar-ring))',
-        },
-        tier: {
-          bg0: 'var(--bc-tier-color-0)',
-          bg1: 'var(--bc-tier-color-1)',
-          bg2: 'var(--bc-tier-color-2)',
-          bg3: 'var(--bc-tier-color-3)',
-          bg4: 'var(--bc-tier-color-4)',
-          bg5: 'var(--bc-tier-color-5)',
-          bg6: 'var(--bc-tier-color-6)',
-          bg7: 'var(--bc-tier-color-7)',
-          bg8: 'var(--bc-tier-color-8)',
-          bg9: 'var(--bc-tier-color-9)',
-          bg10: 'var(--bc-tier-color-10)',
-        },
-        rarity: {
-          border0: 'var(--bc-rarity-color-0)',
-          border1: 'var(--bc-rarity-color-1)',
-          border2: 'var(--bc-rarity-color-2)',
-          border3: 'var(--bc-rarity-color-3)',
-          border4: 'var(--bc-rarity-color-4)',
-          border5: 'var(--bc-rarity-color-5)',
-          border6: 'var(--bc-rarity-color-6)',
         }
       },
       borderRadius: {

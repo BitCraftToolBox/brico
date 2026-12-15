@@ -45,7 +45,7 @@ import {NumberField, NumberFieldGroup, NumberFieldInput} from "~/components/ui/n
 import {Popover, PopoverContent, PopoverTrigger} from "~/components/ui/popover";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "~/components/ui/select";
 import {Switch as Toggle, SwitchControl as ToggleControl, SwitchLabel as ToggleLabel, SwitchThumb as ToggleThumb} from "~/components/ui/switch";
-import {Rarities} from "~/lib/bitcraft-utils";
+import {rarityBorderClass} from "~/lib/bitcraft-utils";
 import {ConditionPhrase} from "~/lib/crafts/filter-condition";
 import {cmpLabel, currencyData, fieldLabel, quantifierLabel} from "~/lib/crafts/filter-vocab";
 import {useLabel} from "~/lib/labels";
@@ -146,7 +146,7 @@ function newLeaf(options: FieldOptions, disallowedFields?: readonly FilterField[
 
 /** The rarity border an option carries, if any — the same color the item's icon frame uses. */
 function borderFor(option: FieldOption | undefined): string {
-    return option?.rarity ? `border ${Rarities.getBorderColorClass(option.rarity)}` : "";
+    return option?.rarity ? `border ${rarityBorderClass(option.rarity.tag)}` : "";
 }
 
 /** An option's text, preceded by its tier badge when it has one. */

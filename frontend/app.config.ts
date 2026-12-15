@@ -1,3 +1,4 @@
+import {linguiMacroPlugin} from "@bctb/i18n/lingui";
 import {lingui} from "@lingui/vite-plugin";
 import {defineConfig} from "@solidjs/start/config";
 import tailwindcss from "@tailwindcss/vite";
@@ -18,18 +19,12 @@ export default defineConfig({
   // presets, so the macro expands to plain `Trans`/`i18n._` calls before babel-preset-solid's
   // JSX transform sees the tree.
   //
-  // `descriptorFields: "message"` pins the macro's default ("auto", which drops `message` and
-  // leaves only the hashed `id` whenever `NODE_ENV === "production"`) so a compiled `msg`
-  // descriptor always carries its English source text, in every build mode. `~/lib/labels`'s
-  // `gameText()` reads `fallback.message` at runtime to match the game-data CSVs by exact English
-  // string — under the default "auto" setting that lookup silently degraded to matching against
-  // the opaque hash id in production, so every `gameText(msg\`...\`)` call without an explicit
-  // `source` override missed the CSV and fell back to the (untranslated) Lingui catalog. Only
-  // `id`/`message` are needed here (no call site uses macro `context`); `comment` is
-  // extraction-only and never read at runtime.
+  // `linguiMacroPlugin()` (`@bctb/i18n/lingui`) keeps the English `message` in compiled `msg`
+  // descriptors in production builds too, which `gameText()` labels need to match the game-data
+  // CSVs by English text.
   solid: {
     babel: {
-      plugins: [["@lingui/babel-plugin-lingui-macro", {descriptorFields: "message"}]]
+      plugins: [linguiMacroPlugin()]
     }
   },
   server: {

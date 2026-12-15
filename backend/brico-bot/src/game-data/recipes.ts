@@ -5,9 +5,9 @@ import {type CargoDesc, type CraftingRecipeDesc, type ItemDesc, ItemType} from "
 import {formatCraftingRecipeName} from "@bctb/model";
 import type {TableDef} from "@bctb/static-data";
 import type {CraftInputItem} from "@brico/crafts/filter";
-import type {IconShape} from "@brico/crafts/icon-render";
 import type {RecipeStatic} from "@brico/crafts/subject";
 
+import type {IconKind} from "./item-icons.ts";
 import {GameTables, liveLookup, type Lookup, type StaticStore} from "./store.ts";
 
 export type {RecipeStatic};
@@ -40,7 +40,7 @@ function itemNameFor(
 
 /** Key into `ItemIconIndex` (`item-icons.ts`) for a recipe's output icon. */
 export interface RecipeIconRef {
-    shape: IconShape;
+    shape: IconKind;
     id: number;
 }
 

@@ -1,22 +1,17 @@
+import {UI_LOCALES} from "@bctb/i18n/lingui";
 import {formatter} from "@lingui/format-po";
 import {defineConfig} from "@lingui/solid/config";
 
 /**
- * UI-string catalogs (Lingui).
+ * UI-string catalogs (Lingui): one per language BitCraft ships (`UI_LOCALES` in `@bctb/i18n`), so
+ * Crowdin has somewhere to deliver each, plus the `zu` pseudolocale. These are BCP-47, unlike the
+ * game-text `DATA_LOCALES` (upstream CSV file names, with Japanese as `jp`).
  *
- * Mirrors the languages BitCraft ships, so Crowdin has somewhere to deliver every one of them.
- * Keep in sync with `UI_LOCALES` in `src/lib/i18n.ts` — this list decides which catalogs
- * extraction writes, that one which the app is willing to activate.
- *
- * Still a SEPARATE list from `DATA_LOCALES` in `@bctb/i18n`, which holds the
- * upstream CSV *filenames* for game text (Japanese ships there as the non-BCP-47 `jp`) and only
- * changes when BitCraft publishes a new one. These are BCP-47.
- *
- * Locales other than `en` may well be entirely untranslated: an empty `msgstr` falls back to the
- * message id, which *is* the English source string, so an untranslated catalog renders as English.
+ * Locales other than `en` may be untranslated: an empty `msgstr` falls back to the message id,
+ * which is the English source, so an untranslated catalog renders as English.
  */
 export default defineConfig({
-    locales: ["en", "de", "es", "fr", "ja", "pl", "pt-BR", "ru", "zh-Hans", "zh-Hant", "zu"],
+    locales: [...UI_LOCALES, "zu"],
     sourceLocale: "en",
     orderBy: "messageId",
     format: formatter({lineNumbers: false}),

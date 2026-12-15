@@ -3,9 +3,11 @@
  * outputs), read from offline `item_desc`/`cargo_desc` BSATN. Backs the `/icons/:shape/:id.webp` route.
  */
 import type {CargoDesc, ItemDesc} from "@bctb/bindings/region/types";
-import type {IconShape} from "@brico/crafts/icon-render";
 
 import {GameTables, liveLookup, type Lookup, type StaticStore} from "./store.ts";
+
+/** Which catalog an icon comes from, and the `:shape` segment of its route; ids of the two can collide. */
+export type IconKind = "item" | "cargo";
 
 export interface ItemIconFacts {
     iconAssetName: string;
@@ -15,7 +17,7 @@ export interface ItemIconFacts {
 }
 
 /** `"<shape>:<id>"` — item and cargo ids are separate id spaces and can collide, so the shape is part of the key. */
-export function itemIconKey(shape: IconShape, id: number): string {
+export function itemIconKey(shape: IconKind, id: number): string {
     return `${shape}:${id}`;
 }
 
