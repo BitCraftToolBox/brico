@@ -272,7 +272,8 @@ export function extractionStatLines(recipe: ExtractionRecipeDesc, resource?: Res
             if (prospectingDescs.length == 1) {
                 const prospect = prospectingDescs[0];
                 const perNode = prospect.contributionPerVisitedBreadCrumb;
-                const [min, max] = prospect.breadCrumbCount;
+                // A trail with no bread crumbs still grants one node of contribution at the start.
+                const [min, max] = prospect.breadCrumbCount.map(n => Math.max(n, 1));
                 lines.push([t`Prospecting Hits`,
                     () => <Show when={prospect.singleContributionOnly} fallback={
                         <Tooltip openOnTouchStart>
