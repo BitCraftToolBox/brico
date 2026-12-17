@@ -1,8 +1,8 @@
-import {SecondaryKnowledgeDesc} from "@brico/bitcraft-bindings/types";
+import {SecondaryKnowledgeDesc} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
 import {msg} from "@lingui/core/macro";
 import {ItemIcon} from "~/components/shared/GameIcon";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {sourceRow} from "~/lib/data-translation";
 import {gameText} from "~/lib/labels";
 import {BitCraftToDataDef} from "~/lib/table-utils/base";
 import {boolColumn, boolFilter, headerColumn, rowActions, tagColumn, uniqueValuesFilter} from "~/lib/table-utils/column-builders";

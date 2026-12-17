@@ -9,11 +9,12 @@
  *   expandStack()       — Smart dispatcher: resolves item lists, renders the right component
  */
 
-import {CargoDesc, InputItemStack, ItemDesc, ItemListDesc, ItemListPossibility, ItemStack, ItemType, ProbabilisticItemStack, QuestDropDesc} from "@brico/bitcraft-bindings/types";
+import {CargoDesc, InputItemStack, ItemDesc, ItemListDesc, ItemListPossibility, ItemStack, ItemType, ProbabilisticItemStack, QuestDropDesc} from "@bctb/bindings/region/types";
+import {boxStyle, SHAPES} from "@bctb/ui";
 import {Trans} from "@lingui/solid/macro";
 import {A} from "@solidjs/router";
 import {Accessor, Component, createMemo, For, JSX, Show} from "solid-js";
-import {CargoIcon, ItemIcon, SHAPE_SIZES} from "~/components/shared/GameIcon";
+import {CargoIcon, ItemIcon} from "~/components/shared/GameIcon";
 import {Button} from "~/components/ui/button";
 import {Popover, PopoverContent, PopoverTrigger} from "~/components/ui/popover";
 import {Tooltip, TooltipContent, TooltipTrigger} from "~/components/ui/tooltip";
@@ -362,7 +363,7 @@ export const ItemListDisplay: Component<{
                             )}
                         </For>
                         <Show when={!averages().length && props.showIfEmpty}>
-                            <Show when={props.originalIcon} keyed fallback={<span class={cn(SHAPE_SIZES.tall.small.container)}></span>}>
+                            <Show when={props.originalIcon} keyed fallback={<span style={boxStyle(SHAPES.tall.small.container)}></span>}>
                                 {i => i()}
                             </Show>
                         </Show>

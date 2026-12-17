@@ -4,6 +4,7 @@
  * Rendering switches on `payload.tag` (`craft`, `funding`, `comment`), so a new notification
  * source slots in without touching this page's layout.
  */
+import {useLiveConnection} from "@bctb/live/solid";
 import {msg} from "@lingui/core/macro";
 import {useLingui} from "@lingui/solid";
 import {Plural, Trans} from "@lingui/solid/macro";
@@ -26,7 +27,6 @@ import {fundingHeadline, FundingNotificationDetail, fundingSeverity} from "~/lib
 import {type Notification, useNotifications} from "~/lib/notifications/state";
 import {getCraftingRecipeName} from "~/lib/relations";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
 
 /** Same wording `browse.tsx`'s `TRIGGER_VERB` uses, for this inbox's own rendering. */
 const EVENT_VERB = {
@@ -109,7 +109,7 @@ export default function NotificationsPage() {
     const {_} = useLingui();
     const {isLoggedIn, login} = useAccount();
     const {notifications, unreadCount, markRead, markAllRead, remove} = useNotifications();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
 
     const readIds = createMemo(() => notifications().filter(n => n.readAt !== undefined).map(n => n.id));
     const deleteRead = () => remove(readIds());

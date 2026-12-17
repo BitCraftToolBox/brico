@@ -3,6 +3,7 @@
  * accounts, API keys, and log out. See `~/lib/account/route-tabs.tsx`'s `accountTabs` for the other two tabs
  * (`/account/notifications`, `/account/settings`).
  */
+import {useLiveConnection} from "@bctb/live/solid";
 import type {LinkedIntegration} from "@brico/bindings/brico-app/types";
 import {msg} from "@lingui/core/macro";
 import {useLingui} from "@lingui/solid";
@@ -31,7 +32,6 @@ import {createBountyRules} from "~/lib/crafts/bounty-rules";
 import {describeServerError} from "~/lib/crafts/error-vocab";
 import {breadcrumb} from "~/lib/game-links";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
 
 const BITCRAFT_PROVIDER = "bitcraft-rel";
 const DISCORD_PROVIDER = "discord";
@@ -127,7 +127,7 @@ export default function ProfilePage() {
     const {isLoggedIn, account, login, logout, setDisplayName, loginMethod} = useAccount();
     const {links, beginLink, linkDiscordShortcut, unlink, steloWallets} = useLinkedIntegrations();
     const [searchParams, setSearchParams] = useSearchParams();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
 
     // Local draft, committed on submit rather than per keystroke.
     const [draft, setDraft] = createSignal("");

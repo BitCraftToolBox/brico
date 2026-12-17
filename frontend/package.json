@@ -19,8 +19,14 @@
     "i18n:diff-check": "node scripts/i18n/diff-check.mjs"
   },
   "dependencies": {
+    "@bctb/bindings": "*",
+    "@bctb/i18n": "*",
+    "@bctb/live": "*",
+    "@bctb/model": "*",
+    "@bctb/prism-bindings": "*",
+    "@bctb/static-data": "*",
+    "@bctb/ui": "*",
     "@brico/bindings": "*",
-    "@brico/bitcraft-bindings": "*",
     "@brico/crafts": "*",
     "@fontsource-variable/inter": "^5.2.8",
     "@kobalte/core": "^0.13.14",

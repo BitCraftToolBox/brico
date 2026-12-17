@@ -1,4 +1,4 @@
-import {CargoDesc, ItemDesc} from "@brico/bitcraft-bindings/types";
+import {CargoDesc, ItemDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {useParams} from "@solidjs/router";
 import {Accessor, createMemo, Show} from "solid-js";
@@ -125,7 +125,7 @@ export default function KnowledgeDetail() {
             metaImage={ogImageForAsset(item()?.item.iconAssetName)}
             details={details()}
             rawData={knowledge()}
-            spacetimeTable={BitCraftTables.SecondaryKnowledgeDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.SecondaryKnowledgeDesc.name}
             objectId={knowledge()?.id}
             chatLink={scroll() ? chatLink("know", scroll()!.itemId) : undefined}
             tabs={[

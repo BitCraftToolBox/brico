@@ -16,13 +16,15 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: preview
-          submodules: true
+          submodules: recursive
           fetch-depth: 0
           token: ${{ secrets.GH_TOKEN }}
       - name: Update submodules
         id: commit_push
         run: |
-          git submodule update --remote --recursive
+          # kit pins its own nested bindings submodules; move kit itself, then check out what it pins.
+          git submodule update --remote
+          git submodule update --init --recursive
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

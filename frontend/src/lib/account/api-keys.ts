@@ -1,12 +1,13 @@
 /**
  * api-keys.ts — the profile page's own view of `brico-app`'s `my_api_key`, plus create/delete.
  */
+import {wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
 import type {ApiKeyRow} from "@brico/bindings/brico-app/types";
 import {type Accessor, createEffect, createSignal, untrack} from "solid-js";
 import {useAccount} from "~/lib/account/state";
-import {BRICO_APP_SERVER, bricoAppTable} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
 
 /** Access flags a key can carry; mirrors the boolean columns of `api_key`. */
 export interface ApiKeyAccess {
@@ -24,26 +25,19 @@ export interface ApiKeysHandle {
 
 export function createApiKeys(): ApiKeysHandle {
     const acc = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
     const [keys, setKeys] = createSignal<ApiKeyRow[]>([]);
 
     function readRows() {
-        const active = conn.active();
-        if (!active) {
-            setKeys([]);
-            return;
-        }
-        const rows = [...active.db.myApiKey.iter()] as ApiKeyRow[];
-        setKeys(rows.sort((a, b) => Number(a.createdAt.microsSinceUnixEpoch - b.createdAt.microsSinceUnixEpoch)));
+        setKeys(conn.rows(tables.myApiKey).toArray().sort((a, b) => Number(a.createdAt.microsSinceUnixEpoch - b.createdAt.microsSinceUnixEpoch)));
     }
 
     let release: (() => void) | null = null;
     function subscribe() {
         if (release) return;
-        // `untrack` is load-bearing — see `~/lib/notifications/state.tsx`'s `subscribe()` doc
-        // comment for the exact re-subscribe race this avoids.
+        // Untracked so the request adds no dependencies to the calling effect.
         const request = untrack(() =>
-            conn.requestResource({key: "api-keys:self", tables: [bricoAppTable(tables.myApiKey)]}, readRows)
+            conn.request({key: "api-keys:self", tables: [wholeTable(tables.myApiKey)]}, {onChange: readRows})
         );
         release = request.release;
     }

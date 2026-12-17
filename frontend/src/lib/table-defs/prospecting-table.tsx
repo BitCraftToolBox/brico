@@ -1,4 +1,4 @@
-import {ProspectingDesc} from "@brico/bitcraft-bindings/types";
+import {ProspectingDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {FontIcon} from "~/components/icons/font-icons";
 import {BitCraftTables} from "~/lib/bitcraft-data";

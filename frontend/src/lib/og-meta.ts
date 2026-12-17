@@ -6,11 +6,11 @@
  * templates. Consumed by MainLayout (the single meta sink) and the page/detail layouts.
  */
 
-import {Rarity} from "@brico/bitcraft-bindings/types";
+import {Rarity} from "@bctb/bindings/region/types";
 import {useLocation} from "@solidjs/router";
 import {codepointKey} from "~/components/icons/font-icons";
 import {GLYPH_ICONS} from "~/components/icons/font-icons-data";
-import {getAssetURL} from "~/lib/bitcraft-utils";
+import {assets} from "~/lib/bitcraft-utils";
 import {PAGE_ICON_CODEPOINTS, SidebarPages} from "~/lib/sidebar-items";
 
 export const SITE_URL = "https://brico.app";
@@ -53,12 +53,12 @@ export function absoluteUrl(path: string): string {
 
 /**
  * OG image for an entity that has a CDN raster icon (items, resources, creatures, …).
- * getAssetURL already yields an absolute cdn.brico.app .webp; absoluteUrl covers the
+ * assets.sprite already yields an absolute cdn.brico.app .webp; absoluteUrl covers the
  * `/assets/Unknown.webp` fallback case.
  */
 export function ogImageForAsset(iconAssetName: string | undefined, quantity?: number): string {
     if (!iconAssetName) return absoluteUrl(OG_THUMBNAIL);
-    return absoluteUrl(getAssetURL(iconAssetName, quantity));
+    return absoluteUrl(assets.sprite(iconAssetName, quantity));
 }
 
 /**

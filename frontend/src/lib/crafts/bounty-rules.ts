@@ -1,13 +1,14 @@
 /**
  * bounty-rules.ts — the `/account/bounty-rules` page's own view of `brico-app`'s `my_bounty_rule`.
  */
+import {wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
 import type {BountyRule, BountyRuleValue} from "@brico/bindings/brico-app/types";
 import {type Accessor, createEffect, createSignal, untrack} from "solid-js";
 import {Timestamp} from "spacetimedb";
 import {useAccount} from "~/lib/account/state";
-import {BRICO_APP_SERVER, bricoAppTable} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
 
 export interface BountyRuleDraft {
     id: string;
@@ -30,17 +31,13 @@ export interface BountyRulesHandle {
 
 export function createBountyRules(): BountyRulesHandle {
     const acc = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
     const [rules, setRules] = createSignal<BountyRule[]>([]);
 
     function readRows() {
-        const active = conn.active();
-        if (!active) {
-            setRules([]);
-            return;
-        }
-        const rows = ([...active.db.myBountyRule.iter()] as BountyRule[])
+        const rows = conn.rows(tables.myBountyRule)
             .filter(rule => rule.deletedAt === undefined)
+            .toArray()
             .sort((a, b) => a.priority - b.priority);
         setRules(rows);
     }
@@ -48,10 +45,9 @@ export function createBountyRules(): BountyRulesHandle {
     let release: (() => void) | null = null;
     function subscribe() {
         if (release) return;
-        // `untrack` is load-bearing — see `~/lib/notifications/state.tsx`'s `subscribe()` doc
-        // comment for the exact re-subscribe race this avoids.
+        // Untracked so the request adds no dependencies to the calling effect.
         const request = untrack(() =>
-            conn.requestResource({key: "bounty-rules:self", tables: [bricoAppTable(tables.myBountyRule)]}, readRows)
+            conn.request({key: "bounty-rules:self", tables: [wholeTable(tables.myBountyRule)]}, {onChange: readRows})
         );
         release = request.release;
     }

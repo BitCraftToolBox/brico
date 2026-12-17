@@ -1,7 +1,7 @@
 /**
- * One-off audit script backing the `TRANSLATABLE_FIELDS` constant in `src/lib/data-translation.ts`.
+ * One-off audit script backing the `TRANSLATABLE_FIELDS` constant in `@bctb/i18n` (`kit/packages/i18n/src/fields.ts`).
  *
- * Reflects on every table registered in `BitCraftTables` (same `spacetimeType.value.elements`
+ * Reflects on every table registered in `BitCraftTables` (same `rowType.value.elements`
  * technique as `BitCraftTable.tagToOrdinal()`), collects every field whose type is a string —
  * plain `String`, `Option<String>`, or `String[]` — and reports it grouped by *field name*, since
  * the decision we need to make is a flat, global, human-reviewed name list rather than a per-table
@@ -75,13 +75,13 @@ function samplesFor(rows, field, shape, count) {
 }
 
 function loadRows(table) {
-    const file = path.join(BSATN_DIR, `${table.spacetimeName}.bsatn`);
+    const file = path.join(BSATN_DIR, `${table.name}.bsatn`);
     try {
         const bytes = readFileSync(file);
         const reader = new BinaryReader(new Uint8Array(bytes));
-        return AlgebraicType.makeDeserializer(AlgebraicType.Array(table.spacetimeType))(reader);
+        return AlgebraicType.makeDeserializer(AlgebraicType.Array(table.rowType))(reader);
     } catch (e) {
-        console.warn(`[warn] could not load ${table.spacetimeName}.bsatn: ${e.message}`);
+        console.warn(`[warn] could not load ${table.name}.bsatn: ${e.message}`);
         return null;
     }
 }
@@ -91,7 +91,7 @@ const byField = new Map();
 let tablesScanned = 0;
 
 for (const [key, table] of Object.entries(BitCraftTables)) {
-    const elements = table.spacetimeType?.value?.elements ?? [];
+    const elements = table.rowType?.value?.elements ?? [];
     const stringFields = elements
         .map(e => ({name: e.name, shape: stringShape(e.algebraicType)}))
         .filter(e => e.shape && (!ONLY_FIELD || e.name === ONLY_FIELD));

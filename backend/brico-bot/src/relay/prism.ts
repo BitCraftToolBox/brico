@@ -1,21 +1,30 @@
 /**
  * prism.ts — the bridge's connection to prism's `relay-module` (the BitCraft read-mirror).
  *
- * Row callbacks feed a `RowCache` (`row-cache.ts`), which keeps the joined craft rows current;
- * the coalescer then ticks the consumer at most once per interval. The full table read
- * (`readSnapshot`) seeds the cache when a subscription applies and is what the periodic
- * reconciliation compares the cache against. A craft's *recipe* is not subscribed to — that's static
- * game data, read once from offline BSATN via `../game-data/recipes.ts`.
+ * The connection's feeds drive a `RowCache` (`row-cache.ts`), which keeps the joined craft rows
+ * current; the coalescer then ticks the consumer at most once per interval. The periodic
+ * reconciliation compares the cache against a full read of the connection's rows
+ * (`readSnapshot`). A craft's *recipe* is not subscribed to — that's static
+ * game data, read from offline BSATN via `../game-data/recipes.ts`.
  */
-import {DbConnection, type SubscriptionHandle, tables} from "@brico/bindings/prism";
-import type {ClaimInfo, ClaimMember, CraftMeta, CraftProgress, PlayerState, Region} from "@brico/bindings/prism/types";
+import {
+    type AnyTableRef,
+    applyBatch,
+    createCoalescer,
+    createRegistry,
+    feedListener,
+    type LiveConnection,
+    type RowOf,
+    type SupervisorOptions,
+    type TableListener,
+    wholeTable
+} from "@bctb/live";
+import {DbConnection, tables} from "@bctb/prism-bindings";
+import type {ClaimInfo, ClaimMember, CraftMeta, CraftProgress, PlayerState, Region} from "@bctb/prism-bindings/types";
 import type {SpacetimeTarget} from "../config.ts";
 import type {RecipeIndex} from "../game-data/recipes.ts";
 import type {Logger} from "../log.ts";
 import {relayDriftTotal, snapshotBuildDuration, startStep} from "../metrics.ts";
-import {createCoalescer} from "../spacetime/coalesce.ts";
-import {createSupervisedConnection, type SupervisedConnection, type SupervisorOptions} from "../spacetime/connection.ts";
-import {attachFeed, type RowEvents, type TableFeed} from "../spacetime/feed.ts";
 import {findDrift, type RowCache} from "./row-cache.ts";
 
 /** How much progress-per-player has arrived on a still-open craft, for the payout phase's per-contributor entitlement math. */
@@ -75,10 +84,35 @@ function isOpen(craft: CraftMeta): boolean {
     return craft.status.tag === "Active";
 }
 
-function readClaimMembers(conn: DbConnection): Pick<CraftSnapshot, "claimMembers" | "claimOwners"> {
+/** The relay tables `readSnapshot` reads, shaped like `conn.db` (only `iter` is used). */
+export interface RelayRows {
+    craftMeta: {iter(): Iterable<CraftMeta>};
+    craftProgress: {iter(): Iterable<CraftProgress>};
+    claimInfo: {iter(): Iterable<ClaimInfo>};
+    claimMember: {iter(): Iterable<ClaimMember>};
+    craftContribution: {iter(): Iterable<{craftId: bigint; playerId: bigint; contribution: number | bigint}>};
+    playerState: {iter(): Iterable<PlayerState>};
+    region: {iter(): Iterable<Region>};
+}
+
+/** `RelayRows` over a live connection's current rows. */
+export function relayRows(live: LiveConnection<DbConnection>): RelayRows {
+    const rowsOf = <R extends AnyTableRef>(ref: R) => ({iter: () => live.rows(ref) as Iterable<RowOf<R>>});
+    return {
+        craftMeta: rowsOf(tables.craftMeta),
+        craftProgress: rowsOf(tables.craftProgress),
+        claimInfo: rowsOf(tables.claimInfo),
+        claimMember: rowsOf(tables.claimMember),
+        craftContribution: rowsOf(tables.craftContribution),
+        playerState: rowsOf(tables.playerState),
+        region: rowsOf(tables.region),
+    };
+}
+
+function readClaimMembers(db: RelayRows): Pick<CraftSnapshot, "claimMembers" | "claimOwners"> {
     const claimMembers = new Map<string, ClaimMember>();
     const claimOwners = new Map<bigint, bigint[]>();
-    for (const row of conn.db.claimMember.iter() as Iterable<ClaimMember>) {
+    for (const row of db.claimMember.iter()) {
         claimMembers.set(`${row.claimEntityId}:${row.playerEntityId}`, row);
         if (row.owner) {
             const owners = claimOwners.get(row.claimEntityId);
@@ -90,17 +124,17 @@ function readClaimMembers(conn: DbConnection): Pick<CraftSnapshot, "claimMembers
 }
 
 /** Reads every relay table into a snapshot. */
-export function readSnapshot(conn: DbConnection): CraftSnapshot {
+export function readSnapshot(db: RelayRows): CraftSnapshot {
     const progress = new Map<bigint, CraftProgress>();
-    for (const row of conn.db.craftProgress.iter()) progress.set(row.entityId, row);
+    for (const row of db.craftProgress.iter()) progress.set(row.entityId, row);
 
     const claims = new Map<bigint, ClaimInfo>();
-    for (const row of conn.db.claimInfo.iter()) claims.set(row.entityId, row);
+    for (const row of db.claimInfo.iter()) claims.set(row.entityId, row);
 
-    const {claimMembers, claimOwners} = readClaimMembers(conn);
+    const {claimMembers, claimOwners} = readClaimMembers(db);
 
     const contributions: ContributionMap = new Map();
-    for (const row of conn.db.craftContribution.iter()) {
+    for (const row of db.craftContribution.iter()) {
         let byPlayer = contributions.get(row.craftId);
         if (!byPlayer) {
             byPlayer = new Map();
@@ -110,12 +144,12 @@ export function readSnapshot(conn: DbConnection): CraftSnapshot {
     }
 
     const players = new Map<bigint, PlayerState>();
-    for (const row of conn.db.playerState.iter()) players.set(row.entityId, row);
+    for (const row of db.playerState.iter()) players.set(row.entityId, row);
 
     const regions = new Map<number, Region>();
-    for (const row of conn.db.region.iter()) regions.set(row.id, row);
+    for (const row of db.region.iter()) regions.set(row.id, row);
 
-    const allCraftMeta = [...conn.db.craftMeta.iter()];
+    const allCraftMeta = [...db.craftMeta.iter()];
     const allCraftIds = new Set(allCraftMeta.map(craft => craft.entityId));
 
     return {
@@ -133,7 +167,7 @@ export function readSnapshot(conn: DbConnection): CraftSnapshot {
 }
 
 export interface PrismRelay {
-    readonly connection: SupervisedConnection<DbConnection>;
+    readonly connection: LiveConnection<DbConnection>;
     start(): void;
     stop(): void;
     /**
@@ -144,137 +178,124 @@ export interface PrismRelay {
     mark(): void;
 }
 
-export interface PrismRelayOptions extends SupervisorOptions {
+export interface PrismRelayOptions extends Pick<SupervisorOptions, "tokens" | "log" | "delayMs" | "maxDelayMs"> {
     target: SpacetimeTarget;
     /** How long row changes are coalesced before `onTick` runs. */
     snapshotIntervalMs: number;
-    /** Kept current by the relay's row callbacks; the consumer drains it from `onTick`. */
+    /** Reset each time the subscription applies (including after a reconnect), then fed every change; the consumer drains it from `onTick`. */
     cache: RowCache;
     recipes: RecipeIndex;
-    /** Called once per coalesced tick, after the cache has been loaded from the initial subscription. */
+    /** Called once per coalesced tick, once the subscription has applied. */
     onTick(): void;
-    /** How often to compare the cache against a full table read, adopting the full read on drift. 0 disables. */
+    /** How often to compare the cache against a full read of the connection's rows, adopting that read on drift. 0 disables. */
     reconcileIntervalMs: number;
 }
+
+const RELAY_TABLES = [
+    tables.craftMeta,
+    tables.craftProgress,
+    tables.claimInfo,
+    tables.claimMember,
+    tables.craftContribution,
+    tables.playerState,
+    tables.region,
+];
 
 export function createPrismRelay(options: PrismRelayOptions): PrismRelay {
     const log: Logger = options.log.child("relay");
     const {cache} = options;
-    let current: DbConnection | null = null;
-    // Row callbacks are ignored until the initial subscription has been loaded into the cache.
-    let live = false;
     let lastReconcileMs = Date.now();
 
-    const reconcile = (conn: DbConnection) => {
+    const registry = createRegistry({tokens: options.tokens, log: options.log});
+    const live = registry.get({
+        uri: options.target.uri,
+        module: options.target.database,
+        tokenNamespace: options.target.label,
+        builder: () => DbConnection.builder(),
+        tables,
+        backoff: {minDelayMs: options.delayMs, maxDelayMs: options.maxDelayMs},
+    });
+    let resource: ReturnType<typeof live.request> | null = null;
+    const ready = () => resource?.ready() === true && live.conn()?.isActive === true;
+
+    const reconcile = () => {
         const stop = startStep("reconcile");
-        const drift = findDrift(cache, readSnapshot(conn), options.recipes);
+        const truth = readSnapshot(relayRows(live));
+        const drift = findDrift(cache, truth, options.recipes);
         if (drift) {
             relayDriftTotal.inc();
             log.error("row cache drifted from the relay tables; adopting a full read", drift);
-            cache.load(readSnapshot(conn));
+            cache.load(truth);
             coalescer.mark();
         }
         stop();
     };
 
     const rebuild = () => {
-        if (!current?.isActive || !live) return;
+        if (!ready()) return;
         const stopTick = startStep("tick_total");
         options.onTick();
         stopTick();
         if (options.reconcileIntervalMs > 0 && Date.now() - lastReconcileMs >= options.reconcileIntervalMs) {
             lastReconcileMs = Date.now();
-            reconcile(current);
+            reconcile();
         }
     };
     const coalescer = createCoalescer(rebuild, options.snapshotIntervalMs);
 
-    const connection = createSupervisedConnection<DbConnection>(
-        {
-            label: options.target.label,
-            uri: options.target.uri,
-            database: options.target.database,
-            dial: handlers =>
-                DbConnection.builder()
-                    .withUri(options.target.uri)
-                    .withDatabaseName(options.target.database)
-                    .withToken(handlers.token)
-                    .onConnect((conn, identity, token) => handlers.onConnect(conn, identity, token))
-                    .onDisconnect((_ctx, error) => handlers.onDisconnect(error))
-                    .onConnectError((_ctx, error) => handlers.onConnectError(error))
-                    .build(),
-            onConnected: (conn, ctx) => {
-                current = conn;
-                live = false;
-
-                // Rows delivered with the initial subscription are covered by the full read at
-                // `onApplied`, so only later transactions reach the cache.
-                const accepts = (callbackCtx: {event: {tag: string}}) => live && callbackCtx.event.tag !== "SubscribeApplied";
-                const feed = <T>(table: RowEvents<T>, target: TableFeed<T>, changed?: (before: T, after: T) => boolean) =>
-                    attachFeed(table, target, accepts, coalescer.mark, changed);
-                feed(conn.db.craftMeta, cache.craftMeta);
-                feed(conn.db.craftProgress, cache.craftProgress);
-                feed(conn.db.craftContribution, cache.craftContribution);
-                feed(conn.db.claimInfo, cache.claimInfo);
-                feed(conn.db.claimMember, cache.claimMember);
-                feed(conn.db.region, cache.region);
-                // A player's `online` flag and region churn constantly and nothing reads them; only a
-                // rename changes what a row says.
-                feed(conn.db.playerState, cache.playerState, (before, after) => before.name !== after.name);
-
-                let subscription: SubscriptionHandle | null = conn
-                    .subscriptionBuilder()
-                    .onApplied(() => {
-                        if (!ctx.isCurrent()) return;
-                        const timer = snapshotBuildDuration.startTimer();
-                        cache.load(readSnapshot(conn));
-                        timer();
-                        live = true;
-                        lastReconcileMs = Date.now();
-                        ctx.setLive();
-                        coalescer.flush();
-                        log.info("initial snapshot applied", {
-                            openCrafts: cache.baseRows.size,
-                            claims: cache.snapshot.claims.size,
-                            claimMembers: cache.snapshot.claimMembers.size,
-                            contributingCrafts: cache.snapshot.contributions.size,
-                            players: cache.snapshot.players.size,
-                            regions: cache.snapshot.regions.size,
-                        });
-                    })
-                    .onError(errorCtx => {
-                        ctx.setError(`subscription error: ${errorCtx.event ? String(errorCtx.event) : "unknown"}`);
-                    })
-                    .subscribe([
-                        tables.craftMeta,
-                        tables.craftProgress,
-                        tables.claimInfo,
-                        tables.claimMember,
-                        tables.craftContribution,
-                        tables.playerState,
-                        tables.region,
-                    ]);
-
-                return () => {
-                    live = false;
-                    subscription?.unsubscribe();
-                    subscription = null;
-                    if (current === conn) current = null;
-                };
-            },
+    // The resets of one apply arrive back to back, before `onReady`; this times them together.
+    let stopBuildTimer: (() => void) | null = null;
+    const timed = <T>(listener: TableListener<T>): TableListener<T> => ({
+        reset(rows) {
+            stopBuildTimer ??= snapshotBuildDuration.startTimer();
+            listener.reset(rows);
         },
-        {tokens: options.tokens, log: options.log, delayMs: options.delayMs, maxDelayMs: options.maxDelayMs},
-    );
+        batch: batch => listener.batch(batch),
+    });
+    live.listen(tables.craftMeta, timed(feedListener(cache.craftMeta, coalescer.mark)));
+    live.listen(tables.craftProgress, timed(feedListener(cache.craftProgress, coalescer.mark)));
+    live.listen(tables.craftContribution, timed(feedListener(cache.craftContribution, coalescer.mark)));
+    live.listen(tables.claimInfo, timed(feedListener(cache.claimInfo, coalescer.mark)));
+    live.listen(tables.claimMember, timed(feedListener(cache.claimMember, coalescer.mark)));
+    live.listen(tables.region, timed(feedListener(cache.region, coalescer.mark)));
+    // A player's `online` flag and region churn constantly and nothing reads them; only a rename
+    // changes what a row says, so only that wakes the coalescer.
+    live.listen(tables.playerState, timed({
+        reset(rows) {
+            cache.playerState.reset(rows);
+            coalescer.mark();
+        },
+        batch(batch) {
+            applyBatch(cache.playerState, batch);
+            if (batch.inserts.length > 0 || batch.deletes.length > 0 || batch.updates.some(({before, after}) => before.name !== after.name)) coalescer.mark();
+        },
+    }));
 
     return {
-        connection,
+        connection: live,
         start() {
             coalescer.start();
-            connection.start();
+            resource = live.request({key: "brico-bot:relay", tables: RELAY_TABLES.map(wholeTable)});
+            resource.onReady(isReady => {
+                if (!isReady) return;
+                stopBuildTimer?.();
+                stopBuildTimer = null;
+                lastReconcileMs = Date.now();
+                coalescer.flush();
+                log.info("initial snapshot applied", {
+                    openCrafts: cache.baseRows.size,
+                    claims: cache.snapshot.claims.size,
+                    claimMembers: cache.snapshot.claimMembers.size,
+                    contributingCrafts: cache.snapshot.contributions.size,
+                    players: cache.snapshot.players.size,
+                    regions: cache.snapshot.regions.size,
+                });
+            });
         },
         stop() {
             coalescer.stop();
-            connection.stop();
+            resource?.dispose();
+            registry.dispose();
         },
         mark: coalescer.mark,
     };

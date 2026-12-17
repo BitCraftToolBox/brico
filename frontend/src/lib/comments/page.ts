@@ -2,12 +2,13 @@
  * page.ts — one page's comment thread: its live subscription, the public count endpoint, and the
  * post/edit/delete/vote calls.
  */
+import {useLiveConnection} from "@bctb/live/solid";
+import {tables} from "@brico/bindings/brico-app";
 import type {Comment} from "@brico/bindings/brico-app/types";
 import {isValidCommentPageKey} from "@brico/crafts/comments";
 import {throttle} from "@solid-primitives/scheduled";
 import {type Accessor, createEffect, createMemo, createSignal, onCleanup, untrack} from "solid-js";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
 
 const REBUILD_INTERVAL_MS = 100;
 
@@ -26,7 +27,7 @@ export interface PageComments {
  * cache, so every read filters by `pageKey`.
  */
 export function createPageComments(pageKey: Accessor<string>, isModerator: Accessor<boolean>): PageComments {
-    const connection = useConnection(BRICO_APP_SERVER);
+    const connection = useLiveConnection(BRICO_APP_SERVER);
     const [comments, setComments] = createSignal<Comment[]>([]);
     const [ready, setReady] = createSignal(false);
 
@@ -44,15 +45,14 @@ export function createPageComments(pageKey: Accessor<string>, isModerator: Acces
             setComments([]);
             setReady(false);
             const view = asModerator ? "admin_comments" : "user_comments";
-            const request = connection.requestResource(
+            const request = connection.request(
                 {key: `${asModerator ? "admin-comments" : "comments"}:${current}`, tables: [{table: view, query: `SELECT * FROM ${view}('${current}')`}]},
-                scheduleRebuild,
+                {onChange: scheduleRebuild},
             );
             rebuild = () => {
-                const active = connection.active();
-                if (!active) return;
-                const rows = asModerator ? active.db.adminComments : active.db.userComments;
-                setComments(rows.iter().filter(row => row.pageKey === current).toArray());
+                if (!connection.active()) return;
+                const rows = connection.rows(asModerator ? tables.adminComments : tables.userComments);
+                setComments(rows.filter(row => row.pageKey === current).toArray());
             };
             // The rows are in the cache the moment the request is ready; don't wait for the throttle.
             createEffect(() => {
@@ -75,7 +75,7 @@ export function createPageComments(pageKey: Accessor<string>, isModerator: Acces
  * absent means no vote). Subscribes to `my_comment_votes(pageKey)` only while `enabled`.
  */
 export function createPageVotes(pageKey: Accessor<string>, enabled: Accessor<boolean>): Accessor<ReadonlyMap<bigint, boolean>> {
-    const connection = useConnection(BRICO_APP_SERVER);
+    const connection = useLiveConnection(BRICO_APP_SERVER);
     const [votes, setVotes] = createSignal<ReadonlyMap<bigint, boolean>>(new Map());
     const key = createMemo(pageKey);
     const active = createMemo(enabled);
@@ -90,15 +90,14 @@ export function createPageVotes(pageKey: Accessor<string>, enabled: Accessor<boo
             return;
         }
         untrack(() => {
-            const request = connection.requestResource(
+            const request = connection.request(
                 {key: `comment-votes:${current}`, tables: [{table: "my_comment_votes", query: `SELECT * FROM my_comment_votes('${current}')`}]},
-                scheduleRead,
+                {onChange: scheduleRead},
             );
             read = () => {
-                const conn = connection.active();
-                if (!conn) return;
+                if (!connection.active()) return;
                 const map = new Map<bigint, boolean>();
-                for (const row of conn.db.myCommentVotes.iter()) {
+                for (const row of connection.rows(tables.myCommentVotes)) {
                     if (row.pageKey === current) map.set(row.commentId, row.up);
                 }
                 setVotes(map);
@@ -140,7 +139,7 @@ export interface CommentActions {
 
 /** The module calls behind the composer and the comment menu; each rejects with the module's error code. */
 export function createCommentActions(): CommentActions {
-    const connection = useConnection(BRICO_APP_SERVER);
+    const connection = useLiveConnection(BRICO_APP_SERVER);
     const active = () => {
         const conn = connection.active();
         if (!conn) throw new Error("Not connected");

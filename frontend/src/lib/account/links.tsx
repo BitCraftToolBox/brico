@@ -1,5 +1,5 @@
 /**
- * links.tsx — the `brico-app`-specific consumer of the generic connection layer, for linked
+ * links.tsx — the `brico-app`-specific consumer of `@bctb/live`, for linked
  * integrations (BitCraft via BitAuth, Discord, Stelo wallets). Same relationship to `lib/spacetime/brico-app.ts`
  * that `lib/account/state.tsx` and `lib/notifications/state.tsx` have; mounted as a child of
  * `AccountProvider` (needs `useAccount()`) — see `app.tsx`.
@@ -18,18 +18,13 @@
  * `linkDiscordShortcut` skips the ticket dance entirely for a connection whose own SpacetimeAuth
  * login was via Discord (`linkDiscordViaSpacetimeAuth`, gated module-side on that same claim).
  */
+import {wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
-import type {
-    IntegrationLinkRequest,
-    LinkedIntegration,
-    SteloReceivingWallet,
-    SteloWallet,
-    SteloWalletStatus,
-} from "@brico/bindings/brico-app/types";
+import type {IntegrationLinkRequest, LinkedIntegration, SteloReceivingWallet, SteloWallet, SteloWalletStatus,} from "@brico/bindings/brico-app/types";
 import {createContext, createEffect, createMemo, createSignal, type JSX, untrack, useContext} from "solid-js";
 import {useAccount} from "~/lib/account/state";
-import {BRICO_APP_SERVER, bricoAppTable} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
 
 /**
  * Survives the SpacetimeAuth login redirect round trip for the bot-initiated Discord flow — a
@@ -125,7 +120,7 @@ const LinkedIntegrationsContext = createContext<LinkedIntegrationsContextValue>(
 
 export function LinkedIntegrationsProvider(props: {children: JSX.Element}) {
     const acc = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
 
     const [links, setLinks] = createSignal<LinkedIntegration[]>([], {equals: sameLinkedIntegrations});
     const [pendingRequests, setPendingRequests] = createSignal<IntegrationLinkRequest[]>([]);
@@ -135,42 +130,31 @@ export function LinkedIntegrationsProvider(props: {children: JSX.Element}) {
     const [walletsReady, setWalletsReady] = createSignal(false);
 
     function readRows() {
-        const active = conn.active();
-        if (!active) {
-            setLinks([]);
-            setPendingRequests([]);
-            setWallets([]);
-            setReceiving([]);
-            setStatuses([]);
-            setWalletsReady(false);
-            return;
-        }
-        setLinks(active.db.myLinkedIntegration.iter().filter(l => l.revokedAt === undefined).toArray() as LinkedIntegration[]);
-        setPendingRequests([...active.db.myIntegrationLinkRequest.iter()] as IntegrationLinkRequest[]);
-        setWallets([...active.db.mySteloWallet.iter()] as SteloWallet[]);
-        setReceiving([...active.db.mySteloReceivingWallet.iter()] as SteloReceivingWallet[]);
-        setStatuses([...active.db.mySteloWalletStatus.iter()] as SteloWalletStatus[]);
+        setLinks(conn.rows(tables.myLinkedIntegration).filter(l => l.revokedAt === undefined).toArray());
+        setPendingRequests(conn.rows(tables.myIntegrationLinkRequest).toArray());
+        setWallets(conn.rows(tables.mySteloWallet).toArray());
+        setReceiving(conn.rows(tables.mySteloReceivingWallet).toArray());
+        setStatuses(conn.rows(tables.mySteloWalletStatus).toArray());
         setWalletsReady(true);
     }
 
     let release: (() => void) | null = null;
     function subscribe() {
         if (release) return;
-        // `untrack` is load-bearing — see `notifications/state.tsx`'s `subscribe()` doc comment
-        // for the exact re-subscribe race this avoids.
+        // Untracked so the request adds no dependencies to the calling effect.
         const request = untrack(() =>
-            conn.requestResource(
+            conn.request(
                 {
                     key: "links:self",
                     tables: [
-                        bricoAppTable(tables.myLinkedIntegration),
-                        bricoAppTable(tables.myIntegrationLinkRequest),
-                        bricoAppTable(tables.mySteloWallet),
-                        bricoAppTable(tables.mySteloReceivingWallet),
-                        bricoAppTable(tables.mySteloWalletStatus),
+                        wholeTable(tables.myLinkedIntegration),
+                        wholeTable(tables.myIntegrationLinkRequest),
+                        wholeTable(tables.mySteloWallet),
+                        wholeTable(tables.mySteloReceivingWallet),
+                        wholeTable(tables.mySteloWalletStatus),
                     ],
                 },
-                readRows,
+                {onChange: readRows},
             )
         );
         release = request.release;

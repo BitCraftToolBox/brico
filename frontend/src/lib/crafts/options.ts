@@ -5,12 +5,12 @@
  * both of which cross this with something live (open crafts, or nothing at all) to mark which
  * options are `active` — see `FieldOption.active`'s doc comment.
  */
-import {ItemType} from "@brico/bitcraft-bindings/types";
+import {ItemType} from "@bctb/bindings/region/types";
+import {TIERS} from "@bctb/ui";
 import {msg} from "@lingui/core/macro";
 import {createMemo} from "solid-js";
 import type {FieldOption} from "~/components/crafts/FilterBuilder";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {Tiers} from "~/lib/bitcraft-utils.ts";
 import {gameText, useLabel} from "~/lib/labels.ts";
 
 /** Alphabetical by label — the sort every option list here (and their callers') uses. */
@@ -116,7 +116,7 @@ export function craftStaticOptions(): CraftStaticOptions {
         itemTag: [...itemTags].sort().map(tag => ({value: tag, label: tag})),
         skill: skills().map(skill => ({value: skill.id, label: skill.name})).sort(byLabel),
         // required skill level, not output item tier, so only 1+
-        tier: Tiers.tiers.filter(p => p.value > 0).map(p => ({
+        tier: TIERS.filter(p => p.value > 0).map(p => ({
             value: p.value,
             label: label(gameText(msg`Tier ${p.value}`)),
             tier: p.value

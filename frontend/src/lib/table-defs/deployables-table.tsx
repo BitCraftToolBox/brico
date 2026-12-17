@@ -1,4 +1,4 @@
-import {DeployableDesc, DeployableType, ItemDesc, MovementType, SecondaryKnowledgeDesc, SurfaceType} from "@brico/bitcraft-bindings/types";
+import {DeployableDesc, DeployableType, ItemDesc, MovementType, SecondaryKnowledgeDesc, SurfaceType} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {CellContext} from "@tanstack/solid-table";
@@ -7,9 +7,9 @@ import {TableColumnHeader} from "~/components/data-table/table-column-header";
 import {CollectibleIcon} from "~/components/shared/GameIcon";
 import {Tooltip, TooltipContent, TooltipTrigger} from "~/components/ui/tooltip";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {translateGameText} from "~/lib/data-translation";
 import {ItemLink} from "~/lib/game-links";
 import {deployableTypeLabel, surfaceTypeLabel} from "~/lib/game-strings";
+import {translateGameText} from "~/lib/game-text";
 import {gameText} from "~/lib/labels";
 import {BitCraftToDataDef} from "~/lib/table-utils/base";
 import {boolFilter, headerColumn, knowledgeColumn, rangeFilter, rowActions, uniqueValuesFilter} from "~/lib/table-utils/column-builders";

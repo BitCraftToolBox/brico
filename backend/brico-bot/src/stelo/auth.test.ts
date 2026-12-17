@@ -1,3 +1,4 @@
+import type {TokenStore} from "@bctb/live";
 import assert from "node:assert/strict";
 import {createServer, type Server} from "node:http";
 import type {AddressInfo} from "node:net";
@@ -5,7 +6,6 @@ import {afterEach, describe, it} from "node:test";
 
 import type {SteloConfig} from "../config.ts";
 import type {Logger} from "../log.ts";
-import type {TokenStore} from "../spacetime/token-store.ts";
 import {createSteloAuth, ID_TOKEN_KEY, isAuthRejection, REFRESH_TOKEN_KEY} from "./auth.ts";
 
 const quiet: Logger = {debug() {}, info() {}, warn() {}, error() {}, child: () => quiet};
@@ -18,7 +18,7 @@ function jwt(claims: Record<string, unknown>): string {
 
 function memoryTokens(initial: Record<string, string> = {}): TokenStore & {values: Map<string, string>} {
     const values = new Map(Object.entries(initial));
-    return {values, read: key => values.get(key), write: (key, token) => void values.set(key, token)};
+    return {values, read: key => values.get(key), write: (key, token) => void values.set(key, token), clear: key => void values.delete(key)};
 }
 
 /** A minimal OIDC provider: discovery plus a refresh-grant token endpoint that rotates the refresh token. */

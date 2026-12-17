@@ -1,23 +1,23 @@
 /**
- * row-cache.ts — the relay tables mirrored from row callbacks, with each open craft's `CraftRow`
+ * row-cache.ts — the relay tables mirrored through feeds, with each open craft's `CraftRow`
  * rebuilt only when something it depends on changes.
  *
- * Callbacks only record what became dirty; `drain()` does the work and returns the rows whose match
+ * Feeds only record what became dirty; `drain()` does the work and returns the rows whose match
  * outcome may have changed. `readSnapshot` + `craftRowsFrom` + `applyBounties` is the full-rebuild
  * equivalent and the oracle `row-cache.test.ts` checks this against.
  */
-import type {ClaimInfo, ClaimMember, CraftMeta, CraftProgress, PlayerState, Region} from "@brico/bindings/prism/types";
+import {keyedFeed, type TableFeed} from "@bctb/live";
+import type {ClaimInfo, ClaimMember, CraftMeta, CraftProgress, PlayerState, Region} from "@bctb/prism-bindings/types";
 
 import {isDeepStrictEqual} from "node:util";
 
 import type {RecipeIndex} from "../game-data/recipes.ts";
-import {keyedFeed, type TableFeed} from "../spacetime/feed.ts";
 import type {CraftSnapshot} from "./prism.ts";
 import {applyBounty, type AssignedBounty, buildRow, type CraftRow, craftRowsFrom, displayFields} from "./subject.ts";
 
 /** What `drain()` found changed since the previous drain. */
 export interface RowDelta {
-    /** True after `load`: every row is in `changed` and consumers should re-evaluate from scratch rather than apply a delta. */
+    /** True after `load` or a feed's `reset`: every row is in `changed` and consumers should re-evaluate from scratch rather than apply a delta. */
     full: boolean;
     /** Rows (with bounties applied) that are new or whose match outcome may differ; feed to `applyDelta`. */
     changed: CraftRow[];
@@ -33,6 +33,7 @@ export interface RowDelta {
     ownerChangedCrafts: Set<bigint>;
 }
 
+/** Each feed's `reset` replaces that table's rows and makes the next drain `full`. */
 export interface RowCache {
     readonly craftMeta: TableFeed<CraftMeta>;
     readonly craftProgress: TableFeed<CraftProgress>;
@@ -56,7 +57,7 @@ export interface RowCache {
     readonly rows: ReadonlyMap<string, CraftRow>;
     /** The same rows without bounties — what bounty resolution evaluates. */
     readonly baseRows: ReadonlyMap<string, CraftRow>;
-    /** Live view of the mirrored tables (`crafts` is not maintained; use `rows`). Maps are mutated by callbacks, so read it synchronously. */
+    /** Live view of the mirrored tables (`crafts` is not maintained; use `rows`). Maps are mutated by the feeds, so read it synchronously. */
     readonly snapshot: CraftSnapshot;
 }
 
@@ -202,8 +203,14 @@ export function createRowCache(recipes: RecipeIndex): RowCache {
         return bounty ? applyBounty(base, bounty) : base;
     }
 
+    /** Returns the `clear` of a feed whose table is held in `maps`. */
+    const clearing = (...maps: (() => Map<unknown, unknown> | Set<unknown>)[]) => () => {
+        for (const map of maps) map().clear();
+        fullPending = true;
+    };
+
     return {
-        craftMeta: keyedFeed(row => row.entityId, setCraft, deleteCraft),
+        craftMeta: keyedFeed(row => row.entityId, setCraft, deleteCraft, clearing(() => openCrafts, () => snapshot.allCraftIds)),
         craftProgress: keyedFeed(
             row => row.entityId,
             row => {
@@ -214,8 +221,9 @@ export function createRowCache(recipes: RecipeIndex): RowCache {
                 snapshot.progress.delete(row.entityId);
                 subjectDirty.add(row.entityId);
             },
+            clearing(() => snapshot.progress),
         ),
-        craftContribution: keyedFeed(row => `${row.craftId}:${row.playerId}`, setContribution, deleteContribution),
+        craftContribution: keyedFeed(row => `${row.craftId}:${row.playerId}`, setContribution, deleteContribution, clearing(() => snapshot.contributions)),
         claimInfo: keyedFeed(
             row => row.entityId,
             row => {
@@ -226,8 +234,31 @@ export function createRowCache(recipes: RecipeIndex): RowCache {
                 snapshot.claims.delete(row.entityId);
                 dirtyAll(craftsByClaim, row.entityId, displayDirty);
             },
+            clearing(() => snapshot.claims),
         ),
-        claimMember: keyedFeed(row => `${row.claimEntityId}:${row.playerEntityId}`, setMember, deleteMember),
+        claimMember: {
+            insert: setMember,
+            update(before, after) {
+                if (before.claimEntityId !== after.claimEntityId || before.playerEntityId !== after.playerEntityId) deleteMember(before);
+                setMember(after);
+            },
+            delete: deleteMember,
+            // Owners are refreshed once per claim, not once per member row.
+            reset(rows) {
+                const claims = new Set(membersByClaim.keys());
+                snapshot.claimMembers.clear();
+                membersByClaim.clear();
+                for (const row of rows) {
+                    snapshot.claimMembers.set(`${row.claimEntityId}:${row.playerEntityId}`, row);
+                    let members = membersByClaim.get(row.claimEntityId);
+                    if (!members) membersByClaim.set(row.claimEntityId, (members = new Map()));
+                    members.set(row.playerEntityId, row);
+                    claims.add(row.claimEntityId);
+                }
+                for (const claimId of claims) refreshOwners(claimId);
+                fullPending = true;
+            },
+        },
         playerState: {
             insert(row) {
                 snapshot.players.set(row.entityId, row);
@@ -242,6 +273,11 @@ export function createRowCache(recipes: RecipeIndex): RowCache {
                 snapshot.players.delete(row.entityId);
                 dirtyAll(craftsByOwner, row.entityId, displayDirty);
             },
+            reset(rows) {
+                snapshot.players.clear();
+                for (const row of rows) snapshot.players.set(row.entityId, row);
+                fullPending = true;
+            },
         },
         region: keyedFeed(
             row => row.id,
@@ -253,6 +289,7 @@ export function createRowCache(recipes: RecipeIndex): RowCache {
                 snapshot.regions.delete(row.id);
                 regionRowsDirty(row.id);
             },
+            clearing(() => snapshot.regions),
         ),
 
         load(source) {
@@ -305,6 +342,11 @@ export function createRowCache(recipes: RecipeIndex): RowCache {
         drain() {
             const changed: CraftRow[] = [];
             const removedIds: string[] = [];
+            if (fullPending) {
+                for (const craftId of openCrafts.keys()) subjectDirty.add(craftId);
+                for (const row of baseRows.values()) subjectDirty.add(row.entityId);
+                for (const craftId of snapshot.contributions.keys()) contributionCrafts.add(craftId);
+            }
 
             for (const craftId of subjectDirty) {
                 const craft = openCrafts.get(craftId);

@@ -1,4 +1,4 @@
-import {BiomeDesc, ProspectingDesc} from "@brico/bitcraft-bindings/types";
+import {BiomeDesc, ProspectingDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {useParams} from "@solidjs/router";
@@ -118,7 +118,7 @@ export default function ResourceDetail() {
             metaImage={ogImageForAsset(resource()?.iconAssetName)}
             details={details()}
             rawData={resource()}
-            spacetimeTable={BitCraftTables.ResourceDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.ResourceDesc.name}
             objectId={resource()?.id}
             chatLink={chatLink("res", resource()?.id)}
             tabs={[

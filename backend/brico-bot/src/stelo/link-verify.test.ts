@@ -8,7 +8,7 @@ import {createSteloCache} from "./stelo-cache.ts";
 const currencies: Record<string, SteloCurrencyConfig> = {
     "stelo-hex-coin": {ledger: "Hex Coin", escrowAccountId: 900n, unclaimed: {action: "refund", afterDays: 7}},
 };
-const hex = (value: string) => ({toHexString: () => value});
+const USER_A = {__identity__: 0xan};
 
 function world(overrides: {kind?: string; ledgerName?: string; botRole?: string; memberRole?: string; memberKind?: string; playerId?: bigint} = {}) {
     const cache = createSteloCache();
@@ -17,9 +17,9 @@ function world(overrides: {kind?: string; ledgerName?: string; botRole?: string;
         ledgerName: overrides.ledgerName ?? "Hex Coin", ledgerScale: 3, role: {tag: overrides.botRole ?? "Read"},
     });
     cache.members.insert({
-        id: 1n, accountId: 101n, memberId: hex("user-a"), kind: {tag: overrides.memberKind ?? "User"}, role: {tag: overrides.memberRole ?? "Owner"},
+        id: 1n, accountId: 101n, memberId: USER_A, kind: {tag: overrides.memberKind ?? "User"}, role: {tag: overrides.memberRole ?? "Owner"},
     });
-    cache.users.insert({id: hex("user-a"), bitcraftPlayerId: overrides.playerId ?? 5001n});
+    cache.users.insert({id: USER_A, bitcraftPlayerId: overrides.playerId ?? 5001n});
     return cache;
 }
 

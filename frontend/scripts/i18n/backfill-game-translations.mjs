@@ -3,7 +3,7 @@
  * so those catalogs don't have to sit empty waiting on Crowdin for wording BitCraft already
  * translates itself.
  *
- * `gameText(msg\`X\`)` / `gameText(msg\`X\`, "Y")` (see `src/lib/labels.ts`) marks a message as
+ * `gameText(msg\`X\`)` / `gameText(msg\`X\`, "Y")` (`@bctb/i18n`'s `gameLabel`, re-exported by `src/lib/labels.ts`) marks a message as
  * game vocabulary; at runtime `useLabel()` already prefers the game CSV over the Lingui catalog
  * for these, so this script changes nothing about what users see — it's purely so the `.po` files
  * on disk (and Crowdin, once synced) show a real translation instead of blank.
@@ -14,7 +14,7 @@
  *     the placeholder the macro emits (see `templateToMsgid`), i.e. what Lingui extracts as the
  *     catalog key; source is the second argument if given, else the same text. No
  *     trimming/case-folding of either: both are matched or displayed verbatim elsewhere.
- *  3. Download the 9 non-English game-data CSVs (same source as `src/lib/data-translation.ts`),
+ *  3. Download the 9 non-English game-data CSVs (same source as `~/lib/game-text`),
  *     parsing each into a `source -> translation` map with the same rules the app uses (first
  *     occurrence wins, skip rows with an empty translation).
  *  4. For each pair, look up `source` in the matching locale's map.
@@ -35,8 +35,8 @@ const LOCALES_DIR = path.join(ROOT, "src/locales");
 const CDN_BASE = "https://cdn.brico.app/I18N";
 const DRY_RUN = process.argv.includes("--dry-run");
 
-// UI catalog directory (src/locales/<dir>) -> upstream CSV filename (DATA_LOCALES in
-// src/lib/data-translation.ts). `en` is the source language (no CSV, nothing to backfill) and
+// UI catalog directory (src/locales/<dir>) -> upstream CSV filename
+// (`DATA_LOCALES` in `@bctb/i18n`). `en` is the source language (no CSV, nothing to backfill) and
 // `zu` is the pseudolocale review target, not a real translation — both intentionally omitted.
 const LOCALE_TO_CSV = {
     de: "de",
@@ -110,7 +110,7 @@ function placeholderName(expression, nextIndex) {
  * interpolated label lines up with its catalog entry: `` gameText(msg`Tier ${props.tier}`) ``
  * scans as `Tier ${props.tier}` but is extracted as `Tier {0}` — and the game CSVs happen to use
  * the same `{0}` placeholders, which is what makes those labels translatable at all (see
- * `interpolate` in `src/lib/labels.ts`).
+ * `interpolate` in `@bctb/i18n`).
  *
  * The macro numbers unnamed placeholders from a counter that is **per macro call** (a fresh
  * `MacroJs` is constructed for every `CallExpression`/`TaggedTemplateExpression` it visits) and

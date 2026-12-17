@@ -12,7 +12,7 @@
  * using cubic bezier detour paths (backward edges below, forward edges above).
  */
 
-import {PlaceableGrowthDesc, PlaceableInteractionDesc, PlaceablePlacementDesc} from "@brico/bitcraft-bindings/types";
+import {PlaceableGrowthDesc, PlaceableInteractionDesc, PlaceablePlacementDesc} from "@bctb/bindings/region/types";
 import {t} from "@lingui/core/macro";
 import * as d3Selection from "d3-selection";
 import * as d3Zoom from "d3-zoom";

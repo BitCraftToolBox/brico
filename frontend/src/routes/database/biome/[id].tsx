@@ -1,4 +1,4 @@
-import {ProspectingDesc} from "@brico/bitcraft-bindings/types";
+import {ProspectingDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {useParams} from "@solidjs/router";
 import {createMemo, Show} from "solid-js";
@@ -45,7 +45,7 @@ export default function BiomeDetail() {
                 {label: msg`Disallow Player Build`, value: biome()?.disallowPlayerBuild},
             ]}
             rawData={biome()}
-            spacetimeTable={BitCraftTables.BiomeDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.BiomeDesc.name}
             objectId={biome()?.biomeType}
             tabs={[
                 {

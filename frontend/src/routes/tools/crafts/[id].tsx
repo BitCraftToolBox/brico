@@ -5,6 +5,7 @@
  * so history is queryable), so this page deliberately does *not* apply the browser's `Active`
  * filter — a link to a finished craft still renders, with a badge saying what became of it.
  */
+import {useLiveConnection} from "@bctb/live/solid";
 import type {CraftBountyOverride} from "@brico/bindings/brico-app/types";
 import {BOUNTY_CURRENCIES} from "@brico/crafts/currencies";
 import {computeEntitlement, parseDecimalRatio, reduceRatio} from "@brico/crafts/entitlement";
@@ -53,7 +54,6 @@ import {uiLocale} from "~/lib/i18n";
 import {useLabel} from "~/lib/labels";
 import {type PayoutDisplayMode, useSettings} from "~/lib/settings";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
 import {csvField, fixFloat, useCopy} from "~/lib/utils";
 
 const BROWSE_HREF = "/tools/crafts/browse";
@@ -232,7 +232,7 @@ function BountyEditor(props: {craftId: string; effortTotal: number; existing: Cr
     const {_} = useLingui();
     const links = useLinkedIntegrations();
     const walletChoices = () => links.steloWallets().map(wallet => ({linkId: wallet.link.id, currency: wallet.currency}));
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
     const settings = useSettings();
     const rateMode = settings.payoutDisplayMode;
     const [open, setOpen] = createSignal(false);

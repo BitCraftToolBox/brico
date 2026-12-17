@@ -3,7 +3,7 @@ import {FilterFn, Row, Table} from "@tanstack/solid-table";
 import {type ClassValue, clsx} from "clsx"
 import {Accessor, createSignal} from "solid-js";
 import {twMerge} from "tailwind-merge"
-import {activeDataLocale} from "~/lib/data-translation";
+import {activeDataLocale} from "~/lib/game-text";
 import {compareText, i18n, PSEUDOLOCALE_ENABLED, trackUILocale} from "~/lib/i18n";
 
 export function cn(...inputs: ClassValue[]) {

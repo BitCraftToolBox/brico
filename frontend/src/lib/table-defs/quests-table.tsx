@@ -1,4 +1,4 @@
-import {ItemStack, ItemStackCompletionCondition, ItemType, LevelRequirement, QuestChainDesc, QuestRequirement, QuestReward} from "@brico/bitcraft-bindings/types";
+import {ItemStack, ItemStackCompletionCondition, ItemType, LevelRequirement, QuestChainDesc, QuestRequirement, QuestReward} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {BitCraftTables} from "~/lib/bitcraft-data";

@@ -40,6 +40,8 @@ export type EffortReading = Pick<EffortSample, "done" | "efforts"> | null;
 interface HistoryEntry {
     samples: Accessor<EffortSample[]>;
     timer: ReturnType<typeof setInterval>;
+    /** The reader of the latest `startEffortHistory` call for this craft. */
+    read: () => EffortReading;
     /** Sees every relay update, not just the sampled ones. */
     model: PlayerActivityModel;
 }
@@ -64,17 +66,22 @@ function takeSample(entry: HistoryEntry, t: number, reading: NonNullable<EffortR
 
 /**
  * Begins sampling `craftId` every `SAMPLE_INTERVAL_MS` and keeps going until `stopEffortHistory`.
- * A no-op if that craft is already being sampled, so re-entering a craft inside the connection
- * manager's grace period resumes the same history.
+ * If that craft is already being sampled, only `read` is replaced, so re-entering a craft inside
+ * the connection registry's grace period resumes the same history.
  */
 export function startEffortHistory(craftId: bigint, read: () => EffortReading): void {
-    if (entries.has(craftId)) return;
+    const existing = entries.get(craftId);
+    if (existing) {
+        existing.read = read;
+        return;
+    }
     const [samples, setSamples] = createSignal<EffortSample[]>([]);
     const entry: HistoryEntry = {
         samples,
+        read,
         model: new PlayerActivityModel(),
         timer: setInterval(() => {
-            const reading = read();
+            const reading = entry.read();
             if (!reading) return;
             const sample = takeSample(entry, Date.now(), reading);
             setSamples(prev => {

@@ -3,10 +3,10 @@
  * message components (styles `compact`, `simple`, `icon`). Rows render lazily until Discord's
  * 4000-character or 40-component message limits would be exceeded.
  */
+import {tierColor} from "@bctb/ui";
 import {composeTemplateFromPresets, type DiscordDisplaySortDirection, type DiscordDisplaySortField, type DiscordDisplayStyle,} from "@brico/crafts/discord-display";
 import {DiscordTemplateContext, renderDiscordTemplate} from "@brico/crafts/discord-template";
 import type {FilterNode} from "@brico/crafts/filter";
-import {tierColorHex} from "@brico/crafts/icon-render";
 import type {APIActionRowComponent, APIButtonComponentWithURL, APIContainerComponent, APIMessageTopLevelComponent, APISectionComponent} from "discord-api-types/v10";
 import {ButtonStyle, ComponentType} from "discord-api-types/v10";
 
@@ -211,7 +211,7 @@ export function buildDisplayComponents(
             const tier = row.subject.tier;
             containers.push({
                 type: ComponentType.Container,
-                accent_color: tier !== null ? hexToAccentColor(tierColorHex(tier)) : undefined,
+                accent_color: tier !== null ? hexToAccentColor(tierColor(tier, "dark")) : undefined,
                 components: [{type: ComponentType.TextDisplay, content: text}],
             });
             usedChars += text.length;

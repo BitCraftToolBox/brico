@@ -7,12 +7,15 @@
 
 import {
     AbilityCustomDesc,
+    AbilityUnlockDesc,
+    BuildingDesc,
     ClaimTechDesc,
     CollectibleDesc,
     ConstructionRecipeDesc,
     CraftingRecipeDesc,
     DeconstructionRecipeDesc,
     EnemyDesc,
+    EquipmentDesc,
     ExtractionRecipeDesc,
     FoodDesc,
     ItemConversionRecipeDesc,
@@ -22,18 +25,22 @@ import {
     PillarShapingDesc,
     PlaceableInteractionDesc,
     PlaceablePlacementDesc,
+    ProspectingDesc,
     QuestChainDesc,
     ResourceDesc,
+    ResourcePlacementRecipeDesc,
     SecondaryKnowledgeDesc,
     TerraformRecipeDesc,
     TravelerTaskDesc,
+    TravelerTaskKnowledgeRequirementDesc,
     TravelerTradeOrderDesc
-} from "@brico/bitcraft-bindings/types";
+} from "@bctb/bindings/region/types";
+import type {EdgeTable} from "@bctb/model/edges";
 import type {MessageDescriptor} from "@lingui/core";
 import {msg} from "@lingui/core/macro";
 import {Plural, Trans} from "@lingui/solid/macro";
 import {A, useNavigate} from "@solidjs/router";
-import {createSignal, Show} from "solid-js";
+import {createSignal, type JSX, Show} from "solid-js";
 import {RelationshipTab, RelTable} from "~/components/shared/DetailPageLayout";
 import {ProbabilisticItemStackArray} from "~/components/shared/ItemStacks";
 import {buildPlaceableGraph, PlaceableGraph} from "~/components/shared/PlaceableGraph";
@@ -71,7 +78,7 @@ import {
     KnowledgeLink,
     LinkedList,
     pageIcon,
-    PlaceableLink,
+    PlaceableLinkById,
     ProspectingLink,
     QuestChainLink,
     ResourceLink,
@@ -98,6 +105,7 @@ import {
     getTravelerTradeName,
     ItemListSource,
     KnowledgeUsage,
+    producesStack,
     resourceForExtraction,
 } from "~/lib/relations";
 import {fixFloat} from "~/lib/utils";
@@ -552,6 +560,59 @@ export function collectiblesTab(collectibles: CollectibleDesc[]) : RelationshipT
     }
 }
 
+/**
+ * Buildings that burn this item as infrastructure fuel or leave it behind (directly or through an
+ * item list, as `buildingsWithFuelOutput` finds them), one row per matching fuel entry.
+ */
+export function infrastructureFuelTab(itemId: number, itemType: string, buildings: BuildingDesc[]): RelationshipTab {
+    const isOutput = producesStack(itemId, itemType);
+    const rows = buildings.flatMap(building => (building.infrastructureFuels ?? [])
+        .filter(f => (itemType === ItemType.Item.tag && f.itemId === itemId) || f.outputs.some(isOutput))
+        .map(fuel => ({building, fuel})));
+    return {
+        id: "infrastructure-fuel",
+        label: msg`Infrastructure Fuel`,
+        count: rows.length,
+        showWhenEmpty: false,
+        content: () => (
+            <RelTable<(typeof rows)[number]>
+                data={rows}
+                columns={[
+                    {header: msg`Building`, cell: r => <BuildingLink id={r.building.id} name={r.building.name}/>},
+                    {header: msg`Input`, cell: r => <ItemStackLink stack={{itemId: r.fuel.itemId, itemType: ItemType.Item, quantity: 1}}/>},
+                    {header: msg`Output`, cell: r => <LinkedList>{r.fuel.outputs.map(s => <ItemStackLink stack={s}/>)}</LinkedList>},
+                    {header: msg`Fuel`, cell: r => fixFloat(r.fuel.fuel)},
+                ]}
+            />
+        ),
+    };
+}
+
+/** Prospecting entries that require or consume this item/cargo, with how each uses it. */
+export function prospectingUsesTab(itemId: number, itemType: string, entries: ProspectingDesc[]): RelationshipTab {
+    const has = (stacks: {itemId: number; itemType: {tag: string}}[]) => stacks.some(s => s.itemId === itemId && s.itemType.tag === itemType);
+    const usesOf = (p: ProspectingDesc): MessageDescriptor[] => [
+        ...(has(p.requiredItemsToStart) ? [msg`Required to Start`] : []),
+        ...(has(p.consumedItemsByAbilityTrigger) ? [msg`Consumed on Ability Use`] : []),
+        ...(has(p.requiredItemsToInteractWithReward) ? [msg`Required for Reward`] : []),
+    ];
+    return {
+        id: "prospecting",
+        label: msg`Prospecting`,
+        count: entries.length,
+        showWhenEmpty: false,
+        content: () => (
+            <RelTable<ProspectingDesc>
+                data={entries}
+                columns={[
+                    {header: msg`Prospecting`, cell: p => <ProspectingLink id={p.id} name={p.name} iconPath={p.iconAssetPath}/>},
+                    {header: msg`Use`, cell: p => <span>{(trackUILocale(), usesOf(p).map(u => i18n._(u)).join(", "))}</span>},
+                ]}
+            />
+        ),
+    };
+}
+
 export function claimResearchTab(techs: ClaimTechDesc[]) : RelationshipTab {
     return {
         id: "claim-tech",
@@ -809,92 +870,95 @@ export function placeableInteractionsCombinedTab(
 
 // ─── Knowledge Usage Tab ─────────────────────────────────────────
 
-const KNOWLEDGE_USAGE_TYPE_LABELS: Record<KnowledgeUsage["type"], MessageDescriptor> = {
-    abilityUnlock: msg`Ability`,
-    collectible: msg`Collectible`,
-    constructionRecipe: msg`Construction Recipe`,
-    craftingRecipe: msg`Crafting Recipe`,
-    equipment: msg`Equipment`,
-    extractionRecipe: msg`Extraction Recipe`,
-    pavingTile: msg`Paving Tile`,
-    pillarShaping: msg`Pillar Shaping`,
-    placeableInteraction: msg`Placeable Interaction`,
-    placeablePlacement: msg`Placeable Placement`,
-    resourcePlacementRecipe: msg`Resource Placement Recipe`,
-    travelerTrade: msg`Traveler Trade`,
-    travelerTaskKnowledgeRequirement: msg`Traveler Task`,
+const KNOWLEDGE_USAGE_TYPE_LABELS: Partial<Record<EdgeTable, MessageDescriptor>> = {
+    ability_unlock_desc: msg`Ability`,
+    collectible_desc: msg`Collectible`,
+    construction_recipe_desc: msg`Construction Recipe`,
+    crafting_recipe_desc: msg`Crafting Recipe`,
+    equipment_desc: msg`Equipment`,
+    extraction_recipe_desc: msg`Extraction Recipe`,
+    paving_tile_desc: msg`Paving Tile`,
+    pillar_shaping_desc: msg`Pillar Shaping`,
+    placeable_interaction_desc: msg`Placeable Interaction`,
+    placeable_placement_desc: msg`Placeable Placement`,
+    resource_placement_recipe_desc: msg`Resource Placement Recipe`,
+    traveler_trade_order_desc: msg`Traveler Trade`,
+    traveler_task_knowledge_requirement_desc: msg`Traveler Task`,
 };
 
-function usageTypeLabel(type: KnowledgeUsage["type"]): string {
+/** A table without a label shows its schema name, so a newly referencing table is still listed. */
+function usageTypeLabel(table: EdgeTable): string {
     trackUILocale();
-    return i18n._(KNOWLEDGE_USAGE_TYPE_LABELS[type]);
+    const label = KNOWLEDGE_USAGE_TYPE_LABELS[table];
+    return label ? i18n._(label) : table;
 }
 
-function knowledgeUsageLink(usage: KnowledgeUsage) {
-    switch (usage.type) {
-        case "abilityUnlock":
-            const abilityData = usage.abilityUnlock.abilityData;
-            if (abilityData) {
-                switch (abilityData.tag) {
-                    case "Custom":
-                        const ability = BitCraftTables.AbilityCustomDesc.indexedBy("id")().get(abilityData.value);
-                        if (!ability) return <Trans>Unknown</Trans>;
-                        return <AbilityLink id={ability.id} name={ability.abilityName} iconPath={ability.iconPath}/>;
-                    case "Prospecting":
-                        const prospecting = BitCraftTables.ProspectingDesc.indexedBy("id")().get(abilityData.value);
-                        if (!prospecting) return <Trans>Unknown</Trans>;
-                        return <ProspectingLink id={prospecting.id} name={prospecting.name} iconPath={prospecting.iconAssetPath}/>;
-                }
+const KNOWLEDGE_USAGE_LINKS: Partial<Record<EdgeTable, (row: any) => JSX.Element>> = {
+    ability_unlock_desc: (row: AbilityUnlockDesc) => {
+        const abilityData = row.abilityData;
+        switch (abilityData?.tag) {
+            case "Custom": {
+                const ability = BitCraftTables.AbilityCustomDesc.indexedBy("id")().get(abilityData.value);
+                if (!ability) return <Trans>Unknown</Trans>;
+                return <AbilityLink id={ability.id} name={ability.abilityName} iconPath={ability.iconPath}/>;
             }
-            return <Trans>Unknown</Trans>;
-        case "collectible":
-            return <CollectibleLink id={usage.collectible.id} name={usage.collectible.name}/>;
-        case "constructionRecipe": {
-            const building = buildingForConstruction(usage.constructionRecipe);
-            return building
-                ? <BuildingLink id={building.id} name={building.name}/>
-                : <span class="text-muted-foreground">Building #{usage.constructionRecipe.buildingDescriptionId}</span>;
+            case "Prospecting": {
+                const prospecting = BitCraftTables.ProspectingDesc.indexedBy("id")().get(abilityData.value);
+                if (!prospecting) return <Trans>Unknown</Trans>;
+                return <ProspectingLink id={prospecting.id} name={prospecting.name} iconPath={prospecting.iconAssetPath}/>;
+            }
         }
-        case "craftingRecipe": {
-            const stack = usage.craftingRecipe.craftedItemStacks[0];
-            const name = getCraftingRecipeName(usage.craftingRecipe);
-            if (!stack) return <span>{name}</span>;
-            return stack.itemType.tag === ItemType.Cargo.tag
-                ? <CargoLink id={stack.itemId} name={name}/>
-                : <ItemLink id={stack.itemId} name={name}/>;
-        }
-        case "equipment": {
-            const item = BitCraftTables.ItemDesc.indexedBy("id")().get(usage.equipment.itemId);
-            return <ItemLink id={usage.equipment.itemId} name={item?.name}/>;
-        }
-        case "extractionRecipe": {
-            const resource = resourceForExtraction(usage.extractionRecipe);
-            return resource
-                ? <IconLink href={`/database/resource/${resource.id}`} icon={pageIcon("Resources")}>{getExtractionRecipeName(usage.extractionRecipe)}</IconLink>
-                : <span class="text-muted-foreground">{getExtractionRecipeName(usage.extractionRecipe)}</span>;
-        }
-        case "pavingTile":
-            return <IconLink href={`/database/paving/${usage.pavingTile.id}`} icon={pageIcon("Paving")}>{usage.pavingTile.name}</IconLink>;
-        case "pillarShaping":
-            return <IconLink href={`/database/pillar-shaping/${usage.pillarShaping.id}`} icon={pageIcon("Pillar Shaping")}>{usage.pillarShaping.name}</IconLink>;
-        case "placeableInteraction":
-            return <PlaceableLink id={usage.placeableInteraction.placeableId}/>;
-        case "placeablePlacement":
-            return <PlaceableLink id={usage.placeablePlacement.placedPlaceableId}/>;
-        case "resourcePlacementRecipe": {
-            const resourceId = usage.resourcePlacementRecipe.resourceDescriptionId;
-            const resource = BitCraftTables.ResourceDesc.indexedBy("id")().get(resourceId);
-            return <IconLink href={`/database/resource/${resourceId}`} icon={pageIcon("Resources")}>{resource?.name ?? usage.resourcePlacementRecipe.name}</IconLink>;
-        }
-        case "travelerTrade":
-            return <IconLink href={`/database/traveler-trade/${usage.travelerTrade.id}`} icon={pageIcon("Traveler Trades")}>{getTravelerTradeName(usage.travelerTrade)}</IconLink>;
-        case "travelerTaskKnowledgeRequirement": {
-            const taskId = usage.travelerTaskKnowledgeRequirement.travelerTaskId;
-            const task = BitCraftTables.TravelerTaskDesc.indexedBy("id")().get(taskId);
-            const label = task ? getTravelerTaskName(task) : `Traveler Task #${taskId}`;
-            return <IconLink href={`/database/traveler-task/${taskId}`} icon={pageIcon("Traveler Tasks")}>{label}</IconLink>;
-        }
-    }
+        return <Trans>Unknown</Trans>;
+    },
+    collectible_desc: (row: CollectibleDesc) => <CollectibleLink id={row.id} name={row.name}/>,
+    construction_recipe_desc: (row: ConstructionRecipeDesc) => {
+        const building = buildingForConstruction(row);
+        return building
+            ? <BuildingLink id={building.id} name={building.name}/>
+            : <span class="text-muted-foreground">Building #{row.buildingDescriptionId}</span>;
+    },
+    crafting_recipe_desc: (row: CraftingRecipeDesc) => {
+        const stack = row.craftedItemStacks[0];
+        const name = getCraftingRecipeName(row);
+        if (!stack) return <span>{name}</span>;
+        return stack.itemType.tag === ItemType.Cargo.tag
+            ? <CargoLink id={stack.itemId} name={name}/>
+            : <ItemLink id={stack.itemId} name={name}/>;
+    },
+    equipment_desc: (row: EquipmentDesc) => {
+        const item = BitCraftTables.ItemDesc.indexedBy("id")().get(row.itemId);
+        return <ItemLink id={row.itemId} name={item?.name}/>;
+    },
+    extraction_recipe_desc: (row: ExtractionRecipeDesc) => {
+        const resource = resourceForExtraction(row);
+        return resource
+            ? <IconLink href={`/database/resource/${resource.id}`} icon={pageIcon("Resources")}>{getExtractionRecipeName(row)}</IconLink>
+            : <span class="text-muted-foreground">{getExtractionRecipeName(row)}</span>;
+    },
+    paving_tile_desc: (row: PavingTileDesc) =>
+        <IconLink href={`/database/paving/${row.id}`} icon={pageIcon("Paving")}>{row.name}</IconLink>,
+    pillar_shaping_desc: (row: PillarShapingDesc) =>
+        <IconLink href={`/database/pillar-shaping/${row.id}`} icon={pageIcon("Pillar Shaping")}>{row.name}</IconLink>,
+    placeable_interaction_desc: (row: PlaceableInteractionDesc) => <PlaceableLinkById id={row.placeableId}/>,
+    placeable_placement_desc: (row: PlaceablePlacementDesc) => <PlaceableLinkById id={row.placedPlaceableId}/>,
+    resource_placement_recipe_desc: (row: ResourcePlacementRecipeDesc) => {
+        const resource = BitCraftTables.ResourceDesc.indexedBy("id")().get(row.resourceDescriptionId);
+        return <IconLink href={`/database/resource/${row.resourceDescriptionId}`} icon={pageIcon("Resources")}>{resource?.name ?? row.name}</IconLink>;
+    },
+    traveler_trade_order_desc: (row: TravelerTradeOrderDesc) =>
+        <IconLink href={`/database/traveler-trade/${row.id}`} icon={pageIcon("Traveler Trades")}>{getTravelerTradeName(row)}</IconLink>,
+    traveler_task_knowledge_requirement_desc: (row: TravelerTaskKnowledgeRequirementDesc) => {
+        const task = BitCraftTables.TravelerTaskDesc.indexedBy("id")().get(row.travelerTaskId);
+        const label = task ? getTravelerTaskName(task) : `Traveler Task #${row.travelerTaskId}`;
+        return <IconLink href={`/database/traveler-task/${row.travelerTaskId}`} icon={pageIcon("Traveler Tasks")}>{label}</IconLink>;
+    },
+};
+
+function knowledgeUsageLink(usage: KnowledgeUsage) {
+    const link = KNOWLEDGE_USAGE_LINKS[usage.table];
+    if (link) return link(usage.row);
+    const name = typeof usage.row.name === "string" ? usage.row.name : `#${usage.row.id ?? "?"}`;
+    return <span class="text-muted-foreground">{name}</span>;
 }
 
 export function knowledgeUsedByTab(usages: KnowledgeUsage[]): RelationshipTab {
@@ -907,7 +971,7 @@ export function knowledgeUsedByTab(usages: KnowledgeUsage[]): RelationshipTab {
             <RelTable<KnowledgeUsage>
                 data={usages}
                 columns={[
-                    {header: msg`Type`, cell: usage => <span>{usageTypeLabel(usage.type)}</span>},
+                    {header: msg`Type`, cell: usage => <span>{usageTypeLabel(usage.table)}</span>},
                     {header: msg`Used By`, cell: knowledgeUsageLink},
                 ]}
             />

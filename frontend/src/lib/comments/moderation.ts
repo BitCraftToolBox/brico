@@ -2,6 +2,8 @@
  * moderation.ts — moderator detection, the report and moderation calls, and the live report queue.
  * The server enforces every permission; the client only decides what to show.
  */
+import {wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
 import type {AdminCommenter, AdminCommentFilters, AdminCommentPage, Comment, CommentReport, CommentReportReason,} from "@brico/bindings/brico-app/types";
 import {msg} from "@lingui/core/macro";
@@ -9,8 +11,7 @@ import {throttle} from "@solid-primitives/scheduled";
 import {type Accessor, createEffect, createMemo, createSignal, onCleanup, untrack} from "solid-js";
 import type {Identity, Timestamp} from "spacetimedb";
 import {useAccount} from "~/lib/account/state";
-import {BRICO_APP_SERVER, bricoAppTable} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
 
 const REBUILD_INTERVAL_MS = 100;
 
@@ -39,7 +40,7 @@ export const REPORT_REASON_LABELS: Record<CommentReportReason["tag"], ReturnType
  */
 export function createIsModerator(): Accessor<boolean> {
     const {isLoggedIn} = useAccount();
-    const connection = useConnection(BRICO_APP_SERVER);
+    const connection = useLiveConnection(BRICO_APP_SERVER);
     const [moderator, setModerator] = createSignal(false);
 
     createEffect(() => {
@@ -48,8 +49,8 @@ export function createIsModerator(): Accessor<boolean> {
             return;
         }
         untrack(() => {
-            const read = () => setModerator((connection.active()?.db.myModerator.count() ?? 0n) > 0n);
-            const request = connection.requestResource({key: "moderator:self", tables: [bricoAppTable(tables.myModerator)]}, read);
+            const read = () => setModerator(connection.count(tables.myModerator) > 0);
+            const request = connection.request({key: "moderator:self", tables: [wholeTable(tables.myModerator)]}, {onChange: read});
             onCleanup(() => request.release());
         });
     });
@@ -58,13 +59,13 @@ export function createIsModerator(): Accessor<boolean> {
 
 /** The open reports (moderators only), updated live. */
 export function createOpenReports(): {reports: Accessor<CommentReport[]>; ready: Accessor<boolean>} {
-    const connection = useConnection(BRICO_APP_SERVER);
+    const connection = useLiveConnection(BRICO_APP_SERVER);
     const [reports, setReports] = createSignal<CommentReport[]>([]);
     const [ready, setReady] = createSignal(false);
 
-    const rebuild = throttle(() => setReports(connection.active()?.db.adminOpenReports.iter().toArray() ?? []), REBUILD_INTERVAL_MS);
+    const rebuild = throttle(() => setReports(connection.rows(tables.adminOpenReports).toArray()), REBUILD_INTERVAL_MS);
     onCleanup(() => rebuild.clear());
-    const request = connection.requestResource({key: "moderation:open-reports", tables: [bricoAppTable(tables.adminOpenReports)]}, rebuild);
+    const request = connection.request({key: "moderation:open-reports", tables: [wholeTable(tables.adminOpenReports)]}, {onChange: rebuild});
     createEffect(() => {
         const isReady = request.ready();
         if (isReady) rebuild();
@@ -76,21 +77,22 @@ export function createOpenReports(): {reports: Accessor<CommentReport[]>; ready:
 
 /** The prior bodies of one comment (moderators only), subscribed while the caller lives. */
 export function createCommentRevisions(commentId: bigint) {
-    const connection = useConnection(BRICO_APP_SERVER);
+    const connection = useLiveConnection(BRICO_APP_SERVER);
     const [revisions, setRevisions] = createSignal<ReturnType<typeof readRevisions>>([]);
     const [ready, setReady] = createSignal(false);
 
     function readRevisions() {
-        return (connection.active()?.db.adminCommentRevisions.iter().toArray() ?? [])
+        return connection.rows(tables.adminCommentRevisions)
             .filter(row => row.commentId === commentId)
+            .toArray()
             .sort((a, b) => (a.editedAt.microsSinceUnixEpoch < b.editedAt.microsSinceUnixEpoch ? 1 : -1));
     }
 
     const rebuild = throttle(() => setRevisions(readRevisions()), REBUILD_INTERVAL_MS);
     onCleanup(() => rebuild.clear());
-    const request = connection.requestResource(
+    const request = connection.request(
         {key: `moderation:revisions:${commentId}`, tables: [{table: "admin_comment_revisions", query: `SELECT * FROM admin_comment_revisions(${commentId})`}]},
-        rebuild,
+        {onChange: rebuild},
     );
     // Read the snapshot synchronously when ready flips; the throttled rebuild would leave `ready`
     // true with no revisions for its delay.
@@ -137,7 +139,7 @@ export interface ModerationActions {
 
 /** The module calls behind the report dialog and the moderator controls; each rejects with the module's error code. */
 export function createModerationActions(): ModerationActions {
-    const connection = useConnection(BRICO_APP_SERVER);
+    const connection = useLiveConnection(BRICO_APP_SERVER);
     const active = () => {
         const conn = connection.active();
         if (!conn) throw new Error("Not connected");

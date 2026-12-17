@@ -199,7 +199,7 @@ export default function PlaceableDetail() {
             metaImage={ogImageForAsset(placeable()?.iconAssetName)}
             details={detailGroups()}
             rawData={placeable()}
-            spacetimeTable={BitCraftTables.PlaceableDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.PlaceableDesc.name}
             objectId={placeable()?.id}
             tabs={tabs()}
         />

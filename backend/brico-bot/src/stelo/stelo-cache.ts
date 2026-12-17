@@ -1,16 +1,21 @@
 /**
- * stelo-cache.ts — the slice of Stelo's tables the bot reads, mirrored from row callbacks.
+ * stelo-cache.ts — the slice of Stelo's tables the bot reads, mirrored through feeds.
  *
- * Rows are typed structurally (what the bot reads, not the generated classes) so the logic that
- * consumes `SteloReadModel` needs no SDK in tests.
+ * Rows are typed structurally (what the bot reads, as plain data, not the generated classes) so
+ * the logic that consumes `SteloReadModel` needs no SDK in tests.
  */
-import type {DbConnection} from "@brico/bindings/stelo";
+import type {TableFeed} from "@bctb/live";
 
-import type {TableFeed} from "../spacetime/feed.ts";
 import {refOfMemo} from "./memo.ts";
 
 type Tagged = {tag: string};
-type Hex = {toHexString(): string};
+/** An `Identity` as data. */
+type IdentityData = {__identity__: bigint};
+
+/** The same string as `Identity.toHexString()`. */
+export function identityHex(id: IdentityData): string {
+    return id.__identity__.toString(16).padStart(64, "0");
+}
 
 /** An account the bot is a member of (`my_accounts`). `role` is the bot's own role on it. */
 export interface SteloAccount {
@@ -28,7 +33,7 @@ export interface SteloAccount {
 export interface SteloMember {
     id: bigint;
     accountId: bigint;
-    memberId: Hex;
+    memberId: IdentityData;
     kind: Tagged;
     role: Tagged;
 }
@@ -44,7 +49,7 @@ export interface SteloTransfer {
 }
 
 export interface SteloUser {
-    id: Hex;
+    id: IdentityData;
     bitcraftPlayerId: bigint;
 }
 
@@ -77,14 +82,13 @@ export interface SteloReadModel {
     balance(accountId: bigint): bigint | undefined;
 }
 
+/** Each feed's `reset` replaces that table's rows, except `transferRows` (see there). */
 export interface SteloCache extends SteloReadModel {
     readonly accounts: TableFeed<SteloAccount>;
     readonly members: TableFeed<SteloMember>;
     readonly transferRows: TableFeed<SteloTransfer>;
     readonly users: TableFeed<SteloUser>;
     readonly ledgers: TableFeed<SteloLedger>;
-    /** Replaces everything with a full read of `conn`'s tables. */
-    load(conn: DbConnection): void;
     /** Incremented on every change, so a consumer can tell whether anything moved since it last looked. */
     readonly version: number;
 }
@@ -127,7 +131,7 @@ export function createSteloCache(): SteloCache {
         if (!known || known.state.tag !== row.state.tag) bump();
     }
 
-    const identityKey = (row: SteloUser) => row.id.toHexString();
+    const identityKey = (row: SteloUser) => identityHex(row.id);
 
     // noinspection CommaExpressionJS
     return {
@@ -139,10 +143,32 @@ export function createSteloCache(): SteloCache {
                 bump();
             },
             delete: row => (accountMap.delete(row.accountId), bump()),
+            reset: rows => {
+                accountMap.clear();
+                for (const row of rows) accountMap.set(row.accountId, row);
+                bump();
+            },
         },
-        members: {insert: setMember, update: (before, after) => (removeMember(before), setMember(after)), delete: removeMember},
-        // A transfer is never removed from what the bot has already seen.
-        transferRows: {insert: setTransfer, update: (_before, after) => setTransfer(after), delete: () => {}},
+        members: {
+            insert: setMember,
+            update: (before, after) => (removeMember(before), setMember(after)),
+            delete: removeMember,
+            reset: rows => {
+                membersByAccount.clear();
+                for (const row of rows) setMember(row);
+                bump();
+            },
+        },
+        // A transfer is never removed from what the bot has already seen, so a reset only adds.
+        transferRows: {
+            insert: setTransfer,
+            update: (_before, after) => setTransfer(after),
+            delete: () => {},
+            reset: rows => {
+                for (const row of rows) setTransfer(row);
+                bump();
+            },
+        },
         users: {
             insert: row => (userMap.set(identityKey(row), row), bump()),
             update: (before, after) => {
@@ -151,24 +177,21 @@ export function createSteloCache(): SteloCache {
                 bump();
             },
             delete: row => (userMap.delete(identityKey(row)), bump()),
+            reset: rows => {
+                userMap.clear();
+                for (const row of rows) userMap.set(identityKey(row), row);
+                bump();
+            },
         },
         ledgers: {
             insert: row => (ledgerMap.set(row.id, row), bump()),
             update: (_before, after) => (ledgerMap.set(after.id, after), bump()),
             delete: row => (ledgerMap.delete(row.id), bump()),
-        },
-
-        load(conn) {
-            accountMap.clear();
-            membersByAccount.clear();
-            userMap.clear();
-            ledgerMap.clear();
-            for (const row of conn.db.myAccounts.iter()) accountMap.set(row.accountId, row);
-            for (const row of conn.db.myAccountsMembers.iter()) setMember(row);
-            for (const row of conn.db.user.iter()) userMap.set(identityKey(row), row);
-            for (const row of conn.db.ledger.iter()) ledgerMap.set(row.id, row);
-            for (const row of conn.db.myTransfers.iter()) setTransfer(row);
-            bump();
+            reset: rows => {
+                ledgerMap.clear();
+                for (const row of rows) ledgerMap.set(row.id, row);
+                bump();
+            },
         },
 
         get version() {

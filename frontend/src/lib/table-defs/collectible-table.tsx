@@ -1,5 +1,5 @@
-import type {CollectibleType} from "@brico/bitcraft-bindings/types";
-import {CollectibleDesc} from "@brico/bitcraft-bindings/types";
+import type {CollectibleType} from "@bctb/bindings/region/types";
+import {CollectibleDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {CellContext} from "@tanstack/solid-table";
 import {JSX} from "solid-js";

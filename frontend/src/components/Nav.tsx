@@ -1,3 +1,6 @@
+import {dataLocaleFor} from "@bctb/i18n";
+import type {ConnectionSnapshot} from "@bctb/live";
+import {useConnectionSnapshot} from "@bctb/live/solid";
 import {useColorMode} from "@kobalte/core"
 import {msg} from "@lingui/core/macro";
 import {useLingui} from "@lingui/solid";
@@ -21,10 +24,8 @@ import GlobalSearchInput from "~/components/GlobalSearchInput";
 import {Button} from "~/components/ui/button"
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger} from "~/components/ui/dropdown-menu"
 import {SidebarTrigger} from "~/components/ui/sidebar";
-import {dataLocaleFor} from "~/lib/data-translation";
 import {localeLabel, PSEUDOLOCALE_ENABLED, UI_LOCALES, type UILocale} from "~/lib/i18n";
 import {AUTO_LOCALE, useSettings} from "~/lib/settings";
-import {type ConnectionSnapshot, useConnectionManager} from "~/lib/spacetime/manager";
 import {Popover, PopoverContent, PopoverTrigger} from "./ui/popover";
 
 function LanguageMenu() {
@@ -125,11 +126,11 @@ const CONNECTION_STATUS_CLASS: Record<OverallConnectionStatus, string> = {
     error: "text-destructive",
 };
 
-/** Navbar status icon for the app-wide `ConnectionManager` — a tooltip lists what it's holding. */
+/** Navbar status icon for the app's connection registry — a tooltip lists what it's holding. */
 export function ConnectionStatusIndicator() {
     const {_} = useLingui();
     const {devMenusEnabled, connectionManagerOpen: open, setConnectionManagerOpen: setOpen} = useSettings();
-    const connections = useConnectionManager().snapshot;
+    const connections = useConnectionSnapshot();
     const overall = createMemo(() => overallConnectionStatus(connections()));
     const toggleOpen = () => setOpen(!open());
 

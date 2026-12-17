@@ -1,4 +1,4 @@
-import {EnemyDesc} from "@brico/bitcraft-bindings/types";
+import {EnemyDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {EnemyIcon} from "~/components/shared/GameIcon";
 import {gameText} from "~/lib/labels";

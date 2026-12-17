@@ -17,7 +17,7 @@ import {createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Sho
 import MainLayout from "~/components/MainLayout";
 import {TierIcon} from "~/components/shared/GameIcon";
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "~/components/ui/tabs";
-import {Rarities} from "~/lib/bitcraft-utils";
+import {rarityBorderClass} from "~/lib/bitcraft-utils";
 import {type GroupedResults, type ObjectMatch} from "~/lib/global-search";
 import {useGlobalSearch} from "~/lib/global-search-context";
 import {useLabel} from "~/lib/labels";
@@ -114,7 +114,7 @@ export default function SearchPage() {
             href={match.route}
             class={cn(
                 "flex items-center gap-3 px-3 py-2 rounded-lg border hover:bg-accent/50 transition-colors text-sm",
-                match.rarity ? Rarities.getBorderColorClass(match.rarity) : "border-border hover:border-primary",
+                match.rarity ? rarityBorderClass(match.rarity.tag) : "border-border hover:border-primary",
             )}
         >
             <Show when={showLabel}>

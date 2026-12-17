@@ -1,4 +1,4 @@
-import {BuffEffect} from "@brico/bitcraft-bindings/types";
+import {BuffEffect} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {DetailGroup, DetailProperty} from "~/components/shared/DetailPageLayout";
 import {BitCraftTables} from "~/lib/bitcraft-data";

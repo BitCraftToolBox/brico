@@ -12,6 +12,8 @@
  * the frontend's local `SavedCraftFilter.id` uses — `payload.watchId` on a `craft` notification is
  * exactly that id.
  */
+import {wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
 import type {NotificationV2} from "@brico/bindings/brico-app/types";
 import {type NotificationPayload, parseNotificationPayload} from "@brico/crafts/notification";
@@ -27,8 +29,7 @@ import {CommentReplyDetail} from "~/lib/notifications/comment";
 import {fundingHeadline, FundingNotificationDetail, fundingSeverity} from "~/lib/notifications/funding";
 import {getCraftingRecipeName} from "~/lib/relations";
 import {useSettings} from "~/lib/settings";
-import {BRICO_APP_SERVER, bricoAppTable} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
 
 /** A `my_notification` row with its JSON payload parsed. */
 export type Notification = Omit<NotificationV2, "payloadJson"> & {payload: NotificationPayload};
@@ -139,7 +140,7 @@ const NotificationsContext = createContext<NotificationsContextValue>();
 
 export function NotificationsProvider(props: {children: JSX.Element}) {
     const acc = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
     const {notifyToastEverywhere} = useSettings();
     const location = useLocation();
 
@@ -156,13 +157,7 @@ export function NotificationsProvider(props: {children: JSX.Element}) {
     }
 
     function readRows() {
-        const active = conn.active();
-        if (!active) {
-            setNotifications([]);
-            previousIds = new Set();
-            return;
-        }
-        const rows = parseRows(active.db.myNotification.iter());
+        const rows = parseRows(conn.rows(tables.myNotification));
         const currentIds = new Set(rows.map(row => row.id.toString()));
 
         // Only rows that are genuinely new since the last snapshot can be a local watch's
@@ -201,13 +196,11 @@ export function NotificationsProvider(props: {children: JSX.Element}) {
     let release: (() => void) | null = null;
     function subscribe() {
         if (release) return;
-        // `untrack` is load-bearing here — see `filter-sync.tsx`'s `subscribe()` doc comment for
-        // the exact failure mode (an early-applied subscription's `ready` flip re-scheduling this
-        // effect and releasing the very resource just requested) that not doing this causes.
+        // Untracked so the request adds no dependencies to the calling effect.
         const request = untrack(() =>
-            conn.requestResource(
-                {key: "notifications:self", tables: [bricoAppTable(tables.myNotification)]},
-                readRows,
+            conn.request(
+                {key: "notifications:self", tables: [wholeTable(tables.myNotification)]},
+                {onChange: readRows},
             )
         );
         release = request.release;

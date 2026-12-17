@@ -4,7 +4,7 @@ import {createHandler, StartServer} from "@solidjs/start/server";
 import {PSEUDOLOCALE_ENABLED} from "~/lib/i18n";
 import {KEYS} from "~/lib/settings";
 
-const preHydrationScript = `!function(){try{var t=localStorage.getItem("${KEYS.theme}");if(t&&t.charAt(0)==='"'){var p=JSON.parse(t);if(typeof p==="string")localStorage.setItem("${KEYS.theme}",p)}}catch(e){}try{var v=localStorage.getItem("${KEYS.midnightDark}");if(JSON.parse(v||"false"))document.documentElement.setAttribute("data-midnight-dark","")}catch(e){}}();`;
+const preHydrationScript = `!function(){try{var t=localStorage.getItem("${KEYS.theme}");if(t&&t.charAt(0)==='"'){var p=JSON.parse(t);if(typeof p==="string")localStorage.setItem("${KEYS.theme}",p)}}catch(e){}try{var v=localStorage.getItem("${KEYS.midnightDark}");if(JSON.parse(v||"false"))document.documentElement.setAttribute("data-bc-midnight","")}catch(e){}}();`;
 
 export default createHandler(() => (
     <StartServer

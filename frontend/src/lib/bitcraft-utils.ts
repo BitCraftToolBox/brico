@@ -1,100 +1,28 @@
-import {BuildingDesc, PathfindingDesc, Rarity} from "@brico/bitcraft-bindings/types";
+import {BuildingDesc, PathfindingDesc} from "@bctb/bindings/region/types";
+import {createAssetResolver, rarityOrdinal} from "@bctb/ui";
 import {Accessor, createMemo} from "solid-js";
 
 
-export class Rarities {
-    static rarities = [
-        Rarity.Default.tag as Rarity["tag"],
-        Rarity.Common.tag as Rarity["tag"],
-        Rarity.Uncommon.tag as Rarity["tag"],
-        Rarity.Rare.tag as Rarity["tag"],
-        Rarity.Epic.tag as Rarity["tag"],
-        Rarity.Legendary.tag as Rarity["tag"],
-        Rarity.Mythic.tag as Rarity["tag"],
-    ] satisfies Rarity["tag"][];
-
-    static toValue(r: Rarity["tag"]): number {
-        switch (r) {
-            case Rarity.Common.tag:
-                return 1;
-            case Rarity.Uncommon.tag:
-                return 2;
-            case Rarity.Rare.tag:
-                return 3;
-            case Rarity.Epic.tag:
-                return 4;
-            case Rarity.Legendary.tag:
-                return 5
-            case Rarity.Mythic.tag:
-                return 6;
-            case Rarity.Default.tag:
-            default:
-                return 0;
-        }
-    }
-
-    static getBorderColorClass(r: Rarity) {
-        switch (r.tag) {
-            case Rarity.Mythic.tag:
-                return "border-rarity-border6";
-            case Rarity.Legendary.tag:
-                return "border-rarity-border5";
-            case Rarity.Epic.tag:
-                return "border-rarity-border4";
-            case Rarity.Rare.tag:
-                return "border-rarity-border3";
-            case Rarity.Uncommon.tag:
-                return "border-rarity-border2";
-            case Rarity.Common.tag:
-                return "border-rarity-border1";
-            default:
-                return "border-rarity-border0";
-        }
-    }
-}
-
-export class Tiers {
-    static tiers = [
-        {label: '-', value: -1},
-        {label: '0', value: 0},
-        {label: 'I', value: 1},
-        {label: 'II', value: 2},
-        {label: 'III', value: 3},
-        {label: 'IV', value: 4},
-        {label: 'V', value: 5},
-        {label: 'VI', value: 6},
-        {label: 'VII', value: 7},
-        {label: 'VIII', value: 8},
-        {label: 'IX', value: 9},
-        {label: 'X', value: 10},
-    ]
-
-    static getBackgroundColorClass(tier: number) {
-        switch (tier) {
-            // don't combine these. type union needed for tailwind generation.
-            case 10:
-                return "bg-tier-bg10";
-            case 9:
-                return "bg-tier-bg9";
-            case 8:
-                return "bg-tier-bg8";
-            case 7:
-                return "bg-tier-bg7";
-            case 6:
-                return "bg-tier-bg6";
-            case 5:
-                return "bg-tier-bg5";
-            case 4:
-                return "bg-tier-bg4";
-            case 3:
-                return "bg-tier-bg3";
-            case 2:
-                return "bg-tier-bg2";
-            case 1:
-                return "bg-tier-bg1";
-            default:
-                return "bg-tier-bg0";
-        }
+/**
+ * Tailwind border class for a rarity's color (`@bctb/ui/theme.css`). Spelled out per rarity so
+ * Tailwind's source scan finds every class.
+ */
+export function rarityBorderClass(tag: string | undefined): string {
+    switch (rarityOrdinal(tag)) {
+        case 6:
+            return "border-rarity-6";
+        case 5:
+            return "border-rarity-5";
+        case 4:
+            return "border-rarity-4";
+        case 3:
+            return "border-rarity-3";
+        case 2:
+            return "border-rarity-2";
+        case 1:
+            return "border-rarity-1";
+        default:
+            return "border-rarity-0";
     }
 }
 
@@ -102,36 +30,8 @@ export class Tiers {
 // scripts in scripts/i18n/ pull it in via tsx, where `import.meta.env` is undefined.
 export const ASSET_CDN_BASE = import.meta.env?.VITE_SPRITE_CDN_BASE ?? "https://cdn.brico.app";
 
-export function getAssetURL(path: string, quantity?: number) {
-    if (!path) {
-        return '/assets/Unknown.webp';
-    }
-    // match <path>[,n1,n2,...], used by hex coins
-    const bracketMatch = path.match(/^([/\w]+)(\[(,\d+)+])$/);
-    if (bracketMatch) {
-        const baseName = bracketMatch[1];
-        const bracketNumbers = bracketMatch[2];
-        let quantities: number[] = [];
-        if (bracketNumbers) {
-            quantities = bracketNumbers.split(',').map(n => parseInt(n, 10)).filter(n => !isNaN(n));
-            quantities.sort((a, b) => a - b);
-        }
-        if (!quantity || quantities.length === 0) {
-            path = `${baseName}`;
-        } else {
-            let selected = quantities[0];
-            for (const n of quantities) {
-                if (quantity >= n) {
-                    selected = n;
-                } else {
-                    break;
-                }
-            }
-            path = `${baseName}${selected !== undefined ? selected : ''}`;
-        }
-    }
-    return `${ASSET_CDN_BASE}/sprites/${path}.webp`;
-}
+/** Sprite, frame and badge URLs on the asset CDN; an empty sprite path gives the bundled Unknown sprite. */
+export const assets = createAssetResolver({base: ASSET_CDN_BASE, unknown: "/assets/Unknown.webp"});
 
 export function getBuildingTier(building: BuildingDesc) {
     return Math.max(...building.functions.map(func => func.level), ...[0]);

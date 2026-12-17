@@ -20,7 +20,7 @@
  * Run:  npx tsx scripts/check-item-lists.mjs
  */
 
-import {ContributionLootDesc, EnemyDesc, ItemDesc, ItemListDesc} from "@brico/bitcraft-bindings/types";
+import {ContributionLootDesc, EnemyDesc, ItemDesc, ItemListDesc} from "@bctb/bindings/region/types";
 import {readFileSync} from "node:fs";
 import {dirname, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -49,10 +49,10 @@ const allItems = loadTable("item_desc", ItemDesc);
 const allLoots = loadTable("contribution_loot_desc", ContributionLootDesc);
 const allEnemies = loadTable("enemy_desc", EnemyDesc);
 
-/** @type {Map<number, import("@brico/bitcraft-bindings/types").ItemDesc>} */
+/** @type {Map<number, import("@bctb/bindings/region/types").ItemDesc>} */
 const itemById = new Map(allItems.map(i => [i.id, i]));
 
-/** @type {Map<number, import("@brico/bitcraft-bindings/types").ItemListDesc>} */
+/** @type {Map<number, import("@bctb/bindings/region/types").ItemListDesc>} */
 const listById = new Map(allLists.map(l => [l.id, l]));
 
 console.log(`  ${allLists.length} item lists, ${allItems.length} items\n`);

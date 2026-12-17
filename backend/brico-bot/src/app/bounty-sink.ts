@@ -7,9 +7,9 @@
  * the `AppCache`. Writes are fire-and-forget reducer calls diffed against the stored rows; a failed
  * write is retried on the next tick.
  */
+import type {ClaimMember} from "@bctb/prism-bindings/types";
 import type {DbConnection} from "@brico/bindings/brico-app";
 import type {BountyEntitlementTotal, BountyRuleValue, CraftBountyOverride, LoyaltyRule} from "@brico/bindings/brico-app/types";
-import type {ClaimMember} from "@brico/bindings/prism/types";
 import {ESCROWED_BOUNTY_CURRENCIES} from "@brico/crafts/currencies";
 import {addRatio, bonusFromMultiplier, reduceRatio} from "@brico/crafts/entitlement";
 import type {ClaimAccessFlag, CraftSubject} from "@brico/crafts/filter";
@@ -350,7 +350,7 @@ export function createBountyEngine(app: BricoAppConnection, cache: AppCache, log
     const writtenBonus = new Set<string>();
 
     const liveConnection = (): DbConnection | null => {
-        const conn = app.connection?.connection;
+        const conn = app.live?.conn();
         return conn?.isActive && app.isLive ? conn : null;
     };
 

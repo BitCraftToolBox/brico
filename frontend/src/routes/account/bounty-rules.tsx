@@ -7,6 +7,8 @@
  * very bounty it assigns would be circular) with either a flat ratio+currency or a skill/tier
  * grid, matching `BountyRuleValue`'s shape.
  */
+import {useLiveConnection} from "@bctb/live/solid";
+import {TIERS} from "@bctb/ui";
 import type {BountyRule, BountyRuleValue, GridCell} from "@brico/bindings/brico-app/types";
 import {BOUNTY_CURRENCIES} from "@brico/crafts/currencies";
 import {CLAIM_ACCESS_FLAGS, type FilterField, type FilterNode, matchAll, validateFilter,} from "@brico/crafts/filter";
@@ -37,7 +39,6 @@ import {useLinkedIntegrations} from "~/lib/account/links";
 import {bountyTabs} from "~/lib/account/route-tabs";
 import {useAccount} from "~/lib/account/state";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {Tiers} from "~/lib/bitcraft-utils";
 import {createBountyRules} from "~/lib/crafts/bounty-rules";
 import {describeServerError} from "~/lib/crafts/error-vocab";
 import {claimAccessFlagLabel, currencyData} from "~/lib/crafts/filter-vocab";
@@ -51,13 +52,12 @@ import {compareText} from "~/lib/i18n";
 import {useLabel} from "~/lib/labels";
 import {type PayoutDisplayMode, useSettings} from "~/lib/settings";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
 import {PRISM_SERVER} from "~/lib/spacetime/prism";
 import {cn} from "~/lib/utils";
 
 const DISALLOWED_FIELDS = ["payout", "currency"] as const;
 // skill tiers, not item tiers
-const TIERS = Tiers.tiers.map((p) => p.value).filter(v => v > 0);
+const SKILL_TIERS = TIERS.map((p) => p.value).filter(v => v > 0);
 
 const BITCRAFT_PROVIDER = "bitcraft-rel";
 
@@ -273,7 +273,7 @@ function RuleCard(props: {
             const skill = rowSkills[anchorRow + r];
             if (!skill) return;
             tokens.forEach((token, c) => {
-                const tier = TIERS[anchorCol + c];
+                const tier = SKILL_TIERS[anchorCol + c];
                 if (tier === undefined) return;
                 const ratio = parseRateInput(token, rateMode());
                 next.set(`${skill.id}:${tier}`, ratio ?? "invalid");
@@ -427,14 +427,14 @@ function RuleCard(props: {
                             <table class="text-xs">
                                 <thead class="sticky top-0 bg-background">
                                     <tr class="h-8">
-                                        <For each={TIERS}>{tier => <th class="p-1"><TierIcon tier={tier}/></th>}</For>
+                                        <For each={SKILL_TIERS}>{tier => <th class="p-1"><TierIcon tier={tier}/></th>}</For>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <For each={skills()}>
                                         {(skill, rowIndex) => (
                                             <tr class="h-8">
-                                                <For each={TIERS}>
+                                                <For each={SKILL_TIERS}>
                                                     {(tier, colIndex) => {
                                                         const key = `${skill.id}:${tier}`;
                                                         // A live accessor, not a precomputed value — `<For>`'s per-item callback only runs once per
@@ -499,8 +499,8 @@ export default function BountyRulesPage() {
     const label = useLabel();
     const {isLoggedIn, login} = useAccount();
     const {links} = useLinkedIntegrations();
-    const bricoConn = useConnection(BRICO_APP_SERVER);
-    const prismConn = useConnection(PRISM_SERVER);
+    const bricoConn = useLiveConnection(BRICO_APP_SERVER);
+    const prismConn = useLiveConnection(PRISM_SERVER);
     const {rules, upsert, remove, reorder} = createBountyRules();
     const [drafting, setDrafting] = createSignal(false);
 

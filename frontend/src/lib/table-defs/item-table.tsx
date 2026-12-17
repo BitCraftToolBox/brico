@@ -1,4 +1,4 @@
-import {CsvStatEntry, ItemDesc} from "@brico/bitcraft-bindings/types";
+import {CsvStatEntry, ItemDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {ItemIcon} from "~/components/shared/GameIcon";

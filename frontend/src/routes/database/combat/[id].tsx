@@ -1,4 +1,4 @@
-import {BuffEffect, WeaponTypeDesc} from "@brico/bitcraft-bindings/types";
+import {BuffEffect, WeaponTypeDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {useParams} from "@solidjs/router";
 import {createMemo, Show} from "solid-js";
@@ -105,7 +105,7 @@ export default function CombatDetail() {
 
             ]}
             rawData={action()}
-            spacetimeTable={BitCraftTables.CombatActionDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.CombatActionDesc.name}
             objectId={action()?.id}
             tabs={[
                 {id: "self-buffs", label: msg`Self Buffs`, count: selfBuffs().length, content: () => <BuffTable data={selfBuffs()}/>},

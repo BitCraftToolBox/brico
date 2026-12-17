@@ -1,4 +1,4 @@
-import {ProbabilisticItemStack, TerraformRecipeDesc} from "@brico/bitcraft-bindings/types";
+import {ProbabilisticItemStack, TerraformRecipeDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {CellContext} from "@tanstack/solid-table";
 import {JSX} from "solid-js";

@@ -1,9 +1,10 @@
 /**
- * escrow-cache.ts — the `brico-app` escrow, transfer-intent and Stelo wallet tables, mirrored from
- * row callbacks. Kept apart from `AppCache` because only the Stelo step reads it; `version` tells
+ * escrow-cache.ts — the `brico-app` escrow, transfer-intent and Stelo wallet tables, mirrored through
+ * its feeds. Kept apart from `AppCache` because only the Stelo step reads it; `version` tells
  * that step whether anything moved since it last ran.
  */
-import type {DbConnection} from "@brico/bindings/brico-app";
+import {keyedFeed, type TableFeed} from "@bctb/live";
+import {tables} from "@brico/bindings/brico-app";
 import type {
     BountyEscrowJournal,
     BountyEscrowPool,
@@ -23,7 +24,7 @@ import type {
 } from "@brico/bindings/brico-app/types";
 import type {Identity} from "spacetimedb";
 
-import {keyedFeed, type TableFeed} from "../spacetime/feed.ts";
+import {bindFeed, type FeedBinding} from "./app-cache.ts";
 
 export const walletKey = (payer: Identity, currency: string, fundingAccountId: bigint) =>
     `${payer.toHexString()}:${currency}:${fundingAccountId}`;
@@ -62,6 +63,7 @@ export interface EscrowState {
     readonly fundingTargets: ReadonlyMap<string, DiscordFundingNotifyTarget>;
 }
 
+/** Each feed's `reset` replaces that table's rows. */
 export interface EscrowCache {
     readonly craftBountyEscrow: TableFeed<CraftBountyEscrow>;
     readonly escrowWallet: TableFeed<BountyEscrowWallet>;
@@ -78,7 +80,6 @@ export interface EscrowCache {
     readonly steloWalletStatus: TableFeed<SteloWalletStatus>;
     readonly fundingNotifyTrigger: TableFeed<FundingNotifyTrigger>;
     readonly discordFundingNotifyTarget: TableFeed<DiscordFundingNotifyTarget>;
-    load(conn: DbConnection): void;
     readonly state: EscrowState;
     /** Incremented on every change. */
     readonly version: number;
@@ -136,53 +137,53 @@ export function createEscrowCache(): EscrowCache {
         bump();
     };
 
+    /** A feed for a table held in `map` under `key`. */
+    const mapFeed = <T, K>(map: Map<K, T>, key: (row: T) => K): TableFeed<T> => keyedFeed(
+        key,
+        row => (map.set(key(row), row), bump()),
+        row => (map.delete(key(row)), bump()),
+        () => (map.clear(), bump()),
+    );
+
     const cache: EscrowCache = {
-        craftBountyEscrow: {insert: setEscrow, update: (_before, after) => setEscrow(after), delete: removeEscrow},
-        escrowWallet: keyedFeed(walletOf, row => (escrowWallets.set(walletOf(row), row), bump()), row => (escrowWallets.delete(walletOf(row)), bump())),
-        escrowPool: keyedFeed(poolOf, row => (pools.set(poolOf(row), row), bump()), row => (pools.delete(poolOf(row)), bump())),
+        craftBountyEscrow: {
+            insert: setEscrow,
+            update: (_before, after) => setEscrow(after),
+            delete: removeEscrow,
+            reset: rows => {
+                openEscrows.clear();
+                for (const row of rows) setEscrow(row);
+                bump();
+            },
+        },
+        escrowWallet: mapFeed(escrowWallets, walletOf),
+        escrowPool: mapFeed(pools, poolOf),
         // Journal rows are insert-only; the running balance is all that is kept.
         escrowJournal: {
             insert: row => (journalBalance.set(row.currency, (journalBalance.get(row.currency) ?? 0n) + row.amount), bump()),
             update: () => {},
             delete: () => {},
+            reset: rows => {
+                journalBalance.clear();
+                for (const row of rows) cache.escrowJournal.insert(row);
+                bump();
+            },
         },
-        steloTransfer: keyedFeed(row => row.id, row => (transfers.set(row.id, row), bump()), row => (transfers.delete(row.id), bump())),
-        linkedIntegration: keyedFeed(row => row.id, setLink, row => (steloLinks.delete(row.id), bump())),
-        steloWallet: keyedFeed(row => row.linkId, row => (steloWallets.set(row.linkId, row), bump()), row => (steloWallets.delete(row.linkId), bump())),
-        steloReceivingWallet: keyedFeed(receivingOf, row => (receivingWallets.set(receivingOf(row), row), bump()), row => (receivingWallets.delete(receivingOf(row)), bump())),
-        integrationLinkRequest: keyedFeed(row => row.code, setRequest, row => (linkRequests.delete(row.code), bump())),
-        craftBountyFunding: keyedFeed(row => row.craftId, row => (fundingRows.set(row.craftId, row), bump()), row => (fundingRows.delete(row.craftId), bump())),
-        steloWalletStatus: keyedFeed(row => row.linkId, row => (walletStatuses.set(row.linkId, row), bump()), row => (walletStatuses.delete(row.linkId), bump())),
-        fundingNotifyTrigger: keyedFeed(row => row.id, setTrigger, row => (fundingTriggers.delete(row.id), bump())),
-        discordFundingNotifyTarget: keyedFeed(row => row.id, setTarget, row => (fundingTargets.delete(row.id), bump())),
-        currencyPolicy: keyedFeed(row => row.currency, row => (policies.set(row.currency, row), bump()), row => (policies.delete(row.currency), bump())),
+        steloTransfer: mapFeed(transfers, row => row.id),
+        linkedIntegration: keyedFeed(row => row.id, setLink, row => (steloLinks.delete(row.id), bump()), () => (steloLinks.clear(), bump())),
+        steloWallet: mapFeed(steloWallets, row => row.linkId),
+        steloReceivingWallet: mapFeed(receivingWallets, receivingOf),
+        integrationLinkRequest: keyedFeed(row => row.code, setRequest, row => (linkRequests.delete(row.code), bump()), () => (linkRequests.clear(), bump())),
+        craftBountyFunding: mapFeed(fundingRows, row => row.craftId),
+        steloWalletStatus: mapFeed(walletStatuses, row => row.linkId),
+        fundingNotifyTrigger: keyedFeed(row => row.id, setTrigger, row => (fundingTriggers.delete(row.id), bump()), () => (fundingTriggers.clear(), bump())),
+        discordFundingNotifyTarget: keyedFeed(row => row.id, setTarget, row => (fundingTargets.delete(row.id), bump()), () => (fundingTargets.clear(), bump())),
+        currencyPolicy: mapFeed(policies, row => row.currency),
         payoutSchedule: {
             insert: row => ((schedule = row), bump()),
             update: (_before, after) => ((schedule = after), bump()),
             delete: () => ((schedule = undefined), bump()),
-        },
-
-        load(conn) {
-            for (const map of [openEscrows, escrowWallets, pools, journalBalance, transfers, steloLinks, steloWallets, receivingWallets, linkRequests, fundingRows, walletStatuses, fundingTriggers, fundingTargets, policies] as Map<unknown, unknown>[]) {
-                map.clear();
-            }
-            const {db} = conn;
-            for (const row of db.allCraftBountyEscrow.iter()) setEscrow(row);
-            for (const row of db.allBountyEscrowWallet.iter()) escrowWallets.set(walletOf(row), row);
-            for (const row of db.allBountyEscrowPool.iter()) pools.set(poolOf(row), row);
-            for (const row of db.allBountyEscrowJournal.iter()) cache.escrowJournal.insert(row);
-            for (const row of db.allSteloTransfer.iter()) transfers.set(row.id, row);
-            for (const row of db.allLinkedIntegration.iter()) setLink(row);
-            for (const row of db.allSteloWallet.iter()) steloWallets.set(row.linkId, row);
-            for (const row of db.allSteloReceivingWallet.iter()) receivingWallets.set(receivingOf(row), row);
-            for (const row of db.allIntegrationLinkRequest.iter()) setRequest(row);
-            for (const row of db.allCraftBountyFunding.iter()) fundingRows.set(row.craftId, row);
-            for (const row of db.allSteloWalletStatus.iter()) walletStatuses.set(row.linkId, row);
-            for (const row of db.allFundingNotifyTrigger.iter()) setTrigger(row);
-            for (const row of db.allDiscordFundingNotifyTarget.iter()) setTarget(row);
-            for (const row of db.steloCurrencyPolicy.iter()) policies.set(row.currency, row);
-            schedule = [...db.steloPayoutSchedule.iter()][0];
-            bump();
+            reset: rows => ((schedule = [...rows][0]), bump()),
         },
 
         state: {
@@ -209,4 +210,25 @@ export function createEscrowCache(): EscrowCache {
         },
     };
     return cache;
+}
+
+/** Every table `cache` mirrors, with the feed for it. */
+export function escrowFeeds(cache: EscrowCache): FeedBinding[] {
+    return [
+        bindFeed(tables.allCraftBountyEscrow, cache.craftBountyEscrow),
+        bindFeed(tables.allBountyEscrowWallet, cache.escrowWallet),
+        bindFeed(tables.allBountyEscrowPool, cache.escrowPool),
+        bindFeed(tables.allBountyEscrowJournal, cache.escrowJournal),
+        bindFeed(tables.allSteloTransfer, cache.steloTransfer),
+        bindFeed(tables.allLinkedIntegration, cache.linkedIntegration),
+        bindFeed(tables.allSteloWallet, cache.steloWallet),
+        bindFeed(tables.allSteloReceivingWallet, cache.steloReceivingWallet),
+        bindFeed(tables.allIntegrationLinkRequest, cache.integrationLinkRequest),
+        bindFeed(tables.allCraftBountyFunding, cache.craftBountyFunding),
+        bindFeed(tables.allSteloWalletStatus, cache.steloWalletStatus),
+        bindFeed(tables.allFundingNotifyTrigger, cache.fundingNotifyTrigger),
+        bindFeed(tables.allDiscordFundingNotifyTarget, cache.discordFundingNotifyTarget),
+        bindFeed(tables.steloCurrencyPolicy, cache.currencyPolicy),
+        bindFeed(tables.steloPayoutSchedule, cache.payoutSchedule),
+    ];
 }

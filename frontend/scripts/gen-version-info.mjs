@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import {execSync} from "node:child_process";
-import {writeFileSync} from "node:fs";
+import {existsSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 
@@ -14,7 +14,17 @@ function escapeString(value) {
     return JSON.stringify(value);
 }
 
+/** The data version: `manifest.json`'s tag (written by automata), else derived from the data repo's commit dates. */
 function resolveCurrentTag() {
+    const manifestPath = join(bsatnPath, "manifest.json");
+    if (existsSync(manifestPath)) {
+        try {
+            const tag = JSON.parse(readFileSync(manifestPath, "utf8")).tag;
+            if (typeof tag === "string" && tag) return tag;
+        } catch {
+            // fall through to the commit log
+        }
+    }
     try {
         const raw = execSync(`git -C "${bsatnPath}" --no-pager log --pretty=%s`, {
             encoding: "utf8",

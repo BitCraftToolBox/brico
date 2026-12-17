@@ -74,7 +74,7 @@ export function createDiscordNotificationSink(options: DiscordNotificationSinkOp
     const log = options.log.child("notify");
     return event => {
         if (event.watch.owner === null || event.watch.filterId === null) return;
-        const conn = options.app.connection?.connection;
+        const conn = options.app.live?.conn();
         if (!conn?.isActive) return;
 
         const accountIdentity = Identity.fromString(event.watch.owner);
@@ -153,7 +153,7 @@ async function sendNotification(
         notificationsTotal.inc({sink: "discord", kind: event.kind, outcome: isGone(cause) ? "detached" : "failed"});
         if (isGone(cause)) {
             log.warn("notify sink channel no longer accessible; removing sink", {sink: sink.id, channel: sink.channelId});
-            const conn = options.app.connection?.connection;
+            const conn = options.app.live?.conn();
             if (conn?.isActive) {
                 await timeReducerCall(
                     "detach_discord_notify_sink",

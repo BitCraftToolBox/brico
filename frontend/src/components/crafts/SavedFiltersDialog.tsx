@@ -12,6 +12,7 @@
  * link is backed by the account-owned `saved_craft_filter` row server-side) turned into a share
  * code via `createSharedFilters`.
  */
+import {useLiveConnection} from "@bctb/live/solid";
 import type {ReadSharedFiltersResult} from "@brico/bindings/brico-app/types";
 import {type FilterField, type FilterNode, type FilterValue, parseFilter, validateFilter} from "@brico/crafts/filter";
 import {msg, plural, t} from "@lingui/core/macro";
@@ -38,7 +39,6 @@ import {trackUILocale} from "~/lib/i18n";
 import {useLabel} from "~/lib/labels";
 import {type CraftWatchTriggers, SavedCraftFilter, useSettings} from "~/lib/settings";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
 import {cn, downloadTextFile, useCopy} from "~/lib/utils";
 
 export type FilterExport = {name: string; filter: FilterNode};
@@ -210,7 +210,7 @@ export function SavedFiltersDialog(props: {
     const {_} = useLingui();
     const label = useLabel();
     const {isLoggedIn} = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
 
     const {savedCraftFilters, setSavedCraftFilters, craftFilterWatches, setCraftFilterWatches} = useSettings();
     const setWatchFor = (id: string, next: CraftWatchTriggers) => {

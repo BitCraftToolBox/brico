@@ -1,5 +1,5 @@
 # Keeps the build context small for `docker build -f backend/brico-bot/Dockerfile .` — the
-# Dockerfile only COPYs package.json/package-lock.json, common/{bindings,crafts,bitcraft-bindings}
+# Dockerfile only COPYs package.json/package-lock.json, common/{bindings,crafts}, kit/packages
 # and backend/brico-bot, but everything else in the repo still gets sent to the Docker daemon as
 # build context unless excluded here.
 .git

@@ -1,4 +1,4 @@
-import {CollectibleDesc} from "@brico/bitcraft-bindings/types";
+import {CollectibleDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {useParams} from "@solidjs/router";
 import {createMemo, Show} from "solid-js";
@@ -62,7 +62,7 @@ export default function PremiumItemDetail() {
                 {label: msg`Sort Priority`, value: item()?.sortingPriority},
             ]}
             rawData={item()}
-            spacetimeTable={BitCraftTables.PremiumItemDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.PremiumItemDesc.name}
             objectId={item()?.id}
             tabs={[
                 {

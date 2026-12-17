@@ -24,7 +24,7 @@ import {createLinkStateStore, type LinkStateStore} from "./auth/link-state-store
 import type {OidcClient} from "./auth/oidc-client.ts";
 import {codeChallengeS256, generateCodeVerifier, generateState} from "./auth/pkce.ts";
 import type {IconRenderer} from "./discord/icon-composite.ts";
-import {type ItemIconIndex, itemIconKey} from "./game-data/item-icons.ts";
+import {type IconKind, type ItemIconIndex, itemIconKey} from "./game-data/item-icons.ts";
 import type {Logger} from "./log.ts";
 import {registry} from "./metrics.ts";
 
@@ -251,7 +251,7 @@ export function createLinkHttpServer(options: LinkHttpServerOptions): LinkHttpSe
 
     const iconPathPattern = /^\/icons\/(item|cargo)\/(\d+)\.webp$/;
 
-    async function handleIcon(shape: "item" | "cargo", id: number, res: ServerResponse): Promise<void> {
+    async function handleIcon(shape: IconKind, id: number, res: ServerResponse): Promise<void> {
         const facts = options.icons.index.get(itemIconKey(shape, id));
         if (!facts) return sendText(res, 404, "unknown icon");
         try {
@@ -293,7 +293,7 @@ export function createLinkHttpServer(options: LinkHttpServerOptions): LinkHttpSe
 
         const iconMatch = req.method === "GET" ? iconPathPattern.exec(url.pathname) : null;
         if (iconMatch) {
-            handleIcon(iconMatch[1] as "item" | "cargo", Number(iconMatch[2]), res).catch(cause => {
+            handleIcon(iconMatch[1] as IconKind, Number(iconMatch[2]), res).catch(cause => {
                 options.log.error("icon route threw", {path: url.pathname, error: describeError(cause)});
                 if (!res.headersSent) sendText(res, 500, "internal error");
             });
