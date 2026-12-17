@@ -8,7 +8,7 @@ msgstr ""
 "Language: zh\n"
 "Project-Id-Version: brico\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-04 13:52\n"
+"PO-Revision-Date: 2026-12-11 20:27\n"
 "Last-Translator: \n"
 "Language-Team: Chinese Simplified\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
@@ -559,6 +559,10 @@ msgstr "知识卷轴"
 msgid "Any manually applied column sort will override this."
 msgstr ""
 
+#: src/routes/database/deployable/[id].tsx
+msgid "Can Walk on Land"
+msgstr ""
+
 #: src/components/comments/admin/AdminCommentList.tsx
 #: src/components/comments/admin/AdminCommentRow.tsx
 #: src/components/comments/admin/AdminLayout.tsx
@@ -937,6 +941,7 @@ msgstr ""
 
 #: src/lib/table-defs/cargo-table.tsx
 #: src/lib/table-utils/detail-tab-builders.tsx
+#: src/routes/database/cargo/[id].tsx
 #: src/routes/database/claim-research/[id].tsx
 msgid "Supplies"
 msgstr ""
@@ -2679,6 +2684,7 @@ msgstr ""
 #: src/components/crafts/craft-columns.tsx
 #: src/components/crafts/QuickFilterGrid.tsx
 #: src/lib/crafts/filter-vocab.ts
+#: src/routes/database/building/[id].tsx
 #: src/routes/tools/crafts/[id].tsx
 #: src/routes/tools/crafts/claim/[id].tsx
 msgid "Claim"
@@ -3343,6 +3349,10 @@ msgstr "速度"
 
 #: src/routes/account/loyalty.tsx
 msgid "No loyalty rewards yet."
+msgstr ""
+
+#: src/routes/database/deployable/[id].tsx
+msgid "Can Swim"
 msgstr ""
 
 #: src/routes/database/combat/[id].tsx
