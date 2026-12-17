@@ -37,6 +37,8 @@ jobs:
         with:
           ref: preview
           token: ${{ secrets.GH_TOKEN }}
+          # lingui.config.ts imports @bctb/i18n from the kit submodule.
+          submodules: recursive
 
       - uses: actions/setup-node@v4
         with:
