@@ -14,6 +14,7 @@ import {ComponentType} from "discord-api-types/v10";
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import type {RecipeDisplayIndex} from "../game-data/recipes.ts";
+import type {BuildingTierIndex} from "../game-data/buildings.ts";
 import type {SkillNameIndex} from "../game-data/skills.ts";
 import type {CraftRow} from "../relay/subject.ts";
 import type {DiscordWatchDisplayContentValue} from "./display-format.ts";
@@ -51,6 +52,7 @@ function row(overrides: Partial<CraftRow> = {}): CraftRow {
         regionId: 14,
         regionName: "Lumethis (R14)",
         recipeId: 7,
+        buildingDescId: 5,
         count: 1,
         claimName: null,
         ownerName: null,
@@ -79,6 +81,7 @@ const BOT_HTTP_BASE_URL = "https://bot.brico.app";
 const ASSET_CDN_BASE = "https://cdn.brico.app";
 const FRONTEND_ORIGIN = "https://brico.app";
 const NO_SKILLS: SkillNameIndex = new Map();
+const BUILDING_TIERS: BuildingTierIndex = new Map([[5, 4]]);
 
 function build(
     content: DiscordWatchDisplayContentValue,
@@ -96,6 +99,7 @@ function build(
         totalMatches,
         recipeNames,
         NO_SKILLS,
+        BUILDING_TIERS,
         FRONTEND_ORIGIN,
         BOT_HTTP_BASE_URL,
         ASSET_CDN_BASE,
@@ -188,6 +192,13 @@ test("buildDisplayComponents shows a placeholder text display for no matches", (
     const components = build(PRESETS_CONTENT, "compact", [], 0);
     const texts = components.filter((c): c is APITextDisplayComponent => c.type === ComponentType.TextDisplay);
     assert.ok(texts.some(t => t.content.includes("No matching crafts right now")));
+});
+
+test("the Owner/Location preset shows the craft's station tier, or a dash when the building is unknown", () => {
+    const content: DiscordWatchDisplayContentValue = {tag: "Presets", value: {presets: ["ownerLocation"]}};
+    const text = (r: CraftRow) => ((build(content, "compact", [r], 1)[1] as APITextDisplayComponent).content);
+    assert.match(text(row({ownerName: "Vasus", claimName: "Notsolis"})), /Vasus · Notsolis \(R14\) · T4 Station/);
+    assert.match(text(row({buildingDescId: 999})), /\(R14\) · —/);
 });
 
 test("buildDisplayComponents' header names the filter and reports the shown count", () => {

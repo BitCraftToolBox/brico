@@ -13,6 +13,7 @@ import {Identity} from "spacetimedb";
 
 import type {BricoAppConnection} from "../app/connection.ts";
 import type {MatchEvent, MatchSink} from "../bridge.ts";
+import type {BuildingTierIndex} from "../game-data/buildings.ts";
 import type {RecipeDisplayIndex} from "../game-data/recipes.ts";
 import type {SkillNameIndex} from "../game-data/skills.ts";
 import type {Logger} from "../log.ts";
@@ -24,6 +25,7 @@ export interface DiscordNotificationSinkOptions {
     rest: REST;
     recipeNames: RecipeDisplayIndex;
     skillNames: SkillNameIndex;
+    buildingTiers: BuildingTierIndex;
     /** The brico web app's origin, which craft links point into. */
     frontendOrigin: string;
     log: Logger;
@@ -125,6 +127,7 @@ async function sendNotification(
         claimName: craft?.claimName ?? null,
         regionId: craft?.regionId ?? 0,
         tier: craft?.subject.tier ?? null,
+        stationTier: craft ? (options.buildingTiers.get(craft.buildingDescId) ?? null) : null,
         skillName,
         effortTotal: craft?.subject.effortTotal ?? 0,
         effortRemaining: craft?.subject.effortRemaining ?? 0,

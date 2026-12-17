@@ -32,6 +32,7 @@ import {createDiscordRestClient} from "./discord/rest-client.ts";
 import {syncAllGuildCommands} from "./discord/sync-guild-commands.ts";
 import {loadItemIconIndex} from "./game-data/item-icons.ts";
 import {loadRecipeDisplayIndex, loadRecipeIndex} from "./game-data/recipes.ts";
+import {loadBuildingTierIndex} from "./game-data/buildings.ts";
 import {loadSkillNameIndex} from "./game-data/skills.ts";
 import {createGameDataStore} from "./game-data/store.ts";
 import {createLinkHttpServer} from "./http-server.ts";
@@ -72,6 +73,7 @@ async function main(): Promise<void> {
     const recipeNames = await loadRecipeDisplayIndex(gameData);
 
     const skillNames = await loadSkillNameIndex(gameData);
+    const buildingTiers = await loadBuildingTierIndex(gameData);
 
     // Backs `GET /icons/:shape/:id.webp`.
     const itemIcons = await loadItemIconIndex(gameData);
@@ -229,6 +231,7 @@ async function main(): Promise<void> {
             rest: discordRest,
             recipeNames,
             skillNames,
+            buildingTiers,
             frontendOrigin: new URL(config.linkReturnUrl).origin,
             botHttpBaseUrl: config.httpBaseUrl,
             assetCdnBase: config.assetCdnBase,
@@ -243,6 +246,7 @@ async function main(): Promise<void> {
             rest: discordRest,
             recipeNames,
             skillNames,
+            buildingTiers,
             frontendOrigin: new URL(config.linkReturnUrl).origin,
             log: log.child("discord"),
         })

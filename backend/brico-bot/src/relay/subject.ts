@@ -25,6 +25,7 @@ export interface CraftRow {
     regionId: number;
     regionName: string;
     recipeId: number;
+    buildingDescId: number;
     count: number;
     claimName: string | null;
     ownerName: string | null;
@@ -87,6 +88,7 @@ export function buildRow(craft: CraftMeta, inputs: RowInputs, recipes: RecipeInd
         ownerEntityId: craft.ownerEntityId,
         regionId: craft.regionId,
         recipeId: craft.recipeId,
+        buildingDescId: craft.buildingDescId,
         count: craft.count,
         firstSeenMs: craft.firstSeen.toMillis(),
         subject,

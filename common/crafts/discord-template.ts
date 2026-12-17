@@ -13,6 +13,8 @@ export interface DiscordTemplateContext {
     claimName: string | null;
     regionId: number;
     tier: number | null;
+    /** Tier of the building the craft is on, or `null` if unknown. */
+    stationTier: number | null;
     skillName: string | null;
     effortTotal: number;
     effortRemaining: number;
@@ -43,6 +45,7 @@ const TOKENS: Record<string, TokenResolver> = {
     claim: ctx => ctx.claimName ?? DASH,
     "region:short": ctx => `(R${ctx.regionId})`,
     "tier:short": ctx => (ctx.tier !== null ? `T${ctx.tier}` : DASH),
+    "station:short": ctx => (ctx.stationTier !== null ? `T${ctx.stationTier} Station` : DASH),
     skill: ctx => ctx.skillName ?? DASH,
     "remaining:short": ctx => formatCompact(ctx.effortRemaining),
     "progress:percent": ctx => {

@@ -11,6 +11,7 @@ import type {APIActionRowComponent, APIButtonComponentWithURL, APIContainerCompo
 import {ButtonStyle, ComponentType} from "discord-api-types/v10";
 
 import {compiledFilter} from "../compiled-filter.ts";
+import type {BuildingTierIndex} from "../game-data/buildings.ts";
 import type {RecipeDisplayIndex, RecipeDisplayInfo, RecipeIconRef} from "../game-data/recipes.ts";
 import type {SkillNameIndex} from "../game-data/skills.ts";
 import {type CraftRow, rowFor} from "../relay/subject.ts";
@@ -76,7 +77,14 @@ export function selectDisplayRows(
 }
 
 /** Displays ping nobody, so `mentionText` is null. */
-function templateContextFor(row: CraftRow, info: RecipeDisplayInfo | undefined, skillNames: SkillNameIndex, frontendOrigin: string, filterName: string) {
+function templateContextFor(
+    row: CraftRow,
+    info: RecipeDisplayInfo | undefined,
+    skillNames: SkillNameIndex,
+    buildingTiers: BuildingTierIndex,
+    frontendOrigin: string,
+    filterName: string,
+) {
     return {
         recipeName: info?.name ?? `Recipe #${row.recipeId}`,
         craftId: row.id,
@@ -85,6 +93,7 @@ function templateContextFor(row: CraftRow, info: RecipeDisplayInfo | undefined, 
         claimName: row.claimName,
         regionId: row.regionId,
         tier: row.subject.tier,
+        stationTier: buildingTiers.get(row.buildingDescId) ?? null,
         skillName: row.subject.skill !== null ? (skillNames.get(row.subject.skill) ?? null) : null,
         effortTotal: row.subject.effortTotal,
         effortRemaining: row.subject.effortRemaining,
@@ -102,11 +111,12 @@ function renderRow(
     template: string,
     recipeNames: RecipeDisplayIndex,
     skillNames: SkillNameIndex,
+    buildingTiers: BuildingTierIndex,
     frontendOrigin: string,
     filterName: string,
 ): {text: string; info: RecipeDisplayInfo | undefined} {
     const info = recipeNames.get(row.recipeId);
-    return {text: renderDiscordTemplate(template, templateContextFor(row, info, skillNames, frontendOrigin, filterName)), info};
+    return {text: renderDiscordTemplate(template, templateContextFor(row, info, skillNames, buildingTiers, frontendOrigin, filterName)), info};
 }
 
 /** Icon URL from the bot's `/icons/:shape/:id.webp` route, or the CDN's "Unknown" sprite when the recipe has no output. */
@@ -165,6 +175,7 @@ export function buildDisplayComponents(
     totalMatches: number,
     recipeNames: RecipeDisplayIndex,
     skillNames: SkillNameIndex,
+    buildingTiers: BuildingTierIndex,
     frontendOrigin: string,
     botHttpBaseUrl: string,
     assetCdnBase: string,
@@ -192,7 +203,7 @@ export function buildDisplayComponents(
         let used = headerReserve + footerReserve;
         const included: string[] = [];
         for (const row of rows) {
-            const {text} = renderRow(row, template, recipeNames, skillNames, frontendOrigin, filterName);
+            const {text} = renderRow(row, template, recipeNames, skillNames, buildingTiers, frontendOrigin, filterName);
             const addition = (included.length > 0 ? ROW_SEPARATOR.length : 0) + text.length;
             if (used + addition > MESSAGE_CHAR_BUDGET) break;
             included.push(text);
@@ -206,7 +217,7 @@ export function buildDisplayComponents(
         const containers: APIContainerComponent[] = [];
         for (const row of rows) {
             if (usedComponents + SIMPLE_COMPONENTS_PER_ROW > MESSAGE_COMPONENT_BUDGET) break;
-            const {text} = renderRow(row, template, recipeNames, skillNames, frontendOrigin, filterName);
+            const {text} = renderRow(row, template, recipeNames, skillNames, buildingTiers, frontendOrigin, filterName);
             if (usedChars + text.length > MESSAGE_CHAR_BUDGET) break;
             const tier = row.subject.tier;
             containers.push({
@@ -225,7 +236,7 @@ export function buildDisplayComponents(
         const sections: APISectionComponent[] = [];
         for (const row of rows) {
             if (usedComponents + ICON_COMPONENTS_PER_ROW > MESSAGE_COMPONENT_BUDGET) break;
-            const {text, info} = renderRow(row, template, recipeNames, skillNames, frontendOrigin, filterName);
+            const {text, info} = renderRow(row, template, recipeNames, skillNames, buildingTiers, frontendOrigin, filterName);
             if (usedChars + text.length > MESSAGE_CHAR_BUDGET) break;
             sections.push({
                 type: ComponentType.Section,

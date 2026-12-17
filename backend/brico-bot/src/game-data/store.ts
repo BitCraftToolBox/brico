@@ -1,5 +1,5 @@
 /** store.ts — the static BitCraft tables the bot reads, decoded once from offline BSATN on disk. */
-import {CargoDesc, CraftingRecipeDesc, ItemDesc, SkillDesc} from "@bctb/bindings/region/types";
+import {BuildingDesc, CargoDesc, CraftingRecipeDesc, ItemDesc, SkillDesc} from "@bctb/bindings/region/types";
 import {bsatn, createStaticStore, defineTable, type StaticStore} from "@bctb/static-data";
 import {fsSource} from "@bctb/static-data/node";
 
@@ -10,6 +10,7 @@ export const GameTables = {
     cargo: defineTable<CargoDesc>("cargo_desc", CargoDesc),
     craftingRecipe: defineTable<CraftingRecipeDesc>("crafting_recipe_desc", CraftingRecipeDesc),
     skill: defineTable<SkillDesc>("skill_desc", SkillDesc),
+    building: defineTable<BuildingDesc>("building_desc", BuildingDesc),
 };
 
 /** One store per process: each table is read and decoded once, however many indexes use it. */
