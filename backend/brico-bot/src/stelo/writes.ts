@@ -71,7 +71,7 @@ export interface SteloWrites {
 /** The writes over the live `brico-app` connection; each rejects if the connection is down. */
 export function createSteloWrites(app: BricoAppConnection, refPrefix: string): SteloWrites {
     const conn = () => {
-        const live = app.connection?.connection;
+        const live = app.live?.conn();
         if (!live?.isActive || !app.isLive) throw new Error("unavailable: brico-app connection is not live");
         return live;
     };

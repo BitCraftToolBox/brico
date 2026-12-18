@@ -1,10 +1,10 @@
-import {ItemStack, TravelerTaskDesc} from "@brico/bitcraft-bindings/types";
+import {ItemStack, TravelerTaskDesc} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
 import {msg} from "@lingui/core/macro";
 import {CellContext} from "@tanstack/solid-table";
 import {Show} from "solid-js";
 import {ItemStackArray} from "~/components/shared/ItemStacks";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {sourceRow} from "~/lib/data-translation";
 import {SkillLinkById} from "~/lib/game-links";
 import {gameText} from "~/lib/labels";
 import {BitCraftToDataDef} from "~/lib/table-utils/base";

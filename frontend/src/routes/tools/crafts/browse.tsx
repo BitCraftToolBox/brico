@@ -11,6 +11,7 @@
  * `FilterBuilder`, and the faceted row models would re-derive per-column facets over a few
  * thousand rows twice a second for nothing.
  */
+import {useLiveConnection} from "@bctb/live/solid";
 import {
     CLAIM_ACCESS_FLAGS,
     compileFilter,
@@ -73,7 +74,6 @@ import {useLabel} from "~/lib/labels";
 import {useNotifications} from "~/lib/notifications/state";
 import {type CraftWatchTriggers, type SavedCraftFilter, useSettings} from "~/lib/settings";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
 import {cn, useCopy} from "~/lib/utils";
 
 const PAGE_HREF = "/tools/crafts/browse";
@@ -250,7 +250,7 @@ export default function CraftBrowser() {
     // Anonymous connection already opened for `bountyAssignments` above; this waits for that to be
     // `active()` before redeeming. Param is then stripped immediately to prevent re-reads on navigation.
     const [searchParams, setSearchParams] = useSearchParams();
-    const shareConn = useConnection(BRICO_APP_SERVER);
+    const shareConn = useLiveConnection(BRICO_APP_SERVER);
     createEffect(() => {
         const code = searchParams.share;
         const active = shareConn.active();

@@ -7,6 +7,8 @@
  * Filters are reconciled before triggers within one pass: the trigger reducer requires its saved
  * filter to exist server-side, and calls on one connection are processed in send order.
  */
+import {wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
 import type {CraftFilterNotifyTrigger, SavedCraftFilter as RemoteSavedCraftFilter} from "@brico/bindings/brico-app/types";
 import {type FilterNode, parseFilter} from "@brico/crafts/filter";
@@ -18,8 +20,7 @@ import {useAccount} from "~/lib/account/state";
 import {describeServerError} from "~/lib/crafts/error-vocab";
 import {reconcile, type RemoteEntityRow, type SyncMetaMap} from "~/lib/crafts/filter-sync-merge";
 import {type CraftWatchTriggers, type SavedCraftFilter, useSettings} from "~/lib/settings";
-import {BRICO_APP_SERVER, bricoAppTable} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
 
 const FILTER_SYNC_META_KEY = "brico:crafts:filter-sync-meta";
 const TOAST_TRIGGER_SYNC_META_KEY = "brico:crafts:toast-trigger-sync-meta";
@@ -99,7 +100,7 @@ export function FilterSyncProvider(props: {children: JSX.Element}) {
         savedCraftFilters, setSavedCraftFilters,
         craftFilterWatches, setCraftFilterWatches,
     } = useSettings();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
 
     const [lastError, setLastError] = createSignal<string | null>(null);
 
@@ -137,7 +138,7 @@ export function FilterSyncProvider(props: {children: JSX.Element}) {
         const filterResult = reconcile({
             localContent: localFilters,
             syncMeta: filterSyncMeta!,
-            remote: remoteFiltersFrom(active.db.mySavedCraftFilter.iter()),
+            remote: remoteFiltersFrom(conn.rows(tables.mySavedCraftFilter)),
             nowMs,
         });
         filterSyncMeta = filterResult.syncMeta;
@@ -174,7 +175,7 @@ export function FilterSyncProvider(props: {children: JSX.Element}) {
         }
 
         // --- Toast triggers (after filters, see file header) ---
-        const {remote: toastRemote, remoteIdByKey: toastIdByFilterId} = remoteToastTriggersFrom(active.db.myCraftFilterNotifyTrigger.iter());
+        const {remote: toastRemote, remoteIdByKey: toastIdByFilterId} = remoteToastTriggersFrom(conn.rows(tables.myCraftFilterNotifyTrigger));
         const toastResult = reconcile({
             localContent: craftFilterWatches(),
             syncMeta: toastTriggerSyncMeta!,
@@ -214,21 +215,21 @@ export function FilterSyncProvider(props: {children: JSX.Element}) {
     let release: (() => void) | null = null;
     function subscribe() {
         if (release) return;
-        // `untrack` is load-bearing: `conn.requestResource` reads the resource's own `ready` signal,
-        // which would otherwise become a dependency of the calling effect; its re-run would dispose
-        // (release) the resource just requested.
+        // Untracked so the request adds no dependencies to the calling effect.
         const request = untrack(() =>
-            conn.requestResource(
+            conn.request(
                 {
                     key: "filters:self",
                     tables: [
-                        bricoAppTable(tables.mySavedCraftFilter),
-                        bricoAppTable(tables.myCraftFilterNotifyTrigger),
+                        wholeTable(tables.mySavedCraftFilter),
+                        wholeTable(tables.myCraftFilterNotifyTrigger),
                     ],
                 },
-                () => {
-                    setResourceReady(true);
-                    runReconcile();
+                {
+                    onChange: () => {
+                        setResourceReady(true);
+                        runReconcile();
+                    },
                 },
             )
         );

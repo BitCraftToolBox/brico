@@ -8,7 +8,7 @@
  * Graph state: SVG pan/zoom graph via BFS from selected placement.
  */
 
-import {PlaceablePlacementDesc} from "@brico/bitcraft-bindings/types";
+import {PlaceablePlacementDesc} from "@bctb/bindings/region/types";
 import {Trans} from "@lingui/solid/macro";
 import {useNavigate, useSearchParams} from "@solidjs/router";
 import {createMemo, For, Show} from "solid-js";

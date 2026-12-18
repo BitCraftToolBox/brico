@@ -98,7 +98,7 @@ export default function AbilityDetail() {
             chatLink={chatLink("ability", ability()?.id)}
             details={details()}
             rawData={ability()}
-            spacetimeTable={BitCraftTables.AbilityCustomDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.AbilityCustomDesc.name}
             objectId={ability()?.id}
             tabs={[
                 {id: "buffs", label: msg`Buffs`, count: buffs().length, content: () => <BuffTable data={buffs()}/>},

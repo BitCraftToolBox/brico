@@ -2,14 +2,14 @@
  * entitlement-reports.ts — the read side of the payout reports, backing `/account/payouts` (the
  * payee view) and `/account/payees` (the payer view).
  */
+import {type RowOf, wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
 import type {BountyPayoutLogRow, ContributorEntitlementRow, PayerEntitlementRow} from "@brico/bindings/brico-app/types";
 import {type Accessor, createEffect, createSignal, untrack} from "solid-js";
 import {useAccount} from "~/lib/account/state";
 import type {LocalPayeeGrouping} from "~/lib/settings";
-import type {BricoAppConnection} from "~/lib/spacetime/brico-app";
-import {BRICO_APP_SERVER, bricoAppTable} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER, type BricoAppTable} from "~/lib/spacetime/brico-app";
 
 export interface LiveReport<TRow> {
     rows: Accessor<TRow[]>;
@@ -23,27 +23,22 @@ export interface LiveReport<TRow> {
  * Subscribes to one of `brico-app`'s per-caller report views for the lifetime of the calling
  * component — live and re-subscribed whenever the caller logs in, torn down (rows/ready reset)
  * whenever they log out. Every report below is the same shape: one whole-view resource, read back
- * with `readRows` whenever it changes.
+ * whenever it changes.
  */
-function createLiveReport<TRow>(
-    resourceKey: string,
-    table: ReturnType<typeof bricoAppTable>,
-    readRows: (conn: BricoAppConnection) => TRow[],
-): LiveReport<TRow> {
+function createLiveReport<R extends BricoAppTable>(resourceKey: string, table: R): LiveReport<RowOf<R>> {
     const acc = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
-    const [rows, setRows] = createSignal<TRow[]>([]);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
+    const [rows, setRows] = createSignal<RowOf<R>[]>([]);
     const [ready, setReady] = createSignal(false);
 
     function rebuild() {
-        const active = conn.active();
-        setRows(active ? readRows(active) : []);
+        setRows(conn.rows(table).toArray());
     }
 
     let release: (() => void) | null = null;
     function subscribe() {
         if (release) return;
-        const request = untrack(() => conn.requestResource({key: resourceKey, tables: [table]}, rebuild));
+        const request = untrack(() => conn.request({key: resourceKey, tables: [wholeTable(table)]}, {onChange: rebuild}));
         release = request.release;
         createEffect(() => {
             const isReady = request.ready();
@@ -67,40 +62,24 @@ function createLiveReport<TRow>(
 }
 
 export function createContributorEntitlements(): LiveReport<ContributorEntitlementRow> {
-    return createLiveReport(
-        "entitlements:contributor",
-        bricoAppTable(tables.myEntitlementsAsContributor),
-        conn => [...conn.db.myEntitlementsAsContributor.iter()] as ContributorEntitlementRow[],
-    );
+    return createLiveReport("entitlements:contributor", tables.myEntitlementsAsContributor);
 }
 
 export function createPayerEntitlements(): LiveReport<PayerEntitlementRow> {
-    return createLiveReport(
-        "entitlements:payer",
-        bricoAppTable(tables.myEntitlementsAsPayer),
-        conn => [...conn.db.myEntitlementsAsPayer.iter()] as PayerEntitlementRow[],
-    );
+    return createLiveReport("entitlements:payer", tables.myEntitlementsAsPayer);
 }
 
 /** The caller's own transaction log as a payer — every `recordBountyPayment` row they've ever
  * appended, across every payee and currency. Backs the payment-history dialog on `/account/payees`. */
 export function createPayoutLogAsPayer(): LiveReport<BountyPayoutLogRow> {
-    return createLiveReport(
-        "entitlements:payout-log-payer",
-        bricoAppTable(tables.myBountyPayoutRecordLogAsPayer),
-        conn => [...conn.db.myBountyPayoutRecordLogAsPayer.iter()] as BountyPayoutLogRow[],
-    );
+    return createLiveReport("entitlements:payout-log-payer", tables.myBountyPayoutRecordLogAsPayer);
 }
 
 /** The other direction of `createPayoutLogAsPayer` — the caller's own transaction log as a
  * contributor, across every BitCraft player id they've ever linked. Backs the payment-history
  * dialog on `/account/payouts`. */
 export function createPayoutLogAsContributor(): LiveReport<BountyPayoutLogRow> {
-    return createLiveReport(
-        "entitlements:payout-log-contributor",
-        bricoAppTable(tables.myBountyPayoutRecordLogAsContributor),
-        conn => [...conn.db.myBountyPayoutRecordLogAsContributor.iter()] as BountyPayoutLogRow[],
-    );
+    return createLiveReport("entitlements:payout-log-contributor", tables.myBountyPayoutRecordLogAsContributor);
 }
 
 /** One payer's earnings in one currency, by one of the caller's own linked BitCraft player ids. */

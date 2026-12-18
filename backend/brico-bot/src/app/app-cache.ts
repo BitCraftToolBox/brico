@@ -1,11 +1,12 @@
 /**
- * app-cache.ts — the `brico-app` tables the bounty engine reads, mirrored from row callbacks, with
+ * app-cache.ts — the `brico-app` tables the bounty engine reads, mirrored through feeds, with
  * `drain()` reporting what changed since the previous drain.
  *
- * Callbacks only update the mirrored maps and record what became dirty. `load` + `findAppDrift` are
- * the full-read path the cache is seeded from and checked against.
+ * Feeds only update the mirrored maps and record what became dirty. A feed's `reset` replaces its
+ * table and makes the next drain `full`; `findAppDrift` checks the cache against a fresh copy.
  */
-import type {DbConnection} from "@brico/bindings/brico-app";
+import {type AnyTableRef, keyedFeed, type RowOf, type TableFeed} from "@bctb/live";
+import {tables} from "@brico/bindings/brico-app";
 import type {
     BountyEntitlementTotal,
     BountyRule,
@@ -21,7 +22,6 @@ import {isDeepStrictEqual} from "node:util";
 import type {Identity} from "spacetimedb";
 
 import {createLogger, type Logger} from "../log.ts";
-import {keyedFeed, type TableFeed} from "../spacetime/feed.ts";
 
 /** A `bounty_rule` row with its `filterJson` already parsed and validated. */
 export interface BountyRuleSpec {
@@ -59,10 +59,8 @@ export function tripleKey(payer: Identity, payee: bigint, currency: string): str
     return `${payer.toHexString()}:${payee}:${currency}`;
 }
 
-type Db = DbConnection["db"];
-type RowOf<K extends keyof Db> = Db[K] extends {iter(): Iterable<infer R>} ? R : never;
-type LinkedIntegration = RowOf<"allLinkedIntegration">;
-type Assignment = RowOf<"allCraftBountyAssignment">;
+type LinkedIntegration = RowOf<typeof tables.allLinkedIntegration>;
+type Assignment = RowOf<typeof tables.allCraftBountyAssignment>;
 
 /** The mirrored tables. Maps are mutated by callbacks, so read them synchronously. */
 export interface AppState {
@@ -90,7 +88,7 @@ export interface AppState {
 
 /** What `drain()` found changed since the previous drain. */
 export interface AppDelta {
-    /** True after `load`/`requestFull`: every step should re-evaluate from scratch rather than apply a delta. */
+    /** True after a feed's `reset` or `requestFull`: every step should re-evaluate from scratch rather than apply a delta. */
     full: boolean;
     /** Linked accounts or bounty rules changed, so any craft's resolved bounty may differ. */
     resolveAll: boolean;
@@ -107,6 +105,7 @@ export function emptyAppDelta(full = false): AppDelta {
     return {full, resolveAll: false, overrideCrafts: new Set(), assignmentCrafts: new Set(), totals: new Map(), loyaltyRulePayers: new Set()};
 }
 
+/** Each feed's `reset` replaces that table's rows and makes the next drain `full`. */
 export interface AppCache {
     readonly linkedIntegration: TableFeed<LinkedIntegration>;
     readonly bountyRule: TableFeed<BountyRule>;
@@ -118,9 +117,6 @@ export interface AppCache {
     readonly loyaltyRule: TableFeed<LoyaltyRule>;
     readonly loyaltyBonusTotal: TableFeed<LoyaltyBonusTotal>;
     readonly bountyEntitlementTotal: TableFeed<BountyEntitlementTotal>;
-
-    /** Replaces everything with a full read of `conn`'s tables and makes the next drain `full`. */
-    load(conn: DbConnection): void;
     /** Makes the next drain `full`. */
     requestFull(): void;
     drain(): AppDelta;
@@ -256,6 +252,10 @@ export function createAppCache(log: Logger): AppCache {
             assignments.delete(row.craftId);
             delta.assignmentCrafts.add(row.craftId);
         },
+        () => {
+            for (const [craftId, assignment] of assignments) if (assignment.private === isPrivate) assignments.delete(craftId);
+            delta.full = true;
+        },
     );
 
     function setLoyaltyRule(row: LoyaltyRule): void {
@@ -283,17 +283,18 @@ export function createAppCache(log: Logger): AppCache {
         delta.totals.set(key, {payer: row.payerAccountIdentity, payee: row.payeePlayerId, currency: row.currency});
     }
 
-    function reset(): void {
-        for (const map of [links, rules, overrides, assignments, entitlements, loyaltyRewards, loyaltyRuleRows, entitlementTotals, loyaltyBonusTotals, totalKeysByPayee, totalKeysByPayer] as Map<unknown, unknown>[]) map.clear();
+    /** Returns the `clear` of a feed whose table is held in `maps`. */
+    const clearing = (...maps: Map<unknown, unknown>[]) => () => {
+        for (const map of maps) map.clear();
         playerAccountsView = null;
         bountyRulesView = null;
         loyaltyRulesView = null;
-        parsedFilters.clear();
-    }
+        delta.full = true;
+    };
 
     const cache: AppCache = {
-        linkedIntegration: keyedFeed(row => row.id, setLink, removeLink),
-        bountyRule: keyedFeed(row => row.id, setRule, removeRule),
+        linkedIntegration: keyedFeed(row => row.id, setLink, removeLink, clearing(links)),
+        bountyRule: keyedFeed(row => row.id, setRule, removeRule, clearing(rules)),
         craftBountyOverride: keyedFeed(
             row => row.craftId,
             row => {
@@ -304,6 +305,7 @@ export function createAppCache(log: Logger): AppCache {
                 overrides.delete(row.craftId);
                 delta.overrideCrafts.add(row.craftId);
             },
+            clearing(overrides),
         ),
         craftBountyAssignment: assignmentFeed(false),
         privateCraftBountyAssignment: assignmentFeed(true),
@@ -313,6 +315,7 @@ export function createAppCache(log: Logger): AppCache {
             row => {
                 if (entitlements.get(entitlementKey(row))?.id === row.id) entitlements.delete(entitlementKey(row));
             },
+            clearing(entitlements),
         ),
         loyaltyReward: keyedFeed(
             row => tripleKey(row.payerAccountIdentity, row.payeePlayerId, row.currency),
@@ -321,6 +324,7 @@ export function createAppCache(log: Logger): AppCache {
                 const key = tripleKey(row.payerAccountIdentity, row.payeePlayerId, row.currency);
                 if (loyaltyRewards.get(key)?.id === row.id) loyaltyRewards.delete(key);
             },
+            clearing(loyaltyRewards),
         ),
         loyaltyRule: {
             insert: setLoyaltyRule,
@@ -333,6 +337,10 @@ export function createAppCache(log: Logger): AppCache {
                 loyaltyRulesView = null;
                 delta.loyaltyRulePayers.add(row.payerAccountIdentity.toHexString());
             },
+            reset(rows) {
+                clearing(loyaltyRuleRows)();
+                for (const row of rows) setLoyaltyRule(row);
+            },
         },
         loyaltyBonusTotal: keyedFeed(
             row => tripleKey(row.payerAccountIdentity, row.payeePlayerId, row.currency),
@@ -341,28 +349,14 @@ export function createAppCache(log: Logger): AppCache {
                 const key = tripleKey(row.payerAccountIdentity, row.payeePlayerId, row.currency);
                 if (loyaltyBonusTotals.get(key)?.id === row.id) loyaltyBonusTotals.delete(key);
             },
+            clearing(loyaltyBonusTotals),
         ),
         bountyEntitlementTotal: keyedFeed(
             row => tripleKey(row.payerAccountIdentity, row.payeePlayerId, row.currency),
             setTotal,
             removeTotal,
+            clearing(entitlementTotals, totalKeysByPayee, totalKeysByPayer),
         ),
-
-        load(conn) {
-            reset();
-            const {db} = conn;
-            for (const row of db.allLinkedIntegration.iter()) setLink(row);
-            for (const row of db.allBountyRule.iter()) setRule(row);
-            for (const row of db.allCraftBountyOverride.iter()) overrides.set(row.craftId, row);
-            for (const row of db.allCraftBountyAssignment.iter()) assignments.set(row.craftId, {...row, private: false});
-            for (const row of db.allPrivateCraftBountyAssignment.iter()) assignments.set(row.craftId, {...row, private: true});
-            for (const row of db.allCraftBountyEntitlement.iter()) entitlements.set(entitlementKey(row), row);
-            for (const row of db.allLoyaltyReward.iter()) loyaltyRewards.set(tripleKey(row.payerAccountIdentity, row.payeePlayerId, row.currency), row);
-            for (const row of db.allLoyaltyRule.iter()) loyaltyRuleRows.set(row.id, row);
-            for (const row of db.allLoyaltyBonusTotal.iter()) loyaltyBonusTotals.set(tripleKey(row.payerAccountIdentity, row.payeePlayerId, row.currency), row);
-            for (const row of db.allBountyEntitlementTotal.iter()) setTotal(row);
-            delta = emptyAppDelta(true);
-        },
 
         requestFull() {
             delta.full = true;
@@ -406,11 +400,41 @@ const COMPARED: (keyof AppState)[] = [
     "loyaltyRewards", "loyaltyRules", "entitlementTotals", "loyaltyBonusTotals",
 ];
 
-/** The mirrored tables of `cache` that differ from a fresh full read of `conn`, or `null` when they all agree. */
-export function findAppDrift(cache: AppCache, conn: DbConnection): string | null {
-    // Quiet: the cache being checked has already warned about any unusable rule.
+/** A mirrored table and the cache feed it drives. */
+export interface FeedBinding {
+    readonly ref: AnyTableRef;
+    readonly feed: TableFeed<any>;
+}
+
+export function bindFeed<R extends AnyTableRef>(ref: R, feed: TableFeed<RowOf<R>>): FeedBinding {
+    return {ref, feed};
+}
+
+/** Every table `cache` mirrors, with the feed for it. */
+export function appFeeds(cache: AppCache): FeedBinding[] {
+    return [
+        bindFeed(tables.allLinkedIntegration, cache.linkedIntegration),
+        bindFeed(tables.allBountyRule, cache.bountyRule),
+        bindFeed(tables.allCraftBountyOverride, cache.craftBountyOverride),
+        bindFeed(tables.allCraftBountyAssignment, cache.craftBountyAssignment),
+        bindFeed(tables.allPrivateCraftBountyAssignment, cache.privateCraftBountyAssignment),
+        bindFeed(tables.allCraftBountyEntitlement, cache.craftBountyEntitlement),
+        bindFeed(tables.allLoyaltyReward, cache.loyaltyReward),
+        bindFeed(tables.allLoyaltyRule, cache.loyaltyRule),
+        bindFeed(tables.allLoyaltyBonusTotal, cache.loyaltyBonusTotal),
+        bindFeed(tables.allBountyEntitlementTotal, cache.bountyEntitlementTotal),
+    ];
+}
+
+/** A cache filled by resetting every feed from `rows`, for drift checks. Quiet: the cache being checked has already warned about any unusable rule. */
+export function readAppCache(rows: (ref: AnyTableRef) => Iterable<unknown>): AppCache {
     const truth = createAppCache(createLogger("error"));
-    truth.load(conn);
+    for (const {ref, feed} of appFeeds(truth)) feed.reset(rows(ref));
+    return truth;
+}
+
+/** The mirrored tables of `cache` that differ from `truth` (see `readAppCache`), or `null` when they all agree. */
+export function findAppDrift(cache: AppCache, truth: AppCache): string | null {
     const differing = COMPARED.filter(name => !isDeepStrictEqual(cache.state[name], truth.state[name]));
     return differing.length === 0 ? null : differing.join(", ");
 }

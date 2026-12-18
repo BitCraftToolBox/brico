@@ -1,5 +1,5 @@
+import type {ClaimMember} from "@bctb/prism-bindings/types";
 import type {BountyEntitlementTotal, LoyaltyRule} from "@brico/bindings/brico-app/types";
-import type {ClaimMember} from "@brico/bindings/prism/types";
 import assert from "node:assert/strict";
 import {describe, it} from "node:test";
 import {Identity, Timestamp} from "spacetimedb";

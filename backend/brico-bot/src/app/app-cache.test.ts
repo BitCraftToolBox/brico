@@ -1,15 +1,15 @@
 /**
- * app-cache.test.ts — the `brico-app` mirror against a fresh full read after random row operations,
- * plus what `drain()` reports.
+ * app-cache.test.ts — the `brico-app` mirror after random row operations, against state written
+ * out directly from the table rows and against the drift check's fresh read, plus what `drain()`
+ * reports.
  */
-import type {DbConnection} from "@brico/bindings/brico-app";
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {Identity, Timestamp} from "spacetimedb";
 
 import type {Logger} from "../log.ts";
 import {fakeTable} from "../testing/fake-table.ts";
-import {type AppCache, createAppCache, findAppDrift, tripleKey} from "./app-cache.ts";
+import {type AppCache, createAppCache, findAppDrift, readAppCache, tripleKey} from "./app-cache.ts";
 
 function rng(seed: number) {
     let state = seed;
@@ -37,7 +37,44 @@ function tables(cache: AppCache) {
         allLoyaltyBonusTotal: fakeTable<any>(r => String(r.id), cache.loyaltyBonusTotal),
         allBountyEntitlementTotal: fakeTable<any>(r => String(r.id), cache.bountyEntitlementTotal),
     };
-    return {...t, conn: {db: t} as unknown as DbConnection};
+    return {
+        ...t,
+        /** A fresh cache read from the tables, as the drift check builds one. */
+        truth: () => readAppCache(ref => (t as Record<string, {iter(): Iterable<unknown>}>)[ref.accessorName].iter()),
+        /** Resets every feed, as a subscription applying does. */
+        reset: () => {
+            for (const table of Object.values(t)) table.reset();
+        },
+    };
+}
+
+/**
+ * The mirrored maps written out from the tables' rows without the cache's feeds, so a bug in a
+ * feed's setter can't hide on both sides. `bountyRules` is left to the drift comparison.
+ */
+function expectedState(t: ReturnType<typeof tables>) {
+    const rows = (table: {iter(): Iterable<any>}) => [...table.iter()];
+    const byTriple = (list: any[]) => new Map(list.map(r => [tripleKey(r.payerAccountIdentity, r.payeePlayerId, r.currency), r]));
+    const loyaltyRules = new Map<string, any[]>();
+    for (const rule of rows(t.allLoyaltyRule).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+        const key = rule.payerAccountIdentity.toHexString();
+        loyaltyRules.set(key, [...(loyaltyRules.get(key) ?? []), rule]);
+    }
+    return {
+        playerAccounts: new Map(rows(t.allLinkedIntegration)
+            .filter(r => r.provider === "bitcraft-rel" && r.revokedAt === undefined)
+            .map(r => [BigInt(r.externalId), r.accountIdentity])),
+        overrides: new Map(rows(t.allCraftBountyOverride).map(r => [r.craftId, r])),
+        assignments: new Map([
+            ...rows(t.allCraftBountyAssignment).map(r => [r.craftId, {...r, private: false}] as const),
+            ...rows(t.allPrivateCraftBountyAssignment).map(r => [r.craftId, {...r, private: true}] as const),
+        ]),
+        entitlements: new Map(rows(t.allCraftBountyEntitlement).map(r => [`${r.craftId}:${r.playerId}:${r.currency}`, r])),
+        loyaltyRewards: byTriple(rows(t.allLoyaltyReward)),
+        loyaltyRules,
+        entitlementTotals: byTriple(rows(t.allBountyEntitlementTotal)),
+        loyaltyBonusTotals: byTriple(rows(t.allLoyaltyBonusTotal)),
+    };
 }
 
 const flatRule = (id: string, account: Identity, filterJson: string, extra: object = {}) => ({
@@ -100,11 +137,17 @@ for (const seed of [1, 2, 3, 4]) {
             () => t.allLoyaltyBonusTotal.remove(tripleId()),
             () => t.allBountyEntitlementTotal.upsert({...triple(), total: 1n, totalEffort: BigInt(int(100)), remainderNumerator: 0n, remainderDenominator: 1n, updatedAt: Timestamp.now()}),
             () => t.allBountyEntitlementTotal.remove(tripleId()),
+            // A subscription reapplying after a reconnect.
+            () => pick([t.allLinkedIntegration, t.allBountyRule, t.allCraftBountyAssignment, t.allPrivateCraftBountyAssignment, t.allLoyaltyRule, t.allBountyEntitlementTotal]).reset(),
         ];
 
         for (let batch = 0; batch < 300; batch++) {
             for (let i = 1 + int(5); i > 0; i--) pick(operations)();
-            assert.equal(findAppDrift(cache, t.conn), null, `drift after batch ${batch}`);
+            assert.equal(findAppDrift(cache, t.truth()), null, `drift after batch ${batch}`);
+            const expected = expectedState(t);
+            for (const name of Object.keys(expected) as (keyof typeof expected)[]) {
+                assert.deepStrictEqual(cache.state[name], expected[name], `${name} after batch ${batch}`);
+            }
         }
     });
 }
@@ -112,8 +155,8 @@ for (const seed of [1, 2, 3, 4]) {
 test("drain reports what changed and then resets", () => {
     const cache = createAppCache(spyLog);
     const t = tables(cache);
-    cache.load(t.conn);
-    assert.equal(cache.drain().full, true, "a load is a full pass");
+    t.reset();
+    assert.equal(cache.drain().full, true, "a reset is a full pass");
     assert.deepEqual(cache.drain(), {full: false, resolveAll: false, overrideCrafts: new Set(), assignmentCrafts: new Set(), totals: new Map(), loyaltyRulePayers: new Set()});
 
     t.allCraftBountyOverride.upsert({craftId: 7n, accountIdentity: ACCOUNTS[0], ratioNumerator: 1n, ratioDenominator: 2n, currency: "hex-coin", private: false});
@@ -143,7 +186,7 @@ test("a bounty rule is usable only with a valid filter that does not depend on t
     warnings.length = 0;
     const cache = createAppCache(spyLog);
     const t = tables(cache);
-    cache.load(t.conn);
+    t.reset();
 
     t.allBountyRule.upsert(flatRule("good", ACCOUNTS[0], JSON.stringify({field: "tier", cmp: "gte", value: 2})));
     t.allBountyRule.upsert(flatRule("circular", ACCOUNTS[0], JSON.stringify({field: "payout", cmp: "gte", value: 1})));
@@ -165,4 +208,30 @@ test("a craft's assignment survives the old table's delete arriving after the ne
     t.allPrivateCraftBountyAssignment.upsert(row);
     t.allCraftBountyAssignment.remove("9");
     assert.equal(cache.state.assignments.get(9n)?.private, true);
+});
+
+test("a reset of one table replaces only that table and makes the next drain full", () => {
+    const cache = createAppCache(spyLog);
+    const t = tables(cache);
+    const row = (craftId: bigint) => ({craftId, ratioNumerator: 1n, ratioDenominator: 4n, currency: "hex-coin", assignedByAccountIdentity: ACCOUNTS[0]});
+    t.allCraftBountyAssignment.upsert(row(1n));
+    t.allPrivateCraftBountyAssignment.upsert(row(2n));
+    t.allCraftBountyOverride.upsert({craftId: 3n, accountIdentity: ACCOUNTS[0], ratioNumerator: 1n, ratioDenominator: 2n, currency: "hex-coin", private: false});
+    cache.drain();
+
+    // Rows the cache missed: a reset adopts them, and drops what the table no longer holds.
+    t.allCraftBountyAssignment.rows.clear();
+    t.allCraftBountyAssignment.rows.set("4", row(4n));
+    t.allCraftBountyAssignment.reset();
+    assert.deepEqual([...cache.state.assignments.keys()].sort(), [2n, 4n], "the private table's assignment survives");
+    assert.equal(cache.state.overrides.size, 1);
+    assert.equal(cache.drain().full, true);
+    assert.equal(cache.drain().full, false, "only the drain right after a reset is full");
+    assert.equal(findAppDrift(cache, t.truth()), null);
+
+    t.allLoyaltyRule.upsert({id: 1n, payerAccountIdentity: ACCOUNTS[1], currency: "stelo", spec: {tag: "EffortThreshold", value: {allCurrencies: false, threshold: 5n}}, bonusRatioNumerator: 1n, bonusRatioDenominator: 50n, updatedAt: Timestamp.now()});
+    t.allLoyaltyRule.rows.clear();
+    t.allLoyaltyRule.reset();
+    assert.equal(cache.state.loyaltyRules.size, 0);
+    assert.equal(cache.drain().full, true);
 });

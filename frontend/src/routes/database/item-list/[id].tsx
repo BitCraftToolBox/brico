@@ -64,7 +64,7 @@ export default function ItemListDetail() {
             metaImage={ogImageForPage("Item Lists")}
             icon={<Show when={itemList()}>{il => <ItemListSourceIcon list={il()} noInteract={true}/>}</Show>}
             rawData={itemList()}
-            spacetimeTable={BitCraftTables.ItemListDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.ItemListDesc.name}
             objectId={itemList()?.id}
             chatLink={ownerChatLink()}
             tabs={[

@@ -12,7 +12,7 @@ export interface PlayerNames {
 
 /** The account's display name, else the name of its first linked player. */
 export function accountName(app: BricoAppConnection, names: PlayerNames | undefined, account: Identity): string | undefined {
-    const conn = app.connection?.connection;
+    const conn = app.live?.conn();
     if (conn?.isActive) {
         const acc = conn.db.allAccount.identity.find(account);
         if (acc && acc.displayName) return acc.displayName;

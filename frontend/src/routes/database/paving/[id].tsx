@@ -1,4 +1,4 @@
-import {ItemType, PlaceableDesc, SecondaryKnowledgeDesc} from "@brico/bitcraft-bindings/types";
+import {ItemType, PlaceableDesc, SecondaryKnowledgeDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {useParams} from "@solidjs/router";
 import {createMemo, Show} from "solid-js";
@@ -78,7 +78,7 @@ export default function PavingDetail() {
                 {label: msg`Build Time`, value: tile() ? readableSeconds(tile()!.pavingDuration) : undefined},
             ]}
             rawData={tile()}
-            spacetimeTable={BitCraftTables.PavingTileDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.PavingTileDesc.name}
             objectId={tile()?.id}
             tabs={[
                 {

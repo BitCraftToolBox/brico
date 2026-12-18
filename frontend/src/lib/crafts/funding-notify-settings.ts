@@ -3,6 +3,8 @@
  * Not local-first: reads are the latest subscribed rows and writes are immediate reducer calls.
  * Subscribed only while the consuming page is mounted.
  */
+import {wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
 import type {DiscordFundingNotifyTarget, DiscordNotifySink, FundingNotifyTrigger} from "@brico/bindings/brico-app/types";
 import type {FundingNotifyEvent} from "@brico/crafts/stelo";
@@ -12,8 +14,7 @@ import {Timestamp} from "spacetimedb";
 import {useAccount} from "~/lib/account/state";
 import {describeServerError} from "~/lib/crafts/error-vocab";
 import {type FundingFlags, resolveFundingFlags} from "~/lib/crafts/funding-notify-defaults";
-import {BRICO_APP_SERVER, bricoAppTable} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
 
 /** `null` is the in-site toast sink; a string is a `discord_notify_sink.id`. */
 export type FundingSinkId = string | null;
@@ -38,7 +39,7 @@ export interface FundingNotifySettings {
 /** Call once per mounted consumer — it owns one subscription. */
 export function createFundingNotifySettings(): FundingNotifySettings {
     const acc = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
 
     const [lastError, setLastError] = createSignal<string | null>(null);
     const [sinks, setSinks] = createSignal<DiscordNotifySink[]>([]);
@@ -46,28 +47,27 @@ export function createFundingNotifySettings(): FundingNotifySettings {
     const [targets, setTargets] = createSignal<DiscordFundingNotifyTarget[]>([]);
 
     function refresh() {
-        const active = conn.active();
-        if (!active) return;
-        setSinks(active.db.myDiscordNotifySink.iter().filter(s => s.deletedAt === undefined).toArray());
-        setTriggers(active.db.myFundingNotifyTrigger.iter().filter(r => r.deletedAt === undefined).toArray());
-        setTargets(active.db.myDiscordFundingNotifyTarget.iter().filter(r => r.deletedAt === undefined).toArray());
+        if (!conn.active()) return;
+        setSinks(conn.rows(tables.myDiscordNotifySink).filter(s => s.deletedAt === undefined).toArray());
+        setTriggers(conn.rows(tables.myFundingNotifyTrigger).filter(r => r.deletedAt === undefined).toArray());
+        setTargets(conn.rows(tables.myDiscordFundingNotifyTarget).filter(r => r.deletedAt === undefined).toArray());
     }
 
     let release: (() => void) | null = null;
     function subscribe() {
         if (release) return;
-        // `untrack` is load-bearing: see `discord-notify-settings.ts`.
+        // Untracked so the request adds no dependencies to the calling effect.
         const request = untrack(() =>
-            conn.requestResource(
+            conn.request(
                 {
                     key: "funding-notify:self",
                     tables: [
-                        bricoAppTable(tables.myDiscordNotifySink),
-                        bricoAppTable(tables.myFundingNotifyTrigger),
-                        bricoAppTable(tables.myDiscordFundingNotifyTarget),
+                        wholeTable(tables.myDiscordNotifySink),
+                        wholeTable(tables.myFundingNotifyTrigger),
+                        wholeTable(tables.myDiscordFundingNotifyTarget),
                     ],
                 },
-                refresh,
+                {onChange: refresh},
             )
         );
         release = request.release;

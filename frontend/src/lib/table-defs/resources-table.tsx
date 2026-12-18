@@ -1,10 +1,10 @@
-import {ResourceDesc} from "@brico/bitcraft-bindings/types";
+import {ResourceDesc} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {Show} from "solid-js";
 import {ResourceIcon} from "~/components/shared/GameIcon";
 import {Tooltip, TooltipContent, TooltipTrigger} from "~/components/ui/tooltip.tsx";
-import {sourceRow} from "~/lib/data-translation";
 import {BiomeLink, LinkedList} from "~/lib/game-links";
 import {gameText} from "~/lib/labels";
 import {biomesForResource} from "~/lib/relations";

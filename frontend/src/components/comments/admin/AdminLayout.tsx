@@ -1,4 +1,5 @@
 /** AdminLayout.tsx — shared frame for the moderation pages: tabs, connection status and the moderator gate. */
+import {useLiveConnection} from "@bctb/live/solid";
 import {msg} from "@lingui/core/macro";
 import {useLingui} from "@lingui/solid";
 import {Trans} from "@lingui/solid/macro";
@@ -11,7 +12,6 @@ import {Button} from "~/components/ui/button";
 import {useAccount} from "~/lib/account/state";
 import {createIsModerator} from "~/lib/comments/moderation";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
 
 function adminCommentTabs(): RouteTab[] {
     return [
@@ -27,7 +27,7 @@ export function AdminLayout(props: {children: JSX.Element}) {
     const {_} = useLingui();
     const {isLoggedIn, login} = useAccount();
     const isModerator = createIsModerator();
-    const connection = useConnection(BRICO_APP_SERVER);
+    const connection = useLiveConnection(BRICO_APP_SERVER);
 
     return (
         <MainLayout title={_(msg`Comment moderation`)} hideSearch ownHeading>

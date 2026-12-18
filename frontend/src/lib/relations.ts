@@ -1,16 +1,11 @@
 /**
- * Relations — Data layer for finding relationships between game objects.
- *
- * Each function finds a specific one-directional relationship between objects.
- * Functions return raw SpacetimeDB types — display logic lives elsewhere.
- *
- * Stack matching helpers handle the various container types:
- *   ItemStack, InputItemStack, ProbabilisticItemStack, ItemListPossibility, cargo IDs
+ * Relations: finders for relationships between game objects, over the relation graph
+ * (`~/lib/relation-graph`, edges from the kit's relation spec), plus display-name helpers.
+ * Functions return raw SpacetimeDB rows; display logic lives elsewhere.
  */
 
 import {
     AbilityCustomDesc,
-    AbilityUnlockDesc,
     AchievementDesc,
     BiomeDesc,
     BuildingDesc,
@@ -24,14 +19,12 @@ import {
     DeconstructionRecipeDesc,
     EnemyDesc,
     EnemyScalingDesc,
-    EquipmentDesc,
     ExtractionRecipeDesc,
     FoodDesc,
     InputItemStack,
     ItemConversionRecipeDesc,
     ItemDesc,
     ItemListDesc,
-    ItemListPossibility,
     ItemStack,
     ItemStackCompletionCondition,
     ItemType,
@@ -39,10 +32,7 @@ import {
     PavingTileDesc,
     PillarShapingDesc,
     PlaceableDesc,
-    PlaceableInteractionDesc,
-    PlaceablePlacementDesc,
     PremiumItemDesc,
-    ProbabilisticItemStack,
     ProspectingDesc,
     QuestChainDesc,
     QuestDropDesc,
@@ -50,19 +40,18 @@ import {
     QuestReward,
     ResourceDesc,
     ResourceGrowthRecipeDesc,
-    ResourcePlacementRecipeDesc,
     TerraformRecipeDesc,
     TravelerTaskDesc,
-    TravelerTaskKnowledgeRequirementDesc,
     TravelerTradeOrderDesc
-} from "@brico/bitcraft-bindings/types";
-import {craftingRecipeDisplayName} from "@brico/crafts/names";
+} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
+import {distinctRows, formatCraftingRecipeName, type Ref, withItemListContainers} from "@bctb/model";
+import type {EdgeId, EdgeTable} from "@bctb/model/edges";
 import {t} from "@lingui/core/macro";
-import {createMemo} from "solid-js";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {sourceRow} from "~/lib/data-translation";
 import {compareText, trackUILocale} from "~/lib/i18n";
 import {ITEM_LIST_SOURCE_OVERRIDES} from "~/lib/item-list-overrides";
+import {relationGraph} from "~/lib/relation-graph";
 import {fixFloat} from "~/lib/utils";
 
 const AOC_ID: number = 12345; // Art of Cheating knowledge ID
@@ -79,56 +68,49 @@ function artOfCheatingThen<T extends { requiredKnowledges: number[] }>(field: st
     }
 }
 
-// ─── Stack Matchers ─────────────────────────────────────────────
+// ─── Graph Helpers ──────────────────────────────────────────────
 
-function matchesStack(stack: ItemStack | InputItemStack, itemId: number, itemType: string): boolean {
-    return stack.itemId === itemId && stack.itemType.tag === itemType;
+/** The ref of an item or cargo, from an `ItemType` tag. */
+export function stackRef(itemId: number, itemType: string): Ref {
+    return {table: itemType === ItemType.Cargo.tag ? "cargo_desc" : "item_desc", key: itemId};
 }
 
-function anyStackMatches(stacks: (ItemStack | InputItemStack)[], itemId: number, itemType: string): boolean {
-    return stacks.some(s => matchesStack(s, itemId, itemType));
+/** Distinct rows holding `ref` through any of `edges`, in table order. */
+function referencing<R>(ref: Ref, edges: EdgeId | readonly EdgeId[]): R[] {
+    return relationGraph.inAll([ref], {edge: edges}).map(l => l.row);
 }
 
-function anyProbStackMatches(stacks: ProbabilisticItemStack[], itemId: number, itemType: string): boolean {
-    return stacks.some(s => {
-        if (!s.itemStack) return false;
-        if (matchesStack(s.itemStack, itemId, itemType)) return true;
-        // Also check if the inner item resolves to an item list containing the target
-        if (s.itemStack.itemType.tag === ItemType.Item.tag) {
-            const item = BitCraftTables.ItemDesc.indexedBy("id")().get(s.itemStack.itemId);
-            if (item?.itemListId) {
-                const list = BitCraftTables.ItemListDesc.indexedBy("id")().get(item.itemListId);
-                if (list) return anyPossibilityMatches(list.possibilities, itemId, itemType);
-            }
-        }
-        return false;
-    });
+/**
+ * Distinct rows producing `ref` through any of `edges`, directly or by producing an item whose item
+ * list contains it: an item list is rolled the moment its item is obtained.
+ */
+function producing<R>(ref: Ref, edges: EdgeId | readonly EdgeId[]): R[] {
+    return relationGraph.inAll(withItemListContainers(relationGraph, ref), {edge: edges}).map(l => l.row);
 }
 
-function anyPossibilityMatches(possibilities: ItemListPossibility[], itemId: number, itemType: string): boolean {
-    return possibilities.some(p => p.items.some(s => matchesStack(s, itemId, itemType)));
-}
+const matchesStack = (stack: ItemStack | InputItemStack | undefined, ref: Ref) =>
+    !!stack && stack.itemId === ref.key && stackRef(stack.itemId, stack.itemType.tag).table === ref.table;
 
+/**
+ * Whether an output stack produces this item/cargo the way `producing` counts it: the item itself,
+ * or an item whose item list contains it. For tabs that pick the matching entries out of a row.
+ */
+export function producesStack(itemId: number, itemType: string): (stack: ItemStack | InputItemStack | undefined) => boolean {
+    const refs = withItemListContainers(relationGraph, stackRef(itemId, itemType));
+    return stack => refs.some(ref => matchesStack(stack, ref));
+}
 
 // ─── Crafting Recipes ───────────────────────────────────────────
 
-/** Crafting recipes that produce this item/cargo as output */
+/** Crafting recipes that produce this item/cargo, directly or through an item list */
 export function craftingRecipesProducing(itemId: number, itemType: string): CraftingRecipeDesc[] {
-    const all = BitCraftTables.CraftingRecipeDesc.get();
-    if (!all) return [];
-    const items = BitCraftTables.ItemDesc.indexedByMulti("itemListId")();
-    const lists = itemListsContaining(itemId, itemType).flatMap(ild => items.get(ild.id)).filter((item): item is NonNullable<typeof item> => item !== undefined);
-    return all.filter(r => {
-        return anyStackMatches(r.craftedItemStacks, itemId, itemType)
-            || lists?.some((listItem => anyStackMatches(r.craftedItemStacks, listItem.id, ItemType.Item.tag)));
-    }).sort(artOfCheatingThen<CraftingRecipeDesc>("name"));
+    return producing<CraftingRecipeDesc>(stackRef(itemId, itemType), "crafting_recipe_desc.crafted_item_stacks.item_id")
+        .sort(artOfCheatingThen<CraftingRecipeDesc>("name"));
 }
 
 /** Crafting recipes that consume this item/cargo as input */
 export function craftingRecipesConsuming(itemId: number, itemType: string): CraftingRecipeDesc[] {
-    const all = BitCraftTables.CraftingRecipeDesc.get();
-    if (!all) return [];
-    return all.filter(r => anyStackMatches(r.consumedItemStacks, itemId, itemType))
+    return referencing<CraftingRecipeDesc>(stackRef(itemId, itemType), "crafting_recipe_desc.consumed_item_stacks.item_id")
         .sort(artOfCheatingThen<CraftingRecipeDesc>("name"));
 }
 
@@ -147,42 +129,29 @@ export function extractionRecipeForResource(resourceId: number): ExtractionRecip
     return BitCraftTables.ExtractionRecipeDesc.indexedBy("resourceId")().get(resourceId);
 }
 
-/** Extraction recipes that drop this item/cargo */
+/** Extraction recipes that drop this item/cargo, directly or through an item list */
 export function extractionRecipesDropping(itemId: number, itemType: string): ExtractionRecipeDesc[] {
-    const all = BitCraftTables.ExtractionRecipeDesc.get();
-    if (!all) return [];
-    // there's 5 legacy recipes of cargo extraction - instead of futzing with sorting and locks, just exclude them
-    return all.filter(r => r.resourceId !== 0 && anyProbStackMatches(r.extractedItemStacks, itemId, itemType))
+    return producing<ExtractionRecipeDesc>(stackRef(itemId, itemType), "extraction_recipe_desc.extracted_item_stacks.item_stack.item_id")
+        .filter(r => r.resourceId !== 0) // there's 2 legacy recipes of cargo extraction - exclude them
         .sort(artOfCheatingThen<ExtractionRecipeDesc>("verbPhrase"));
 }
 
 /** Extraction recipes that consume this item/cargo (bait, etc.) */
 export function extractionRecipesConsuming(itemId: number, itemType: string): ExtractionRecipeDesc[] {
-    const all = BitCraftTables.ExtractionRecipeDesc.get();
-    if (!all) return [];
-    return all.filter(r => {
-        return anyStackMatches(r.consumedItemStacks, itemId, itemType);
-    });
+    return referencing(stackRef(itemId, itemType), "extraction_recipe_desc.consumed_item_stacks.item_id");
 }
 
 // Terraforming recipes
 
 export function terraformRecipesDropping(itemId: number, itemType: string): TerraformRecipeDesc[] {
-    const all = BitCraftTables.TerraformRecipeDesc.get();
-    if (!all) return [];
-    return all.filter(r => {
-        if (!r.outputItemStacks) return false;
-        return anyProbStackMatches(r.outputItemStacks, itemId, itemType);
-    })
+    return producing(stackRef(itemId, itemType), "terraform_recipe_desc.output_item_stacks.item_stack.item_id");
 }
 
 // ─── Food Byproducts ──────────────────────────────────────────────
 
 /** Food items that yield this item/cargo as a byproduct when eaten (via outputItemStacks) */
 export function foodDescsYielding(itemId: number, itemType: string): FoodDesc[] {
-    const all = BitCraftTables.FoodDesc.get();
-    if (!all) return [];
-    return all.filter(f => f.outputItemStacks?.length && anyStackMatches(f.outputItemStacks, itemId, itemType));
+    return producing(stackRef(itemId, itemType), "food_desc.output_item_stacks.item_id");
 }
 
 // ─── Construction Recipes ───────────────────────────────────────
@@ -194,32 +163,22 @@ export function constructionRecipeForBuilding(buildingId: number): ConstructionR
 
 /** Construction recipes that consume this item/cargo */
 export function constructionRecipesConsuming(itemId: number, itemType: string): ConstructionRecipeDesc[] {
-    const all = BitCraftTables.ConstructionRecipeDesc.get();
-    if (!all) return [];
-    return all.filter(r =>
-        anyStackMatches(r.consumedItemStacks, itemId, itemType) ||
-        anyStackMatches(r.consumedCargoStacks, itemId, itemType)
-    ).sort(artOfCheatingThen<ConstructionRecipeDesc>("name"));
+    return referencing<ConstructionRecipeDesc>(stackRef(itemId, itemType), [
+        "construction_recipe_desc.consumed_item_stacks.item_id",
+        "construction_recipe_desc.consumed_cargo_stacks.item_id",
+    ]).sort(artOfCheatingThen<ConstructionRecipeDesc>("name"));
 }
 
 /** Paving tiles that consume this item/cargo */
 export function pavingTilesConsuming(itemId: number, itemType: string): PavingTileDesc[] {
-    const all = BitCraftTables.PavingTileDesc.get();
-    if (!all) return [];
-    return all.filter(r =>
-        anyStackMatches(r.consumedItemStacks, itemId, itemType) ||
-        (itemType === ItemType.Cargo.tag && r.inputCargoId === itemId)
-    ).sort(artOfCheatingThen<PavingTileDesc>("name"));
+    return referencing<PavingTileDesc>(stackRef(itemId, itemType), ["paving_tile_desc.consumed_item_stacks.item_id", "paving_tile_desc.input_cargo_id"])
+        .sort(artOfCheatingThen<PavingTileDesc>("name"));
 }
 
 /** Pillar shaping recipes that consume this item/cargo */
 export function pillarShapingRecipesConsuming(itemId: number, itemType: string): PillarShapingDesc[] {
-    const all = BitCraftTables.PillarShapingDesc.get();
-    if (!all) return [];
-    return all.filter(r =>
-        anyStackMatches(r.consumedItemStacks, itemId, itemType) ||
-        (itemType === ItemType.Cargo.tag && r.inputCargoId === itemId)
-    ).sort(artOfCheatingThen<PillarShapingDesc>("name"));
+    return referencing<PillarShapingDesc>(stackRef(itemId, itemType), ["pillar_shaping_desc.consumed_item_stacks.item_id", "pillar_shaping_desc.input_cargo_id"])
+        .sort(artOfCheatingThen<PillarShapingDesc>("name"));
 }
 
 // ─── Deconstruction Recipes ─────────────────────────────────────
@@ -229,33 +188,29 @@ export function deconstructionRecipeForBuilding(buildingId: number): Deconstruct
     return BitCraftTables.DeconstructionRecipeDesc.indexedBy("consumedBuilding")().get(buildingId);
 }
 
-/** Deconstruction recipes that produce this item/cargo as output */
+/** Deconstruction recipes that produce this item/cargo, directly or through an item list */
 export function deconstructionRecipesProducing(itemId: number, itemType: string): DeconstructionRecipeDesc[] {
-    const all = BitCraftTables.DeconstructionRecipeDesc.get();
-    if (!all) return [];
-    return all.filter(r => anyStackMatches(r.outputItemStacks, itemId, itemType));
+    return producing(stackRef(itemId, itemType), "deconstruction_recipe_desc.output_item_stacks.item_id");
 }
 
 // ─── Conversion Recipes ─────────────────────────────────────────
 
-/** Conversion recipes that consume this item/cargo */
+/** "Resolve Item" recipes convert an item list's item into itself, which is how the list is rolled. */
+const isSelfConversion = (r: ItemConversionRecipeDesc) =>
+    !!r.outputItem && r.inputItems.some(s => matchesStack(s, stackRef(r.outputItem!.itemId, r.outputItem!.itemType.tag)));
+
+/** Conversion recipes that consume this item/cargo, except those that give it back */
 export function conversionRecipesConsuming(itemId: number, itemType: string): ItemConversionRecipeDesc[] {
-    const all = BitCraftTables.ItemConversionRecipeDesc.get();
-    if (!all) return [];
-    return all.filter(r => {
-        return anyStackMatches(r.inputItems, itemId, itemType)
-            && (!r.outputItem || !matchesStack(r.outputItem, itemId, itemType));
-    });
+    const ref = stackRef(itemId, itemType);
+    return referencing<ItemConversionRecipeDesc>(ref, "item_conversion_recipe_desc.input_items.item_id")
+        .filter(r => !matchesStack(r.outputItem, ref));
 }
 
-/** Conversion recipes that produce this item/cargo */
+/** Conversion recipes that produce this item/cargo (directly or through an item list), except those that also take it */
 export function conversionRecipesProducing(itemId: number, itemType: string): ItemConversionRecipeDesc[] {
-    const all = BitCraftTables.ItemConversionRecipeDesc.get();
-    if (!all) return [];
-    return all.filter(r => {
-        return r.outputItem && matchesStack(r.outputItem, itemId, itemType)
-            && !anyStackMatches(r.inputItems, itemId, itemType);
-    });
+    const ref = stackRef(itemId, itemType);
+    return producing<ItemConversionRecipeDesc>(ref, "item_conversion_recipe_desc.output_item.item_id")
+        .filter(r => !isSelfConversion(r) && !r.inputItems.some(s => matchesStack(s, ref)));
 }
 
 // ─── Traveler Tasks ─────────────────────────────────────────────
@@ -270,49 +225,34 @@ function compareTasks(a: TravelerTaskDesc, b: TravelerTaskDesc) {
 
 /** Traveler tasks that require this item/cargo */
 export function travelerTasksRequiring(itemId: number, itemType: string): TravelerTaskDesc[] {
-    const all = BitCraftTables.TravelerTaskDesc.get();
-    if (!all) return [];
-    return all.filter(t => anyStackMatches(t.requiredItems, itemId, itemType)).sort(compareTasks);
+    return referencing<TravelerTaskDesc>(stackRef(itemId, itemType), "traveler_task_desc.required_items.item_id").sort(compareTasks);
 }
 
-/** Traveler tasks that reward this item/cargo */
+/** Traveler tasks that reward this item/cargo, directly or through an item list */
 export function travelerTasksRewarding(itemId: number, itemType: string): TravelerTaskDesc[] {
-    const all = BitCraftTables.TravelerTaskDesc.get();
-    if (!all) return [];
-    return all.filter(t => anyStackMatches(t.rewardedItems, itemId, itemType)).sort(compareTasks);
+    return producing<TravelerTaskDesc>(stackRef(itemId, itemType), "traveler_task_desc.rewarded_items.item_id").sort(compareTasks);
 }
 
 // ─── Traveler Trades ────────────────────────────────────────────
 
 /** Traveler trades that require this item/cargo */
 export function travelerTradesRequiring(itemId: number, itemType: string): TravelerTradeOrderDesc[] {
-    const all = BitCraftTables.TravelerTradeOrderDesc.get();
-    if (!all) return [];
-    return all.filter(t => {
-        return anyStackMatches(t.requiredItems, itemId, itemType);
-        // BitCraft doesn't actually use requiredCargoId at the moment
-        // return itemType === ItemType.Cargo.tag && anyCargoIdMatches(t.requiredCargoId, itemId);
-    }).sort((a, b) => a.traveler.tag.localeCompare(b.traveler.tag));
+    // `required_cargo_id` is obsolete: cargo is in `required_items`
+    return referencing<TravelerTradeOrderDesc>(stackRef(itemId, itemType), "traveler_trade_order_desc.required_items.item_id")
+        .sort((a, b) => a.traveler.tag.localeCompare(b.traveler.tag));
 }
 
-/** Traveler trades that offer this item/cargo */
+/** Traveler trades that offer this item/cargo, directly or through an item list */
 export function travelerTradesOffering(itemId: number, itemType: string): TravelerTradeOrderDesc[] {
-    const all = BitCraftTables.TravelerTradeOrderDesc.get();
-    if (!all) return [];
-    return all.filter(t => {
-        return anyStackMatches(t.offerItems, itemId, itemType);
-        // as above
-        // return itemType === ItemType.Cargo.tag && anyCargoIdMatches(t.offerCargoId, itemId);
-    }).sort((a, b) => a.traveler.tag.localeCompare(b.traveler.tag));
+    return producing<TravelerTradeOrderDesc>(stackRef(itemId, itemType), "traveler_trade_order_desc.offer_items.item_id")
+        .sort((a, b) => a.traveler.tag.localeCompare(b.traveler.tag));
 }
 
 // ─── Item Lists ─────────────────────────────────────────────────
 
 /** Item lists that contain this item/cargo as a possibility */
 export function itemListsContaining(itemId: number, itemType: string): ItemListDesc[] {
-    const all = BitCraftTables.ItemListDesc.get();
-    if (!all) return [];
-    return all.filter(l => anyPossibilityMatches(l.possibilities, itemId, itemType));
+    return referencing(stackRef(itemId, itemType), "item_list_desc.possibilities.items.item_id");
 }
 
 export type ItemListSource =
@@ -325,8 +265,9 @@ export type ItemListSource =
  */
 export function getItemListSources(il: ItemListDesc | undefined): ItemListSource[] {
     if (!il) return [];
-    const items = BitCraftTables.ItemDesc.indexedByMulti("itemListId")().get(il.id) ?? [];
-    const loots = BitCraftTables.ContributionLootDesc.indexedByMulti("itemListId")().get(il.id) ?? [];
+    const listRef: Ref = {table: "item_list_desc", key: il.id};
+    const items = referencing<ItemDesc>(listRef, "item_desc.item_list_id");
+    const loots = referencing<ContributionLootDesc>(listRef, "contribution_loot_desc.item_list_id");
     const enemyIndex = BitCraftTables.EnemyDesc.indexedBy("enemyType");
     const itemSources = items.map((item): ItemListSource => ({type: "Item", item}));
     const enemySources = loots.map((loot): ItemListSource => ({type: "Enemy", loot, enemy: enemyIndex().get(loot.enemyTypeId)}));
@@ -360,12 +301,9 @@ export function getItemListOwner(sources: ItemListSource[]): ItemListOwner | und
 
 export function contributionLootFromEnemy(enemy: EnemyDesc | undefined): [ContributionLootDesc, ItemListDesc][] {
     if (!enemy) return [];
-    const lootDescs = BitCraftTables.ContributionLootDesc.get();
-    if (!lootDescs) return [];
-    const matchedLoot = lootDescs.filter(cl => cl.enemyTypeId === enemy.enemyType);
-    if (!matchedLoot) return [];
+    const loot = referencing<ContributionLootDesc>({table: "enemy_desc", key: enemy.enemyType}, "contribution_loot_desc.enemy_type_id");
     const itemListIndex = BitCraftTables.ItemListDesc.indexedBy("id")();
-    return matchedLoot.map(cl => [cl, itemListIndex.get(cl.itemListId)])
+    return loot.map(cl => [cl, itemListIndex.get(cl.itemListId)])
         .filter((p): p is [ContributionLootDesc, ItemListDesc] => !!p[1])
         .sort((a, b) => b[0].minimumContribution - a[0].minimumContribution);
 }
@@ -378,107 +316,62 @@ export function scalingDescsFromEnemy(enemy: EnemyDesc | undefined): EnemyScalin
 
 // ─── Resource Depletion ─────────────────────────────────────────
 
-/** Resources whose onDestroyYield contains this item/cargo */
+/** Resources whose onDestroyYield contains this item/cargo, directly or through an item list */
 export function resourcesYielding(itemId: number, itemType: string): ResourceDesc[] {
-    const all = BitCraftTables.ResourceDesc.get();
-    if (!all) return [];
-    return all.filter(r => r.onDestroyYield.length > 0 && anyStackMatches(r.onDestroyYield, itemId, itemType));
+    return producing(stackRef(itemId, itemType), "resource_desc.on_destroy_yield.item_id");
 }
 
 export function resourcesYieldingResource(res: number): ResourceDesc[] {
-    const all = BitCraftTables.ResourceDesc.get();
-    if (!all) return [];
-    return all.filter(r => r.onDestroyYieldResourceId === res);
+    return referencing({table: "resource_desc", key: res}, "resource_desc.on_destroy_yield_resource_id");
 }
 
 /** Resources whose onDestroyBuildingOutcomes can spawn this building */
 export function resourcesSpawningBuilding(buildingId: number): ResourceDesc[] {
-    const all = BitCraftTables.ResourceDesc.get();
-    if (!all) return [];
-    return all.filter(r => r.onDestroyBuildingOutcomes?.some(o => o.buildingId === buildingId));
+    return referencing({table: "building_desc", key: buildingId}, "resource_desc.on_destroy_building_outcomes.building_id");
 }
 
 // ─── Cross-Table Relationships ──────────────────────────────────
 
 export function claimResearchRequiring(itemId: number, itemType: string): ClaimTechDesc[] {
-    const all = BitCraftTables.ClaimTechDesc.get();
-    if (!all) return [];
-    return all.filter(t => anyStackMatches(t.input, itemId, itemType));
+    return referencing(stackRef(itemId, itemType), "claim_tech_desc.input.item_id");
 }
 
-/** via enemyParamsId -> EnemyAiParamsDesc -> EnemyDesc */
-function enemiesFromParams(params: number[]): EnemyDesc[] {
-    const paramIdx = BitCraftTables.EnemyAiParamsDesc.indexedBy("id")();
-    const enemyIdx = BitCraftTables.EnemyDesc.indexedBy("enemyType")();
-    const tagToOrdinal = BitCraftTables.EnemyAiParamsDesc.tagToOrdinal("enemyType");
-    return params
-        .map(id => {
-            const p = paramIdx.get(id);
-            if (!p) return undefined;
-            const ordinal = tagToOrdinal.get(p.enemyType.tag);
-            if (ordinal === undefined) return undefined;
-            return enemyIdx.get(ordinal);
-        })
-        .filter((e): e is EnemyDesc => !!e);
-}
+const ENEMY_OF_PARAMS: EdgeId = "enemy_ai_params_desc.enemy_type";
 
-/** Enemies associated with a resource */
+/** Enemies associated with a resource (its enemy AI params' enemy types) */
 export function enemiesForResource(resource: ResourceDesc): EnemyDesc[] {
-    if (!resource.enemyParamsId?.length) return [];
-    return enemiesFromParams(resource.enemyParamsId);
+    return distinctRows(relationGraph.follow({table: "resource_desc", row: resource}, [{out: "resource_desc.enemy_params_id"}, {out: ENEMY_OF_PARAMS}]));
 }
 
 /** Enemies associated with a placeable */
 export function enemiesForPlaceable(placeable: PlaceableDesc): EnemyDesc[] {
-    if (!placeable.enemyParamsId?.length) return [];
-    return enemiesFromParams(placeable.enemyParamsId);
-}
-
-/** EnemyAiParamsDesc ids that spawn the given enemy */
-function paramIdsForEnemy(enemyType: number): Set<number> {
-    const all = BitCraftTables.EnemyAiParamsDesc.get();
-    const tagToOrdinal = BitCraftTables.EnemyAiParamsDesc.tagToOrdinal("enemyType");
-    const ids = new Set<number>();
-    for (const p of all ?? []) {
-        if (tagToOrdinal.get(p.enemyType.tag) === enemyType) ids.add(p.id);
-    }
-    return ids;
+    return distinctRows(relationGraph.follow({table: "placeable_desc", row: placeable}, [{out: "placeable_desc.enemy_params_id"}, {out: ENEMY_OF_PARAMS}]));
 }
 
 /** Resources that spawn this enemy */
 export function resourcesSpawningEnemy(enemyType: number): ResourceDesc[] {
-    const all = BitCraftTables.ResourceDesc.get();
-    if (!all) return [];
-    const ids = paramIdsForEnemy(enemyType);
-    if (!ids.size) return [];
-    return all.filter(r => r.enemyParamsId?.some(id => ids.has(id)));
+    return distinctRows(relationGraph.follow({table: "enemy_desc", key: enemyType}, [{in: ENEMY_OF_PARAMS}, {in: "resource_desc.enemy_params_id"}]));
 }
 
 /** Placeables that spawn this enemy */
 export function placeablesSpawningEnemy(enemyType: number): PlaceableDesc[] {
-    const all = BitCraftTables.PlaceableDesc.get();
-    if (!all) return [];
-    const ids = paramIdsForEnemy(enemyType);
-    if (!ids.size) return [];
-    return all.filter(p => p.enemyParamsId?.some(id => ids.has(id)));
+    return distinctRows(relationGraph.follow({table: "enemy_desc", key: enemyType}, [{in: ENEMY_OF_PARAMS}, {in: "placeable_desc.enemy_params_id"}]));
 }
 
 /** Biomes a resource spawns in, ordered by biome type. */
 export function biomesForResource(resourceId: number): BiomeDesc[] {
-    const rows = BitCraftTables.CompendiumResourceBiomes.indexedByMulti("resourceId")().get(resourceId);
-    if (!rows) return [];
-    const biomes = BitCraftTables.BiomeDesc.indexedBy("biomeType", true)();
-    return [...new Set(rows.map(r => r.biome))]
-        .sort((a, b) => a - b)
-        .flatMap(id => biomes.get(id) ?? []);
+    return distinctRows<BiomeDesc>(relationGraph.follow({table: "resource_desc", key: resourceId}, [
+        {in: "compendium_resource_biomes.resource_id"},
+        {out: "compendium_resource_biomes.biome"},
+    ])).sort((a, b) => a.biomeType - b.biomeType);
 }
 
 /** Resources that spawn in a given biome. */
 export function resourcesInBiome(biomeType: number): ResourceDesc[] {
-    const rows = BitCraftTables.CompendiumResourceBiomes.indexedByMulti("biome", true)().get(biomeType);
-    if (!rows) return [];
-    const resources = BitCraftTables.ResourceDesc.indexedBy("id")();
-    return [...new Set(rows.map(r => r.resourceId))].flatMap(id => resources.get(id) ?? []);
+    return distinctRows(relationGraph.follow({table: "biome_desc", key: biomeType}, [
+        {in: "compendium_resource_biomes.biome"},
+        {out: "compendium_resource_biomes.resource_id"},
+    ]));
 }
 
 /** A resource that spawns inside a building's interior, with how many spawn points can produce it. */
@@ -532,9 +425,7 @@ export function interiorBuildingsForResource(resourceId: number): InteriorResour
 
 /** Prospecting entries for a given biome */
 export function prospectingForBiome(biomeType: number): ProspectingDesc[] {
-    const all = BitCraftTables.ProspectingDesc.get();
-    if (!all) return [];
-    return all.filter(p => p.biomeRequirements?.includes(biomeType));
+    return referencing({table: "biome_desc", key: biomeType}, "prospecting_desc.biome_requirements");
 }
 
 export type ProspectingSpawn =
@@ -543,21 +434,12 @@ export type ProspectingSpawn =
 
 /** Resolves what a prospecting entry actually spawns — a set of resources, or an enemy. */
 export function prospectingSpawn(p: ProspectingDesc): ProspectingSpawn | undefined {
+    const start = {table: "prospecting_desc", row: p};
     if (p.resourceClumpId > 0) {
-        const clumps = BitCraftTables.ResourceClumpDesc.indexedBy("id")();
-        const resources = BitCraftTables.ResourceDesc.indexedBy("id")();
-        const matched = clumps.get(p.resourceClumpId)?.resourceId
-            ?.map(rid => resources.get(rid))
-            .filter((v): v is ResourceDesc => !!v) ?? [];
-        return {type: "resource", resources: matched};
+        return {type: "resource", resources: distinctRows(relationGraph.follow(start, [{out: "prospecting_desc.resource_clump_id"}, {out: "resource_clump_desc.resource_id"}]))};
     }
     if (p.enemyAiDescId > 0) {
-        const enemyParams = BitCraftTables.EnemyAiParamsDesc.indexedBy("id")().get(p.enemyAiDescId);
-        if (!enemyParams) return {type: "enemy", enemy: undefined};
-        const tagOrdinal = BitCraftTables.EnemyAiParamsDesc.tagToOrdinal("enemyType");
-        const ordinal = tagOrdinal.get(enemyParams.enemyType.tag);
-        const enemy = ordinal !== undefined ? BitCraftTables.EnemyDesc.indexedBy("enemyType")().get(ordinal) : undefined;
-        return {type: "enemy", enemy};
+        return {type: "enemy", enemy: relationGraph.follow<EnemyDesc>(start, [{out: "prospecting_desc.enemy_ai_desc_id"}, {out: ENEMY_OF_PARAMS}])[0]?.row};
     }
     return undefined;
 }
@@ -627,89 +509,62 @@ export function collectibleRewards(collectibleIds: number[]): CollectibleDesc[] 
 
 /** Achievements that reward this collectible */
 export function achievementsRewarding(collectibleId: number): AchievementDesc[] {
-    const all = BitCraftTables.AchievementDesc.get();
-    if (!all) return [];
-    return all.filter(a => a.collectibleRewards?.includes(collectibleId));
+    return referencing({table: "collectible_desc", key: collectibleId}, "achievement_desc.collectible_rewards");
 }
 
 /** Premium items that include this collectible */
 export function premiumItemsIncluding(collectibleId: number): PremiumItemDesc[] {
-    const all = BitCraftTables.PremiumItemDesc.get();
-    if (!all) return [];
-    return all.filter(p => p.collectibleIds.includes(collectibleId));
+    return referencing({table: "collectible_desc", key: collectibleId}, "premium_item_desc.collectible_ids");
+}
+
+// ─── Infrastructure and Prospecting ─────────────────────────────
+
+/** Buildings that burn this item as infrastructure fuel */
+export function buildingsFueledBy(itemId: number): BuildingDesc[] {
+    return referencing({table: "item_desc", key: itemId}, "building_desc.infrastructure_fuels.item_id");
+}
+
+/** Buildings whose infrastructure fuel leaves this item/cargo behind, directly or through an item list */
+export function buildingsWithFuelOutput(itemId: number, itemType: string): BuildingDesc[] {
+    return producing(stackRef(itemId, itemType), "building_desc.infrastructure_fuels.outputs.item_id");
+}
+
+/** Prospecting entries that require or consume this item/cargo */
+export function prospectingRequiring(itemId: number, itemType: string): ProspectingDesc[] {
+    return referencing(stackRef(itemId, itemType), [
+        "prospecting_desc.required_items_to_start.item_id",
+        "prospecting_desc.consumed_items_by_ability_trigger.item_id",
+        "prospecting_desc.required_items_to_interact_with_reward.item_id",
+    ]);
 }
 
 // ─── Knowledge Usage ─────────────────────────────────────────────
 
-export type KnowledgeUsage =
-    | { type: "abilityUnlock", abilityUnlock: AbilityUnlockDesc}
-    | { type: "collectible"; collectible: CollectibleDesc }
-    | { type: "constructionRecipe"; constructionRecipe: ConstructionRecipeDesc }
-    | { type: "craftingRecipe"; craftingRecipe: CraftingRecipeDesc }
-    | { type: "equipment"; equipment: EquipmentDesc }
-    | { type: "extractionRecipe"; extractionRecipe: ExtractionRecipeDesc }
-    | { type: "pavingTile"; pavingTile: PavingTileDesc }
-    | { type: "pillarShaping"; pillarShaping: PillarShapingDesc }
-    | { type: "placeableInteraction"; placeableInteraction: PlaceableInteractionDesc }
-    | { type: "placeablePlacement"; placeablePlacement: PlaceablePlacementDesc }
-    | { type: "resourcePlacementRecipe"; resourcePlacementRecipe: ResourcePlacementRecipeDesc }
-    | { type: "travelerTrade"; travelerTrade: TravelerTradeOrderDesc }
-    | { type: "travelerTaskKnowledgeRequirement"; travelerTaskKnowledgeRequirement: TravelerTaskKnowledgeRequirementDesc };
+/** A row that references a knowledge, and the table it is from. */
+export type KnowledgeUsage = { table: EdgeTable; row: any };
 
-function requiresOrBlocksKnowledge(o: { requiredKnowledges?: number[]; blockingKnowledges?: number[] }, knowledgeId: number): boolean {
-    return !!o.requiredKnowledges?.includes(knowledgeId) || !!o.blockingKnowledges?.includes(knowledgeId);
-}
+/** Quest tables have their own tabs on the knowledge page. */
+const QUEST_TABLES = new Set(["quest_chain_desc", "quest_stage_desc"]);
 
-/** Every object across the database that requires or is blocked by this knowledge (types with `discoveryTriggers` also match as discovered by it) */
+/**
+ * Every object across the database that requires, is blocked by, or is discovered through this
+ * knowledge, once per object: the incoming `requires`/`blocks`/`discovers` edges of the relation spec.
+ */
 export function knowledgeUsedBy(knowledgeId: number): KnowledgeUsage[] {
+    const seen = new Set<object>();
     const usages: KnowledgeUsage[] = [];
-
-    for (const abilityUnlock of BitCraftTables.AbilityUnlockDesc.get() ?? []) {
-        if (requiresOrBlocksKnowledge(abilityUnlock, knowledgeId)) usages.push({type: "abilityUnlock", abilityUnlock});
+    for (const {table, row} of relationGraph.in({table: "secondary_knowledge_desc", key: knowledgeId}, {role: ["requires", "blocks", "discovers"]})) {
+        if (QUEST_TABLES.has(table) || seen.has(row)) continue;
+        seen.add(row);
+        // Every edge in EDGES has a source in EdgeTable; Incoming widens it to string.
+        usages.push({table: table as EdgeTable, row});
     }
-    for (const collectible of BitCraftTables.CollectibleDesc.get() ?? []) {
-        if (collectible.requiredKnowledgesToUse.includes(knowledgeId) || collectible.requiredKnowledgesToConvert.includes(knowledgeId)) usages.push({type: "collectible", collectible});
-    }
-    for (const constructionRecipe of BitCraftTables.ConstructionRecipeDesc.get() ?? []) {
-        if (requiresOrBlocksKnowledge(constructionRecipe, knowledgeId) || constructionRecipe.discoveryTriggers.includes(knowledgeId)) usages.push({type: "constructionRecipe", constructionRecipe});
-    }
-    for (const craftingRecipe of BitCraftTables.CraftingRecipeDesc.get() ?? []) {
-        if (requiresOrBlocksKnowledge(craftingRecipe, knowledgeId) || craftingRecipe.discoveryTriggers.includes(knowledgeId)) usages.push({type: "craftingRecipe", craftingRecipe});
-    }
-    for (const equipment of BitCraftTables.EquipmentDesc.get() ?? []) {
-        if (requiresOrBlocksKnowledge(equipment, knowledgeId)) usages.push({type: "equipment", equipment});
-    }
-    for (const extractionRecipe of BitCraftTables.ExtractionRecipeDesc.get() ?? []) {
-        if (requiresOrBlocksKnowledge(extractionRecipe, knowledgeId) || extractionRecipe.discoveryTriggers.includes(knowledgeId)) usages.push({type: "extractionRecipe", extractionRecipe});
-    }
-    for (const pavingTile of BitCraftTables.PavingTileDesc.get() ?? []) {
-        if (requiresOrBlocksKnowledge(pavingTile, knowledgeId) || pavingTile.discoveryTriggers.includes(knowledgeId)) usages.push({type: "pavingTile", pavingTile});
-    }
-    for (const pillarShaping of BitCraftTables.PillarShapingDesc.get() ?? []) {
-        if (requiresOrBlocksKnowledge(pillarShaping, knowledgeId) || pillarShaping.discoveryTriggers.includes(knowledgeId)) usages.push({type: "pillarShaping", pillarShaping});
-    }
-    for (const placeableInteraction of BitCraftTables.PlaceableInteractionDesc.get() ?? []) {
-        if (requiresOrBlocksKnowledge(placeableInteraction, knowledgeId)) usages.push({type: "placeableInteraction", placeableInteraction});
-    }
-    for (const placeablePlacement of BitCraftTables.PlaceablePlacementDesc.get() ?? []) {
-        if (requiresOrBlocksKnowledge(placeablePlacement, knowledgeId)) usages.push({type: "placeablePlacement", placeablePlacement});
-    }
-    for (const resourcePlacementRecipe of BitCraftTables.ResourcePlacementRecipeDesc.get() ?? []) {
-        if (requiresOrBlocksKnowledge(resourcePlacementRecipe, knowledgeId) || resourcePlacementRecipe.discoveryTriggers.includes(knowledgeId)) usages.push({type: "resourcePlacementRecipe", resourcePlacementRecipe});
-    }
-    for (const travelerTrade of BitCraftTables.TravelerTradeOrderDesc.get() ?? []) {
-        if (requiresOrBlocksKnowledge(travelerTrade, knowledgeId)) usages.push({type: "travelerTrade", travelerTrade});
-    }
-    for (const travelerTaskKnowledgeRequirement of BitCraftTables.TravelerTaskKnowledgeRequirementDesc.get() ?? []) {
-        if (requiresOrBlocksKnowledge(travelerTaskKnowledgeRequirement, knowledgeId)) usages.push({type: "travelerTaskKnowledgeRequirement", travelerTaskKnowledgeRequirement});
-    }
-
     return usages;
 }
 
 // ─── Display Name Helpers ───────────────────────────────────────
 
-/** Resolve a crafting recipe's display name, substituting item names into the template (shared logic: `craftingRecipeDisplayName`). */
+/** Resolve a crafting recipe's display name, substituting item names into the template (`formatCraftingRecipeName`). */
 export function getCraftingRecipeName(recipe: CraftingRecipeDesc): string {
     const itemData = BitCraftTables.ItemDesc.indexedBy("id")();
     const cargoData = BitCraftTables.CargoDesc.indexedBy("id")();
@@ -722,7 +577,7 @@ export function getCraftingRecipeName(recipe: CraftingRecipeDesc): string {
         ? (mainInput.itemType.tag === ItemType.Item.tag
             ? itemData.get(mainInput.itemId) : cargoData.get(mainInput.itemId))
         : undefined;
-    return craftingRecipeDisplayName(recipe.name, outputItem?.name, inputItem?.name, recipe.buildingRequirement?.buildingType ?? null);
+    return formatCraftingRecipeName(recipe.name, outputItem?.name, inputItem?.name, mainOutput?.itemId, sourceRow(recipe).name);
 }
 
 /**
@@ -929,125 +784,109 @@ export function buildingForConstruction(recipe: ConstructionRecipeDesc): Buildin
 
 // ─── Enemy Drops ─────────────────────────────────────────────────
 
-/** Enemies that drop this item/cargo in their extractedItemStacks */
+/** Enemies that drop this item/cargo in their extractedItemStacks, directly or through an item list */
 export function enemiesDropping(itemId: number, itemType: string): EnemyDesc[] {
-    const all = BitCraftTables.EnemyDesc.get();
-    if (!all) return [];
-    return all.filter(e => anyProbStackMatches(e.extractedItemStacks, itemId, itemType));
+    return producing(stackRef(itemId, itemType), "enemy_desc.extracted_item_stacks.item_stack.item_id");
 }
 
 // ─── Quest Drops ─────────────────────────────────────────────────
 
-/** Quest drops that conditionally drop this item/cargo */
+/** Quest drops that conditionally drop this item/cargo, directly or through an item list */
 export function questDropsContaining(itemId: number, itemType: string): QuestDropDesc[] {
-    const all = BitCraftTables.QuestDropDesc.get();
-    if (!all) return [];
-    return all.filter(q => q.itemDrop && anyProbStackMatches([q.itemDrop], itemId, itemType));
+    return producing(stackRef(itemId, itemType), "quest_drop_desc.item_drop.item_stack.item_id");
 }
 
 /** Quest drops linked to an extraction recipe (by ExtractionRecipeDesc.id) */
 export function questDropsForExtraction(extractionId: number): QuestDropDesc[] {
-    if (!extractionId) return [];
-    return BitCraftTables.QuestDropDesc.get()?.filter(q => q.extractionId === extractionId) ?? [];
+    return referencing({table: "extraction_recipe_desc", key: extractionId}, "quest_drop_desc.extraction_id");
 }
 
 /** Quest drops linked to an enemy (by EnemyDesc.enemyType) */
 export function questDropsForEnemy(enemyType: number): QuestDropDesc[] {
-    if (!enemyType) return [];
-    return BitCraftTables.QuestDropDesc.get()?.filter(q => q.enemyId === enemyType) ?? [];
+    return referencing({table: "enemy_desc", key: enemyType}, "quest_drop_desc.enemy_id");
 }
 
 /** Quest drops linked to an item list */
 export function questDropsForItemList(itemListId: number): QuestDropDesc[] {
-    if (!itemListId) return [];
-    return BitCraftTables.QuestDropDesc.get()?.filter(q => q.itemListId === itemListId) ?? [];
+    return referencing({table: "item_list_desc", key: itemListId}, "quest_drop_desc.item_list_id");
 }
 
 // ─── Quest Chain Relations ───────────────────────────────────────
 
+/** Quest entry tags whose value is an id, and the table it points into. */
+const QUEST_ENTRY_TABLES: Record<string, string> = {
+    QuestChain: "quest_chain_desc",
+    Achievement: "achievement_desc",
+    Collectible: "collectible_desc",
+    SecondaryKnowledge: "secondary_knowledge_desc",
+    EquippedItem: "item_desc",
+};
+
+const QUEST_REQUIREMENT_EDGES: Record<string, EdgeId> = {
+    QuestChain: "quest_chain_desc.requirements.QuestChain_",
+    Achievement: "quest_chain_desc.requirements.Achievement_",
+    Collectible: "quest_chain_desc.requirements.Collectible_",
+    SecondaryKnowledge: "quest_chain_desc.requirements.SecondaryKnowledge_",
+};
+const QUEST_REWARD_EDGES: Record<string, EdgeId[]> = {
+    Achievement: ["quest_chain_desc.rewards.Achievement_", "quest_chain_desc.implicit_rewards.Achievement_"],
+    Collectible: ["quest_chain_desc.rewards.Collectible_", "quest_chain_desc.implicit_rewards.Collectible_"],
+    SecondaryKnowledge: ["quest_chain_desc.rewards.SecondaryKnowledge_", "quest_chain_desc.implicit_rewards.SecondaryKnowledge_"],
+};
+const STAGE_CONDITION_EDGES: Record<string, EdgeId> = {
+    Achievement: "quest_stage_desc.completion_conditions.Achievement_",
+    Collectible: "quest_stage_desc.completion_conditions.Collectible_",
+    SecondaryKnowledge: "quest_stage_desc.completion_conditions.SecondaryKnowledge_",
+    EquippedItem: "quest_stage_desc.completion_conditions.EquippedItem_",
+};
+
+function questEntryRef(tag: string, id: number): Ref | undefined {
+    const table = QUEST_ENTRY_TABLES[tag];
+    return table ? {table, key: id} : undefined;
+}
+
 /** Quest chains that require this entity (by tag + value) in their requirements array */
 export function questsRequiring(tag: string, id: number): QuestChainDesc[] {
-    const all = BitCraftTables.QuestChainDesc.get();
-    if (!all) return [];
-    return all.filter(q =>
-        q.requirements?.some(r => r.tag === tag && r.value === id)
-    );
+    const ref = questEntryRef(tag, id);
+    const edge = QUEST_REQUIREMENT_EDGES[tag];
+    return ref && edge ? referencing(ref, edge) : [];
 }
 
 /** Quest chains that reward this entity (by tag + value) in their rewards or implicitRewards arrays */
 export function questsRewarding(tag: string, id: number): QuestChainDesc[] {
-    const all = BitCraftTables.QuestChainDesc.get();
-    if (!all) return [];
-    return all.filter(q =>
-        [...(q.rewards ?? []), ...(q.implicitRewards ?? [])].some(r => r.tag === tag && r.value === id)
-    );
+    const ref = questEntryRef(tag, id);
+    const edges = QUEST_REWARD_EDGES[tag];
+    return ref && edges ? referencing(ref, edges) : [];
 }
 
 /** Quest chains that require this item/cargo in any requirement ItemStack */
 export function questsRequiringItem(itemId: number, itemType: string): QuestChainDesc[] {
-    const all = BitCraftTables.QuestChainDesc.get();
-    if (!all) return [];
-    return all.filter(q =>
-        q.requirements?.some(r => {
-            if (r.tag !== "ItemStack") return false;
-            const s = r.value as ItemStack;
-            return s.itemId === itemId && s.itemType.tag === itemType;
-        })
-    );
+    return referencing(stackRef(itemId, itemType), "quest_chain_desc.requirements.ItemStack_.item_id");
 }
 
-/** Quest chains that reward this item/cargo in any reward/implicit reward ItemStack */
+/** Quest chains that reward this item/cargo (directly or through an item list) in their rewards, implicit rewards or stage rewards */
 export function questsRewardingItem(itemId: number, itemType: string): QuestChainDesc[] {
-    const quests = BitCraftTables.QuestChainDesc.get();
-    const stages = BitCraftTables.StageRewardsDesc.get();
-    if (!quests && !stages) return [];
-    const questRewards = createMemo(() => quests?.filter(q =>
-        [...(q.rewards ?? []), ...(q.implicitRewards ?? [])].some(r => {
-            if (r.tag !== "ItemStack") return false;
-            const s = r.value as ItemStack;
-            return s.itemId === itemId && s.itemType.tag === itemType;
-        })
-    ) ?? []);
-    const questIndex = BitCraftTables.QuestChainDesc.indexedBy("id");
-    const stageRewards = createMemo(() => stages?.filter(s =>
-        s.rewards.some(is => is.itemId === itemId && is.itemType.tag === itemType)
-    ).map(sr => questIndex().get(sr.chainDescId)).filter(q => !!q) ?? []);
-    return [...questRewards(), ...stageRewards()];
+    const refs = withItemListContainers(relationGraph, stackRef(itemId, itemType));
+    const direct = refs.flatMap(r => relationGraph.in(r, {edge: ["quest_chain_desc.rewards.ItemStack_.item_id", "quest_chain_desc.implicit_rewards.ItemStack_.item_id"]}));
+    const viaStages = refs.flatMap(r => relationGraph.follow(r, [{in: "stage_rewards_desc.rewards.item_id"}, {out: "stage_rewards_desc.chain_desc_id"}]));
+    return distinctRows([...direct, ...viaStages]);
 }
+
+const STAGE_TO_CHAIN: EdgeId = "quest_stage_desc.chain_desc_id";
 
 /** Quest chains whose stages have a CompletionCondition matching the given tag + value */
 export function questsWithStageCondition(tag: string, id: number): QuestChainDesc[] {
-    const stages = BitCraftTables.QuestStageDesc.get();
-    if (!stages) return [];
-    const chainIds = new Set<number>();
-    for (const s of stages) {
-        if (s.completionConditions?.some(c => c.tag === tag && c.value === id)) {
-            chainIds.add(s.chainDescId);
-        }
-    }
-    if (!chainIds.size) return [];
-    const chainIndex = BitCraftTables.QuestChainDesc.indexedBy("id")();
-    return Array.from(chainIds).map(id => chainIndex.get(id)).filter((q): q is QuestChainDesc => !!q);
+    const ref = questEntryRef(tag, id);
+    const edge = STAGE_CONDITION_EDGES[tag];
+    return ref && edge ? distinctRows(relationGraph.follow(ref, [{in: edge}, {out: STAGE_TO_CHAIN}])) : [];
 }
 
 /** Quest chains whose stages require this item/cargo via ItemStack or EquippedItem conditions */
 export function questsWithStageConditionItem(itemId: number, itemType: string): QuestChainDesc[] {
-    const stages = BitCraftTables.QuestStageDesc.get();
-    if (!stages) return [];
-    const chainIds = new Set<number>();
-    for (const s of stages) {
-        if (s.completionConditions?.some(c => {
-            if (c.tag === "EquippedItem" && itemType === ItemType.Item.tag) return c.value === itemId;
-            if (c.tag !== "ItemStack") return false;
-            const isc = c.value as { itemStack: ItemStack };
-            return isc.itemStack.itemId === itemId && isc.itemStack.itemType.tag === itemType;
-        })) {
-            chainIds.add(s.chainDescId);
-        }
-    }
-    if (!chainIds.size) return [];
-    const chainIndex = BitCraftTables.QuestChainDesc.indexedBy("id")();
-    return Array.from(chainIds).map(id => chainIndex.get(id)).filter((q): q is QuestChainDesc => !!q);
+    return distinctRows(relationGraph.follow(stackRef(itemId, itemType), [
+        {in: ["quest_stage_desc.completion_conditions.ItemStack_.item_stack.item_id", "quest_stage_desc.completion_conditions.EquippedItem_"]},
+        {out: STAGE_TO_CHAIN},
+    ]));
 }
 
 /**
@@ -1096,15 +935,17 @@ export function questDropSourcesFor(itemId: number, itemType: string): {
 
 // ─── Abilities ──────────────────────────────────────────────────
 
-/** Abilities that consume or produce this item/cargo. */
+/** Abilities that consume this item/cargo, or produce it (directly or through an item list). */
 export function abilitiesInvolvingItem(itemId: number, itemType: string): AbilityCustomDesc[] {
-    return (BitCraftTables.AbilityCustomDesc.get() ?? []).filter(a =>
-        anyStackMatches(a.inputItemStacks ?? [], itemId, itemType)
-        || (a.outputItemStacks ?? []).some(s => s.itemStack && matchesStack(s.itemStack, itemId, itemType)));
+    const ref = stackRef(itemId, itemType);
+    const keep = new Set([
+        ...referencing<AbilityCustomDesc>(ref, "ability_custom_desc.input_item_stacks.item_id"),
+        ...producing<AbilityCustomDesc>(ref, "ability_custom_desc.output_item_stacks.item_stack.item_id"),
+    ]);
+    return (BitCraftTables.AbilityCustomDesc.get() ?? []).filter(a => keep.has(a));
 }
 
 /** Abilities that spawn this placeable. */
 export function abilitiesSpawningPlaceable(placeableId: number): AbilityCustomDesc[] {
-    return (BitCraftTables.AbilityCustomDesc.get() ?? []).filter(a =>
-        a.spawnedPlaceables?.some(sp => sp.placeableId === placeableId));
+    return referencing({table: "placeable_desc", key: placeableId}, "ability_custom_desc.spawned_placeables.placeable_id");
 }

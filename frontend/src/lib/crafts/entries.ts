@@ -7,9 +7,9 @@
  * that item is, or what its skill is called. Everything the UI shows is resolved once, here, so a
  * row is a plain value the list can sort and the engine can test without re-doing lookups per cell.
  */
-import type {CraftContribution, CraftStatus} from "@brico/bindings/prism/types";
-import type {BuildingRequirement, CargoDesc, ItemDesc} from "@brico/bitcraft-bindings/types";
-import {ItemType} from "@brico/bitcraft-bindings/types";
+import type {BuildingRequirement, CargoDesc, ItemDesc} from "@bctb/bindings/region/types";
+import {ItemType} from "@bctb/bindings/region/types";
+import type {CraftContribution, CraftStatus} from "@bctb/prism-bindings/types";
 import {computeEntitlement} from "@brico/crafts/entitlement";
 import type {CraftSubject} from "@brico/crafts/filter";
 import {claimDisplayName, regionDisplayName} from "@brico/crafts/names";

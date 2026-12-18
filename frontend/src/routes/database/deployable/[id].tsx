@@ -1,4 +1,4 @@
-import {CollectibleDesc} from "@brico/bitcraft-bindings/types";
+import {CollectibleDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {useParams} from "@solidjs/router";
 import {createMemo, Show} from "solid-js";
@@ -111,7 +111,7 @@ export default function DeployableDetail() {
             metaImage={ogImageForAsset(collectible()?.iconAssetName)}
             details={detailGroups()}
             rawData={deployable()}
-            spacetimeTable={BitCraftTables.DeployableDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.DeployableDesc.name}
             objectId={deployable()?.id}
             chatLink={chatLink("coll", collectible()?.id)}
             tabs={[

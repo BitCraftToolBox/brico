@@ -8,7 +8,7 @@ import {
     ProspectingDesc,
     QuestChainDesc,
     TravelerTradeOrderDesc
-} from "@brico/bitcraft-bindings/types";
+} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {useParams} from "@solidjs/router";
@@ -309,7 +309,7 @@ export default function SkillDetail() {
                 {label: msg`Max Level`, value: skill()?.maxLevel},
             ]}
             rawData={skill()}
-            spacetimeTable={BitCraftTables.SkillDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.SkillDesc.name}
             objectId={skill()?.id}
             chatLink={chatLink("prof", skill()?.id)}
             tabs={[

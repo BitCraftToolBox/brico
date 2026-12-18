@@ -5,7 +5,9 @@
  * shared across multiple table definitions.
  */
 
-import {BuffDesc, BuffEffect, CsvStatEntry, Rarity} from "@brico/bitcraft-bindings/types";
+import {BuffDesc, BuffEffect, CsvStatEntry, Rarity} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
+import {RARITIES, rarityOrdinal, TIERS} from "@bctb/ui";
 import type {MessageDescriptor} from "@lingui/core";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
@@ -20,11 +22,10 @@ import {TierIcon} from "~/components/shared/GameIcon";
 import {Button} from "~/components/ui/button";
 import {DropdownMenuItem} from "~/components/ui/dropdown-menu";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {Rarities, Tiers} from "~/lib/bitcraft-utils";
 import {chatLink, type ChatLinkPrefix} from "~/lib/chat-links";
-import {sourceRow, translateGameText} from "~/lib/data-translation";
 import {BuffLink, KnowledgeLinkById, LinkedList} from "~/lib/game-links";
 import {rarityLabel} from "~/lib/game-strings";
+import {translateGameText} from "~/lib/game-text";
 import {compareText, i18n, trackUILocale} from "~/lib/i18n";
 import {gameText, Label, useLabel} from "~/lib/labels";
 import {AccessorKey, AccessorProp, resolveAccessor} from "~/lib/table-utils/base";
@@ -304,8 +305,8 @@ export function rarityColumn<T, V extends Rarity["tag"]>(
             const rA = rowA.getValue<V>(columnId);
             const rB = rowB.getValue<V>(columnId);
             if (rA === rB) return 0;
-            const a = Rarities.toValue(rA);
-            const b = Rarities.toValue(rB);
+            const a = rarityOrdinal(rA);
+            const b = rarityOrdinal(rB);
             return compareBasic(a, b);
         },
     };
@@ -410,8 +411,8 @@ export function rarityFilter<T>(): FilterSetupProps<T, ValueBasedOption<Rarity["
         type: "value",
         // A function, not a baked array: the labels are translated, so they have to be resolved
         // inside TableFacetedFilter's memo rather than frozen at module-eval time. Order stays
-        // Rarities.rarities (Common → Mythic), which is meaningful and not alphabetical.
-        options: () => Rarities.rarities.map(r => ({label: rarityLabel(r), value: r})),
+        // RARITIES (Default → Mythic), which is meaningful and not alphabetical.
+        options: () => RARITIES.map(r => ({label: rarityLabel(r), value: r})),
     };
 }
 
@@ -425,7 +426,7 @@ export function tierFilter<T>(): FilterSetupProps<T, ValueBasedOption<number>[]>
         type: "value",
         options: (_) => {
             const label = useLabel();
-            return Tiers.tiers.map(t => ({
+            return TIERS.map(t => ({
                 label: label(gameText(t.value === -1 ? msg`Untiered` : msg`Tier ${t.value}`)),
                 value: t.value,
                 icon: (props: any) => <TierIcon tier={t.value} class={cn("mr-1", props.class)}/>

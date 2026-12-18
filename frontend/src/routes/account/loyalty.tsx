@@ -4,6 +4,7 @@
  * Payer side only: a payee's boosted payout is only ever visible in their own totals on `/account/payouts`,
  * never as a separate "estimated" number anywhere.
  */
+import {useLiveConnection} from "@bctb/live/solid";
 import type {LoyaltyBonusTotal, LoyaltyReward, LoyaltyRule, LoyaltyRuleSpec} from "@brico/bindings/brico-app/types";
 import {BOUNTY_CURRENCIES} from "@brico/crafts/currencies";
 import {bonusFromMultiplier, multiplierFromBonus, parseDecimalRatio} from "@brico/crafts/entitlement";
@@ -35,7 +36,6 @@ import {breadcrumb} from "~/lib/game-links";
 import {compareText} from "~/lib/i18n";
 import {useLabel} from "~/lib/labels";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
 import {PRISM_SERVER} from "~/lib/spacetime/prism";
 
 /** A ratio as the plain decimal string a multiplier field displays — `1.05`, not `105/100`. */
@@ -319,8 +319,8 @@ function RuleRow(props: {
 export default function LoyaltyRewardsPage() {
     const {_} = useLingui();
     const {isLoggedIn, login} = useAccount();
-    const prismConn = useConnection(PRISM_SERVER);
-    const bricoConn = useConnection(BRICO_APP_SERVER);
+    const prismConn = useLiveConnection(PRISM_SERVER);
+    const bricoConn = useLiveConnection(BRICO_APP_SERVER);
     const {names: playerNames} = createPlayerNames();
     const {names: claimNames} = createClaimNames();
     const {rewards, upsert, remove} = createLoyaltyRewards();

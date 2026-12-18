@@ -1,9 +1,9 @@
-import {BuffDesc, BuffEffect, EquipmentDesc, Rarity} from "@brico/bitcraft-bindings/types";
+import {BuffDesc, BuffEffect, EquipmentDesc, Rarity} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
 import {msg} from "@lingui/core/macro";
 import {For} from "solid-js";
 import {ItemIcon} from "~/components/shared/GameIcon";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {sourceRow} from "~/lib/data-translation";
 import {BuffLink, SkillLinkById} from "~/lib/game-links";
 import {equipmentSlotLabel, equipmentSlotName} from "~/lib/game-strings";
 import {gameText} from "~/lib/labels";

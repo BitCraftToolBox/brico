@@ -2,12 +2,13 @@
  * dashboard-live.ts — the dashboard feed as a live subscription to the module's `dashboard_*` views,
  * addressed by the owner's `publicDashboard` API key.
  */
+import {type SolidResourceRequest, useLiveConnection} from "@bctb/live/solid";
+import {tables} from "@brico/bindings/brico-app";
 import {throttle} from "@solid-primitives/scheduled";
 import {type Accessor, createEffect, createMemo, createSignal, onCleanup, untrack} from "solid-js";
 import type {Dashboard} from "~/lib/crafts/dashboard";
 import type {DashboardFeed} from "~/lib/crafts/dashboard-feed";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {type ResourceRequest, useConnection} from "~/lib/spacetime/manager";
 
 const REBUILD_INTERVAL_MS = 100;
 
@@ -21,7 +22,7 @@ const KEY_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
  * `unavailable` while the connection is down. Client only: effects don't run during SSR.
  */
 export function createLiveDashboardFeed(key: Accessor<string | null>): DashboardFeed {
-    const connection = useConnection(BRICO_APP_SERVER);
+    const connection = useLiveConnection(BRICO_APP_SERVER);
     const [data, setData] = createSignal<Dashboard | null>(null);
     const [keyValid, setKeyValid] = createSignal<boolean | null>(null);
 
@@ -33,7 +34,7 @@ export function createLiveDashboardFeed(key: Accessor<string | null>): Dashboard
 
     // The previous key's request is dropped before the next one subscribes, so stale dashboard rows
     // can never mix into the new key's cache. Unmount still uses the grace-period release below.
-    let previous: ResourceRequest | null = null;
+    let previous: SolidResourceRequest | null = null;
 
     createEffect(() => {
         const current = token();
@@ -49,22 +50,21 @@ export function createLiveDashboardFeed(key: Accessor<string | null>): Dashboard
             return;
         }
         untrack(() => {
-            const request = connection.requestResource(
+            const request = connection.request(
                 {
                     key: `dashboard:${current}`,
                     tables: ["dashboard_key", "dashboard_payee", "dashboard_bounty"].map(table => ({table, query: `SELECT * FROM ${table}('${current}')`})),
                 },
-                scheduleRebuild,
+                {onChange: scheduleRebuild},
             );
             previous = request;
             rebuild = () => {
-                const active = connection.active();
-                if (!active) return;
-                const keyRow = active.db.dashboardKey.iter().next().value;
+                if (!connection.active()) return;
+                const keyRow = connection.rows(tables.dashboardKey).next().value;
                 setKeyValid(keyRow !== undefined);
                 setData(keyRow ? {
                     name: keyRow.name,
-                    payees: active.db.dashboardPayee.iter().map(row => ({
+                    payees: connection.rows(tables.dashboardPayee).map(row => ({
                         payeePlayerId: String(row.payeePlayerId),
                         payeeName: row.payeeName ?? null,
                         currency: row.currency,
@@ -72,7 +72,7 @@ export function createLiveDashboardFeed(key: Accessor<string | null>): Dashboard
                         earnedTotal: row.earnedTotal,
                         paidTotal: row.paidTotal,
                     })).toArray(),
-                    bounties: active.db.dashboardBounty.iter().map(row => ({
+                    bounties: connection.rows(tables.dashboardBounty).map(row => ({
                         craftId: String(row.craftId),
                         ratioNumerator: row.ratioNumerator,
                         ratioDenominator: row.ratioDenominator,

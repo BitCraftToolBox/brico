@@ -1,7 +1,7 @@
 /**
  * fake-table.ts — an in-memory keyed table for tests that fires a `TableFeed` on every operation, like the SDK's row callbacks.
  */
-import type {TableFeed} from "../spacetime/feed.ts";
+import type {TableFeed} from "@bctb/live";
 
 export function fakeTable<T>(key: (row: T) => string, feed: TableFeed<T>) {
     const rows = new Map<string, T>();
@@ -19,6 +19,10 @@ export function fakeTable<T>(key: (row: T) => string, feed: TableFeed<T>) {
             if (!before) return;
             rows.delete(k);
             feed.delete(before);
+        },
+        /** Delivers the whole table as a snapshot, as a subscription applying (or reapplying after a reconnect) does. */
+        reset() {
+            feed.reset([...rows.values()]);
         },
     };
 }

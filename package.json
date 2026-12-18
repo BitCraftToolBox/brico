@@ -5,7 +5,8 @@
   "workspaces": [
     "frontend",
     "common/*",
-    "backend/brico-bot"
+    "backend/brico-bot",
+    "kit/packages/*"
   ],
   "scripts": {
     "typecheck": "npm run typecheck --workspaces --if-present",

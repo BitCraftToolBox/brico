@@ -15,6 +15,7 @@ function row(entityId: bigint): CraftRow {
         regionId: 1,
         regionName: "r",
         recipeId: 1,
+        buildingDescId: 0,
         count: 1,
         claimName: null,
         ownerName: null,

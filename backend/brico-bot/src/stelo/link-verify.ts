@@ -3,7 +3,7 @@
  * brico payout/funding wallet.
  */
 import type {SteloCurrencyConfig} from "../config.ts";
-import {roleAtLeast, type SteloReadModel} from "./stelo-cache.ts";
+import {identityHex, roleAtLeast, type SteloReadModel} from "./stelo-cache.ts";
 
 export type LinkFailure =
     | "bot-not-member"
@@ -71,7 +71,7 @@ export function verifySteloLink(
 export function ownsAccount(stelo: SteloReadModel, accountId: bigint, linkedPlayerIds: ReadonlySet<bigint>): boolean {
     return stelo.membersOf(accountId).some(member => {
         if (member.kind.tag !== "User" || !roleAtLeast(member.role, "Admin")) return false;
-        const user = stelo.userByIdentity(member.memberId.toHexString());
+        const user = stelo.userByIdentity(identityHex(member.memberId));
         return user !== undefined && linkedPlayerIds.has(user.bitcraftPlayerId);
     });
 }

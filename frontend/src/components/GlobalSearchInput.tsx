@@ -23,7 +23,7 @@ import {TbOutlineSearch as IconSearch} from "solid-icons/tb";
 import {createMemo, createSignal, For, onCleanup, onMount, Show} from "solid-js";
 import {TierIcon} from "~/components/shared/GameIcon";
 import {useIsMobile} from "~/components/ui/sidebar";
-import {Rarities} from "~/lib/bitcraft-utils";
+import {rarityBorderClass} from "~/lib/bitcraft-utils";
 import {ObjectMatch} from "~/lib/global-search";
 import {useGlobalSearch} from "~/lib/global-search-context";
 import {type Label, useLabel} from "~/lib/labels";
@@ -322,7 +322,7 @@ export default function GlobalSearchInput(props: GlobalSearchInputProps) {
                                             <span class="font-medium truncate">
                                                 <span class={cn(
                                                     "inline-flex items-center gap-1.5 rounded-sm px-1 align-middle",
-                                                    match.rarity && `border ${Rarities.getBorderColorClass(match.rarity)}`,
+                                                    match.rarity && `border ${rarityBorderClass(match.rarity.tag)}`,
                                                 )}>
                                                     <Show when={match.tier} keyed>
                                                         {(tier) => <TierIcon tier={tier}/>}

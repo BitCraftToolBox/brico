@@ -1,13 +1,13 @@
+import {dataLocaleFor, isDataLocale} from "@bctb/i18n";
 import {type FilterNode, openWorkFilter, parseFilter} from "@brico/crafts/filter";
 import {ColorModeStorageManager, ConfigColorMode} from "@kobalte/core";
 import {ColumnFiltersState, PaginationState, SortingState} from "@tanstack/solid-table";
 import {Accessor, createContext, createEffect, createMemo, createSignal, JSX, onCleanup, onMount, Setter, useContext} from "solid-js";
 import {isServer} from "solid-js/web";
-import {dataLocaleFor, isDataLocale} from "~/lib/data-translation";
+import {DEFAULT_VISIBLE_CURRENCIES, sanitizeVisibleCurrencies} from "~/lib/crafts/currency-visibility";
 import {crowdinTargetUILocale, DEFAULT_UI_LOCALE, detectUILocale, isUILocale, PSEUDOLOCALE_ENABLED, type UILocale} from "~/lib/i18n";
 import type {ProgressionUnlock} from "~/lib/progression";
 import {ALL_SIDEBAR_HREFS} from "~/lib/sidebar-items";
-import {DEFAULT_VISIBLE_CURRENCIES, sanitizeVisibleCurrencies} from "~/lib/crafts/currency-visibility";
 
 /**
  * Sentinel stored in place of a locale to mean "derive it": the browser's preferred language for
@@ -160,7 +160,7 @@ export type AppSettings = {
 
     /**
      * Locale used for *game data* text (item names, descriptions, …) — one of `DATA_LOCALES`
-     * from `~/lib/data-translation`, or `AUTO_LOCALE` meaning "same as the interface language".
+     * from `@bctb/i18n`, or `AUTO_LOCALE` meaning "same as the interface language".
      * Distinct from the UI language: a locale whose community translation is patchy is still worth
      * reading the interface in, so the two can be set independently.
      */

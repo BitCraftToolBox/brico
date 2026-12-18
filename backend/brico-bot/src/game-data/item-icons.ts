@@ -2,10 +2,12 @@
  * item-icons.ts — sprite, tier and rarity for every item/cargo (the whole catalog, not just recipe
  * outputs), read from offline `item_desc`/`cargo_desc` BSATN. Backs the `/icons/:shape/:id.webp` route.
  */
-import {CargoDesc, ItemDesc} from "@brico/bitcraft-bindings/types";
-import type {IconShape} from "@brico/crafts/icon-render";
+import type {CargoDesc, ItemDesc} from "@bctb/bindings/region/types";
 
-import {loadGameDataTable} from "./load.ts";
+import {GameTables, liveLookup, type Lookup, type StaticStore} from "./store.ts";
+
+/** Which catalog an icon comes from, and the `:shape` segment of its route; ids of the two can collide. */
+export type IconKind = "item" | "cargo";
 
 export interface ItemIconFacts {
     iconAssetName: string;
@@ -15,18 +17,21 @@ export interface ItemIconFacts {
 }
 
 /** `"<shape>:<id>"` — item and cargo ids are separate id spaces and can collide, so the shape is part of the key. */
-export function itemIconKey(shape: IconShape, id: number): string {
+export function itemIconKey(shape: IconKind, id: number): string {
     return `${shape}:${id}`;
 }
 
 /** `itemIconKey(shape, id)` → icon facts. */
-export type ItemIconIndex = ReadonlyMap<string, ItemIconFacts>;
+export type ItemIconIndex = Lookup<string, ItemIconFacts>;
 
-export async function loadItemIconIndex(gameDataDir: string): Promise<ItemIconIndex> {
-    const [itemRows, cargoRows] = await Promise.all([
-        loadGameDataTable<ItemDesc>(gameDataDir, "item_desc", ItemDesc.algebraicType),
-        loadGameDataTable<CargoDesc>(gameDataDir, "cargo_desc", CargoDesc.algebraicType),
-    ]);
+/** Rejects if the tables can't be loaded. */
+export async function loadItemIconIndex(store: StaticStore): Promise<ItemIconIndex> {
+    await Promise.all([store.load(GameTables.item), store.load(GameTables.cargo)]);
+    return liveLookup(store.derived([GameTables.item, GameTables.cargo], () =>
+        buildItemIconIndex(store.peek(GameTables.item) ?? [], store.peek(GameTables.cargo) ?? [])));
+}
+
+function buildItemIconIndex(itemRows: readonly ItemDesc[], cargoRows: readonly CargoDesc[]): Map<string, ItemIconFacts> {
 
     const index = new Map<string, ItemIconFacts>();
     for (const item of itemRows) {

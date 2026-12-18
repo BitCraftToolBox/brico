@@ -1,4 +1,4 @@
-import {ItemType, SecondaryKnowledgeDesc} from "@brico/bitcraft-bindings/types";
+import {ItemType, SecondaryKnowledgeDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {useParams} from "@solidjs/router";
 import {createMemo, Show} from "solid-js";
@@ -58,7 +58,7 @@ export default function PillarShapingDetail() {
                 {label: msg`Build Time`, value: pillar() ? readableSeconds(pillar()!.duration) : undefined},
             ]}
             rawData={pillar()}
-            spacetimeTable={BitCraftTables.PillarShapingDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.PillarShapingDesc.name}
             objectId={pillar()?.id}
             tabs={[
                 {

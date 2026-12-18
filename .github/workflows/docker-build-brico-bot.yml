@@ -8,7 +8,7 @@ on:
       - "backend/brico-bot/**"
       - "common/bindings/**"
       - "common/crafts/**"
-      - "common/bitcraft-bindings/**"
+      - "kit"
       - "common/stelo/**"
       - "package.json"
       - "package-lock.json"
@@ -27,10 +27,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          # common/bitcraft-bindings/upstream is a submodule the image build actually needs
-          # (@brico/bitcraft-bindings exports its raw .ts); frontend/public/bsatn comes along too
-          # but is small and unused by this build.
-          submodules: true
+          # kit (and the bindings submodules nested in it) is needed by the image build: its
+          # packages export raw .ts. frontend/public/bsatn comes along too but is unused here.
+          submodules: recursive
       - name: Log in to the Container registry
         uses: docker/login-action@65b78e6e13532edd9afa3aa52ac7964289d1a9c1
         with:

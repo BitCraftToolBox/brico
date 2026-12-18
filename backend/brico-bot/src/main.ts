@@ -9,6 +9,7 @@
  * relay/watch-matching machinery. A future Discord bot or report HTTP API attaches the same way:
  * each is a *consumer* of an existing connection, started after it and shut down with it.
  */
+import {createFileTokenStore} from "@bctb/live/node";
 import {createAppCache} from "./app/app-cache.ts";
 import {createBountyEngine} from "./app/bounty-sink.ts";
 import {startBricoAppConnection} from "./app/connection.ts";
@@ -31,13 +32,14 @@ import {createDiscordRestClient} from "./discord/rest-client.ts";
 import {syncAllGuildCommands} from "./discord/sync-guild-commands.ts";
 import {loadItemIconIndex} from "./game-data/item-icons.ts";
 import {loadRecipeDisplayIndex, loadRecipeIndex} from "./game-data/recipes.ts";
+import {loadBuildingTierIndex} from "./game-data/buildings.ts";
 import {loadSkillNameIndex} from "./game-data/skills.ts";
+import {createGameDataStore} from "./game-data/store.ts";
 import {createLinkHttpServer} from "./http-server.ts";
 import {createLogger} from "./log.ts";
 import {timeReducerCall} from "./metrics.ts";
 import {createPrismRelay, type PrismRelay} from "./relay/prism.ts";
 import {createRowCache} from "./relay/row-cache.ts";
-import {createFileTokenStore} from "./spacetime/token-store.ts";
 import {createSteloAuth, type SteloAuth} from "./stelo/auth.ts";
 import {startSteloConnection, type SteloConnection} from "./stelo/connection.ts";
 import {createSteloManager, type SteloManager} from "./stelo/manager.ts";
@@ -63,16 +65,18 @@ async function main(): Promise<void> {
     // Loaded once, up front, and fatal on failure: every craft's `effortRequired`/`skill`/`tier`/
     // `item` is derived from this, so a bridge that started matching without it would silently
     // treat every craft as effort-0 and item-less rather than failing loudly.
-    const recipes = await loadRecipeIndex(config.gameDataDir);
+    const gameData = createGameDataStore(config.gameDataDir);
+    const recipes = await loadRecipeIndex(gameData);
     log.info("loaded static recipe data", {gameDataDir: config.gameDataDir, recipes: recipes.size});
 
     // Recipe/skill/icon display data for the Discord features; loaded even when the bot is disabled.
-    const recipeNames = await loadRecipeDisplayIndex(config.gameDataDir);
+    const recipeNames = await loadRecipeDisplayIndex(gameData);
 
-    const skillNames = await loadSkillNameIndex(config.gameDataDir);
+    const skillNames = await loadSkillNameIndex(gameData);
+    const buildingTiers = await loadBuildingTierIndex(gameData);
 
     // Backs `GET /icons/:shape/:id.webp`.
-    const itemIcons = await loadItemIconIndex(config.gameDataDir);
+    const itemIcons = await loadItemIconIndex(gameData);
     const iconRenderer = createIconRenderer(config.assetCdnBase);
 
     const tokens = createFileTokenStore(config.stateDir);
@@ -109,7 +113,7 @@ async function main(): Promise<void> {
         // Forward reference: `discordBot`/`discordRest` are declared below but assigned before the socket is live.
         onReady: () => {
             if (!discordBot || !discordRest) return;
-            const conn = app.connection?.connection;
+            const conn = app.live?.conn();
             if (!conn) return;
             void syncAllGuildCommands({rest: discordRest, applicationId: discordBot.applicationId, conn, log: log.child("discord")}).catch(cause => {
                 log.error("guild command resync failed", {error: cause instanceof Error ? cause.message : String(cause)});
@@ -209,7 +213,7 @@ async function main(): Promise<void> {
                 code,
             }),
             onInstalled: async ({guildId}: {guildId: string}) => {
-                const conn = app.connection?.connection;
+                const conn = app.live?.conn();
                 if (!conn) throw new Error("brico-app connection is not live");
                 await timeReducerCall("upsert_discord_guild_install", conn.reducers.upsertDiscordGuildInstall({guildId, commandMode: "flat"}));
                 await registerGuildCommands(discordRest, discordBot.applicationId, guildId, "flat");
@@ -227,6 +231,7 @@ async function main(): Promise<void> {
             rest: discordRest,
             recipeNames,
             skillNames,
+            buildingTiers,
             frontendOrigin: new URL(config.linkReturnUrl).origin,
             botHttpBaseUrl: config.httpBaseUrl,
             assetCdnBase: config.assetCdnBase,
@@ -241,6 +246,7 @@ async function main(): Promise<void> {
             rest: discordRest,
             recipeNames,
             skillNames,
+            buildingTiers,
             frontendOrigin: new URL(config.linkReturnUrl).origin,
             log: log.child("discord"),
         })
@@ -255,12 +261,12 @@ async function main(): Promise<void> {
         bitauth: bitauthClient,
         discordOAuth: discordOAuthClient,
         noteExternalLink: async ({code, externalId, externalHandle}) => {
-            const conn = app.connection?.connection;
+            const conn = app.live?.conn();
             if (!conn) throw new Error("brico-app connection is not live");
             await timeReducerCall("note_integration_link_external", conn.reducers.noteIntegrationLinkExternal({code, externalId, externalHandle}));
         },
         accountForLinkCode: code => {
-            const conn = app.connection?.connection;
+            const conn = app.live?.conn();
             if (!conn) return undefined;
             for (const row of conn.db.allIntegrationLinkRequest.iter()) {
                 if (row.code === code) return row.accountIdentity;
@@ -268,7 +274,7 @@ async function main(): Promise<void> {
             return undefined;
         },
         linkAdditionalBitauthAccounts: async ({accountIdentity, accounts}) => {
-            const conn = app.connection?.connection;
+            const conn = app.live?.conn();
             if (!conn) throw new Error("brico-app connection is not live");
             for (const {sub, name} of accounts) {
                 try {
@@ -329,7 +335,7 @@ async function main(): Promise<void> {
 
     const heartbeat = config.heartbeatMs > 0
         ? setInterval(() => {
-            log.info(`heartbeat prism=${relay.connection.status} bricoApp=${app.connection?.status ?? "disabled"} stelo=${stelo?.connection?.status ?? "disabled"} ${bridge.describe()}`);
+            log.info(`heartbeat prism=${relay.connection.status()} bricoApp=${app.live?.status() ?? "disabled"} stelo=${stelo?.live.status() ?? "disabled"} ${bridge.describe()}`);
         }, config.heartbeatMs)
         : null;
 

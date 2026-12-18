@@ -3,6 +3,8 @@
  * Not local-first: reads are the latest subscribed row and writes are immediate reducer calls.
  * Subscribed only while the consuming page is mounted.
  */
+import {wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
 import type {CommentNotifyTrigger} from "@brico/bindings/brico-app/types";
 import {type Accessor, createEffect, createSignal, untrack} from "solid-js";
@@ -10,8 +12,7 @@ import {isServer} from "solid-js/web";
 import {Timestamp} from "spacetimedb";
 import {useAccount} from "~/lib/account/state";
 import {describeServerError} from "~/lib/crafts/error-vocab";
-import {BRICO_APP_SERVER, bricoAppTable} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
 
 export interface CommentNotifySettings {
     lastError: Accessor<string | null>;
@@ -23,23 +24,22 @@ export interface CommentNotifySettings {
 /** Call once per mounted consumer, shares a subscription. */
 export function createCommentNotifySettings(): CommentNotifySettings {
     const acc = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
 
     const [lastError, setLastError] = createSignal<string | null>(null);
     const [trigger, setTrigger] = createSignal<CommentNotifyTrigger>();
 
     function refresh() {
-        const active = conn.active();
-        if (!active) return;
-        setTrigger(active.db.myCommentNotifyTrigger.iter().find(r => r.deletedAt === undefined && r.sink.tag === "Toast"));
+        if (!conn.active()) return;
+        setTrigger(conn.rows(tables.myCommentNotifyTrigger).find(r => r.deletedAt === undefined && r.sink.tag === "Toast"));
     }
 
     let release: (() => void) | null = null;
     function subscribe() {
         if (release) return;
-        // `untrack` is load-bearing: see `discord-notify-settings.ts`.
+        // Untracked so the request adds no dependencies to the calling effect.
         const request = untrack(() =>
-            conn.requestResource({key: "comment-notify:self", tables: [bricoAppTable(tables.myCommentNotifyTrigger)]}, refresh)
+            conn.request({key: "comment-notify:self", tables: [wholeTable(tables.myCommentNotifyTrigger)]}, {onChange: refresh})
         );
         release = request.release;
     }

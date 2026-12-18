@@ -1,4 +1,4 @@
-import {QuestRequirement} from "@brico/bitcraft-bindings/types";
+import {QuestRequirement} from "@bctb/bindings/region/types";
 import * as d3Selection from "d3-selection";
 import "d3-transition";
 import * as d3Zoom from "d3-zoom";

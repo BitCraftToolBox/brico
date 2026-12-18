@@ -1,4 +1,4 @@
-import {EmpireColorDesc, EmpireIconDesc} from "@brico/bitcraft-bindings/types";
+import {EmpireColorDesc, EmpireIconDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {createMemo, createSignal, For, Show} from "solid-js";

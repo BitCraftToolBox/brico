@@ -7,6 +7,7 @@
  * across currencies and leaves the currency column blank if they differ. Player names here come
  * from `useLinkedIntegrations()` (the caller's own links, already carrying an `externalHandle`)
  */
+import {useLiveConnection} from "@bctb/live/solid";
 import {ESCROWED_BOUNTY_CURRENCIES} from "@brico/crafts/currencies";
 import {msg, t} from "@lingui/core/macro";
 import {useLingui} from "@lingui/solid";
@@ -38,7 +39,6 @@ import {useShownCurrencies} from "~/lib/crafts/shown-currencies";
 import {breadcrumb} from "~/lib/game-links";
 import {uiLocale} from "~/lib/i18n";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
 import {cn} from "~/lib/utils";
 
 const TABLE_NAME = "account-payouts";
@@ -168,7 +168,7 @@ export default function PayoutsPage() {
     const {_} = useLingui();
     const {isLoggedIn, login, account} = useAccount();
     const {links, steloWalletsFor, walletsReady} = useLinkedIntegrations();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
     const {rows, ready: rowsReady} = createContributorEntitlements();
     const [currencyFilter, setCurrencyFilter] = createSignal<string[]>([]);
     const ownNames = createMemo(() => new Map(

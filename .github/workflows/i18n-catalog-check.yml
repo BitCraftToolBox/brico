@@ -22,6 +22,9 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
+        with:
+          # lingui.config.ts imports @bctb/i18n from the kit submodule (and its nested bindings).
+          submodules: recursive
 
       - uses: actions/setup-node@v4
         with:

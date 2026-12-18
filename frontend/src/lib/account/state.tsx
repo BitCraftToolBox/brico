@@ -1,22 +1,22 @@
 /**
- * state.tsx — the `brico-app`-specific consumer of the generic connection layer, for accounts.
+ * state.tsx — the `brico-app`-specific consumer of `@bctb/live`, for accounts.
  *
  * Mounted once, above the routes (`app.tsx`), so a login persists across navigation and the
- * sidebar can show account state without every page re-deriving it — see `ConnectionManagerProvider`
- * for why the same pattern is used there.
+ * sidebar can show account state without every page re-deriving it.
  *
- * The `brico-app` connection is never dialed just because the app loaded: `useConnection` below
- * only registers a manager reference (see its doc comment — dialing happens inside
- * `requestResource`), and this file only calls that once it already has an unexpired OIDC session
- * to prime the connection's token with. A logged-out visitor never opens a socket to `brico-app`.
+ * The `brico-app` connection is never dialed just because the app loaded: `useLiveConnection`
+ * below only holds the connection (dialing happens in `request`), and this file only requests
+ * once it already has an unexpired OIDC session to prime the connection's token with. A
+ * logged-out visitor never opens a socket to `brico-app`.
  */
+import {wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
 import type {Account} from "@brico/bindings/brico-app/types";
 import {createContext, createMemo, createSignal, type JSX, onCleanup, onMount, useContext} from "solid-js";
 import {isServer} from "solid-js/web";
 import * as oidc from "~/lib/account/oidc";
-import {BRICO_APP_SERVER, bricoAppTable} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
 
 export interface AccountContextValue {
     /**
@@ -55,7 +55,7 @@ export interface AccountContextValue {
 const AccountContext = createContext<AccountContextValue>();
 
 export function AccountProvider(props: {children: JSX.Element}) {
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
 
     const [account, setAccount] = createSignal<Account | null>(null);
     const [loginMethod, setLoginMethod] = createSignal<string | null>(null);
@@ -69,7 +69,7 @@ export function AccountProvider(props: {children: JSX.Element}) {
             setAccount(null);
             return;
         }
-        const row = ([...active.db.myAccount.iter()][0] as Account | undefined) ?? null;
+        const row = conn.rows(tables.myAccount).next().value ?? null;
         setAccount(row);
         if (row === null) {
             if (!ensuring) {
@@ -83,9 +83,9 @@ export function AccountProvider(props: {children: JSX.Element}) {
 
     function subscribe() {
         if (release) return;
-        const request = conn.requestResource(
-            {key: "account:self", tables: [bricoAppTable(tables.myAccount)]},
-            readAccount,
+        const request = conn.request(
+            {key: "account:self", tables: [wholeTable(tables.myAccount)]},
+            {onChange: readAccount},
         );
         release = request.release;
     }
@@ -119,7 +119,7 @@ export function AccountProvider(props: {children: JSX.Element}) {
     onMount(() => {
         void refresh();
         // Keeps the connection's stored credential current as `automaticSilentRenew` refreshes it
-        // in the background — `connection.ts`'s own reconnect-after-drop reads localStorage
+        // in the background — the connection's reconnect-after-drop reads the stored token
         // synchronously with no way to await a refresh, so the token needs to already be fresh by
         // the time a drop happens.
         onCleanup(oidc.onTokenRenewed(user => {
@@ -127,18 +127,17 @@ export function AccountProvider(props: {children: JSX.Element}) {
         }));
         // A silent renewal that fails in the background means the refresh token itself is dead, not
         // just the short-lived access token — unrecoverable without an interactive login, so treat
-        // it as a local logout rather than let `connection.ts` redial a permanently-expired
-        // credential every `reconnectDelayMs` forever.
+        // it as a local logout rather than let the connection redial a permanently-expired
+        // credential forever.
         onCleanup(oidc.onSilentRenewError(() => void logout(true)));
     });
 
     async function logout(local: boolean) {
         unsubscribe();
-        // `unsubscribe`'s resource release alone won't bring the connection's ref count to zero —
-        // this provider's own `useConnection` above holds a base claim for its entire (app-lifetime)
-        // mount, so the manager would never see a reason to close the socket on its own. Closing it
-        // directly is what makes a logged-out visitor actually have no open `brico-app` socket,
-        // matching this file's own doc comment.
+        // `unsubscribe`'s resource release alone won't bring the connection's claim count to zero —
+        // this provider's own `useLiveConnection` above holds it for its entire (app-lifetime)
+        // mount, so the registry would never close the socket on its own. Closing it directly is
+        // what makes a logged-out visitor actually have no open `brico-app` socket.
         conn.close();
         conn.clearToken();
         setLoginMethod(null);

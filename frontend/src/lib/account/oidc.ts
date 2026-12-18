@@ -90,8 +90,8 @@ export async function renewSilently(): Promise<User | null> {
 
 /**
  * Fires whenever the session is (re)established, including a background `automaticSilentRenew`
- * cycle — so a caller holding a `SpacetimeConnection` can re-prime it with the new token. That
- * matters specifically because `connection.ts`'s own reconnect-after-drop reads its stored
+ * cycle — so a caller holding a live connection can re-prime it with the new token (`primeToken`).
+ * That matters because the connection's reconnect-after-drop reads its stored
  * credential from localStorage synchronously with no way to await a refresh, so the token sitting
  * there needs to already be current by the time a drop happens, not fetched reactively after.
  * Returns an unsubscribe function.
@@ -104,7 +104,7 @@ export function onTokenRenewed(callback: (user: User) => void): () => void {
  * Fires when a background silent renewal definitively fails — the refresh token itself is
  * expired/revoked, not just the short-lived access token, which is unrecoverable without an
  * interactive login. A caller should treat this as a real logout rather than leave
- * `connection.ts` redialing a permanently-expired credential every `reconnectDelayMs` forever.
+ * the connection redialing a permanently-expired credential forever.
  * Returns an unsubscribe function.
  */
 export function onSilentRenewError(callback: (error: Error) => void): () => void {

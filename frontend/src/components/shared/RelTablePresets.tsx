@@ -3,7 +3,7 @@
  * Each preset defines typed columns that can be shared across detail pages.
  */
 
-import {BuffEffect, CombatActionDesc, CsvStatEntry, SecondaryKnowledgeDesc} from "@brico/bitcraft-bindings/types";
+import {BuffEffect, CombatActionDesc, CsvStatEntry, SecondaryKnowledgeDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {useNavigate} from "@solidjs/router";
 import {Component} from "solid-js";

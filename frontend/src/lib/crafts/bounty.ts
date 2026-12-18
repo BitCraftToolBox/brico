@@ -12,17 +12,17 @@
  * separate module from prism, so this is its own small connection/subscription, independent of
  * `~/lib/crafts/relay.ts`'s prism snapshot.
  */
+import {type ResourceSpec, wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
 import type {CraftBountyAssignment, CraftPrivateBountyAssignment} from "@brico/bindings/brico-app/types";
 import type {CraftBountyFacts} from "@brico/crafts/subject";
 import {type Accessor, createSignal, onCleanup, onMount} from "solid-js";
-import {BRICO_APP_SERVER, type BricoAppQuery, bricoAppTable} from "~/lib/spacetime/brico-app";
-import type {ResourceSpec} from "~/lib/spacetime/connection";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
 
-export const CRAFT_BOUNTY_RESOURCE: ResourceSpec<BricoAppQuery> = {
+export const CRAFT_BOUNTY_RESOURCE: ResourceSpec = {
     key: "crafts:bounty-assignments",
-    tables: [bricoAppTable(tables.allCraftBountyAssignment), bricoAppTable(tables.myPrivateCraftBountyAssignment)],
+    tables: [wholeTable(tables.allCraftBountyAssignment), wholeTable(tables.myPrivateCraftBountyAssignment)],
 };
 
 function toBountyFacts(row: CraftBountyAssignment | CraftPrivateBountyAssignment, isPrivate: boolean): CraftBountyFacts {
@@ -37,19 +37,14 @@ function toBountyFacts(row: CraftBountyAssignment | CraftPrivateBountyAssignment
  */
 export function createBountyAssignments(): Accessor<Map<string, CraftBountyFacts>> {
     const [assignments, setAssignments] = createSignal<Map<string, CraftBountyFacts>>(new Map());
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
 
     function readRows() {
-        const active = conn.active();
-        if (!active) {
-            setAssignments(new Map());
-            return;
-        }
         const rows = new Map<string, CraftBountyFacts>();
-        for (const row of active.db.allCraftBountyAssignment.iter() as Iterable<CraftBountyAssignment>) {
+        for (const row of conn.rows(tables.allCraftBountyAssignment)) {
             rows.set(row.craftId.toString(), toBountyFacts(row, false));
         }
-        for (const row of active.db.myPrivateCraftBountyAssignment.iter() as Iterable<CraftPrivateBountyAssignment>) {
+        for (const row of conn.rows(tables.myPrivateCraftBountyAssignment)) {
             rows.set(row.craftId.toString(), toBountyFacts(row, true));
         }
         setAssignments(rows);
@@ -60,7 +55,7 @@ export function createBountyAssignments(): Accessor<Map<string, CraftBountyFacts
     // there's no `createEffect`/`untrack` race to guard against here.
     let release: (() => void) | null = null;
     onMount(() => {
-        const request = conn.requestResource(CRAFT_BOUNTY_RESOURCE, readRows);
+        const request = conn.request(CRAFT_BOUNTY_RESOURCE, {onChange: readRows});
         release = request.release;
     });
     onCleanup(() => release?.());

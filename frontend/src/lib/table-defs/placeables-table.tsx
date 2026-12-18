@@ -1,4 +1,4 @@
-import {PlaceableDesc} from "@brico/bitcraft-bindings/types";
+import {PlaceableDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Column} from "@tanstack/solid-table";
 import {For} from "solid-js";

@@ -48,7 +48,7 @@ export function requireInteractionContext(interaction: CommandInteractionLike, d
     const channelId = interaction.channel?.id;
     if (!channelId) return {content: "Couldn't tell which channel this is — try again."};
 
-    const conn = deps.app.connection?.connection;
+    const conn = deps.app.live?.conn();
     if (!conn?.isActive) return {content: "brico is temporarily unavailable — try again in a moment."};
 
     if (interaction.member) {

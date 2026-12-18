@@ -13,6 +13,7 @@ import {Identity} from "spacetimedb";
 
 import type {BricoAppConnection} from "../app/connection.ts";
 import type {MatchEvent, MatchSink} from "../bridge.ts";
+import type {BuildingTierIndex} from "../game-data/buildings.ts";
 import type {RecipeDisplayIndex} from "../game-data/recipes.ts";
 import type {SkillNameIndex} from "../game-data/skills.ts";
 import type {Logger} from "../log.ts";
@@ -24,6 +25,7 @@ export interface DiscordNotificationSinkOptions {
     rest: REST;
     recipeNames: RecipeDisplayIndex;
     skillNames: SkillNameIndex;
+    buildingTiers: BuildingTierIndex;
     /** The brico web app's origin, which craft links point into. */
     frontendOrigin: string;
     log: Logger;
@@ -74,7 +76,7 @@ export function createDiscordNotificationSink(options: DiscordNotificationSinkOp
     const log = options.log.child("notify");
     return event => {
         if (event.watch.owner === null || event.watch.filterId === null) return;
-        const conn = options.app.connection?.connection;
+        const conn = options.app.live?.conn();
         if (!conn?.isActive) return;
 
         const accountIdentity = Identity.fromString(event.watch.owner);
@@ -125,6 +127,7 @@ async function sendNotification(
         claimName: craft?.claimName ?? null,
         regionId: craft?.regionId ?? 0,
         tier: craft?.subject.tier ?? null,
+        stationTier: craft ? (options.buildingTiers.get(craft.buildingDescId) ?? null) : null,
         skillName,
         effortTotal: craft?.subject.effortTotal ?? 0,
         effortRemaining: craft?.subject.effortRemaining ?? 0,
@@ -153,7 +156,7 @@ async function sendNotification(
         notificationsTotal.inc({sink: "discord", kind: event.kind, outcome: isGone(cause) ? "detached" : "failed"});
         if (isGone(cause)) {
             log.warn("notify sink channel no longer accessible; removing sink", {sink: sink.id, channel: sink.channelId});
-            const conn = options.app.connection?.connection;
+            const conn = options.app.live?.conn();
             if (conn?.isActive) {
                 await timeReducerCall(
                     "detach_discord_notify_sink",

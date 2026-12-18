@@ -1,4 +1,4 @@
-import {ItemType} from "@brico/bitcraft-bindings/types";
+import {ItemType} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {useParams} from "@solidjs/router";
 import {createMemo, Show} from "solid-js";
@@ -12,6 +12,7 @@ import {ogImageForAsset} from "~/lib/og-meta";
 import {interactionsInvolvingItem, placementsConsumingItem} from "~/lib/placeables";
 import {
     abilitiesInvolvingItem,
+    buildingsWithFuelOutput,
     claimResearchRequiring,
     constructionRecipesConsuming,
     conversionRecipesConsuming,
@@ -22,6 +23,7 @@ import {
     extractionRecipesConsuming,
     pavingTilesConsuming,
     pillarShapingRecipesConsuming,
+    prospectingRequiring,
     questsRequiringItem,
     questsRewardingItem,
     questsWithStageConditionItem,
@@ -43,10 +45,12 @@ import {
     depletionTab,
     enemyDropsTab,
     extractionTab,
+    infrastructureFuelTab,
     itemListsTab,
     knowledgeTab,
     placeableInteractionsTab,
     placeablePlacementTab,
+    prospectingUsesTab,
     questRequirementsTab,
     questRewardsTab,
     terraformDropsTab,
@@ -104,6 +108,8 @@ export default function CargoDetail() {
     const tradeOffers = createMemo(() => cargoId() != null ? travelerTradesOffering(cargoId()!, cargoType) : []);
     const depletionSources = createMemo(() => cargoId() != null ? resourcesYielding(cargoId()!, cargoType) : []);
     const researchRequires = createMemo(() => cargoId() != null ? claimResearchRequiring(cargoId()!, cargoType) : []);
+    const fuelBuildings = createMemo(() => cargoId() != null ? buildingsWithFuelOutput(cargoId()!, cargoType) : []);
+    const prospectingUses = createMemo(() => cargoId() != null ? prospectingRequiring(cargoId()!, cargoType) : []);
     const {extractionDrops, enemyDrops, inItemLists} = questDropAugmentedLists(cargoId, cargoType);
 
     const questRequires = createMemo(() => {
@@ -149,7 +155,7 @@ export default function CargoDetail() {
                 {label: msg`Can list on marketplace`, value: cargo()?.cannotListOnMarketplace ? false : undefined},
             ]}
             rawData={cargo()}
-            spacetimeTable={BitCraftTables.CargoDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.CargoDesc.name}
             objectId={cargo()?.id}
             chatLink={chatLink("cargo", cargo()?.id)}
             tabs={!cargo() ? [] : [
@@ -169,6 +175,8 @@ export default function CargoDetail() {
                 placeableInteractionsTab(placeableInteractions()),
                 abilitiesTab(abilities()),
                 claimResearchTab(researchRequires()),
+                infrastructureFuelTab(cargo()!.id, cargoType, fuelBuildings()),
+                prospectingUsesTab(cargo()!.id, cargoType, prospectingUses()),
                 itemListsTab(inItemLists()),
                 knowledgeTab(knowledge()),
                 modelTab(() => cargo() && {paths: [...new Set([cargo()!.modelAssetName, cargo()!.carriedModelAssetName])]}),

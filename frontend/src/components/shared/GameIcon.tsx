@@ -4,7 +4,9 @@
  * with a single configurable component.
  */
 
-import {BuildingDesc, CargoDesc, CollectibleDesc, EnemyDesc, ItemDesc, ItemListDesc, PlaceableDesc, Rarity, ResourceDesc, SkillDesc} from "@brico/bitcraft-bindings/types";
+import {BuildingDesc, CargoDesc, CollectibleDesc, EnemyDesc, ItemDesc, ItemListDesc, PlaceableDesc, Rarity, ResourceDesc, SkillDesc} from "@bctb/bindings/region/types";
+import {type IconShape, shapeSize} from "@bctb/ui";
+import {IconFrame, TierBadge} from "@bctb/ui/solid";
 import {useColorMode} from "@kobalte/core";
 import {msg} from "@lingui/core/macro";
 import {A, useNavigate} from "@solidjs/router";
@@ -12,86 +14,22 @@ import {Component, ComponentProps, createSignal, JSX, Show, splitProps} from "so
 import {FontIcon} from "~/components/icons/font-icons";
 import {Tooltip, TooltipContent, TooltipTrigger} from "~/components/ui/tooltip";
 import {BitCraftTables} from "~/lib/bitcraft-data";
-import {ASSET_CDN_BASE, getAssetURL, getBuildingTier, Rarities, Tiers} from "~/lib/bitcraft-utils";
+import {assets, getBuildingTier, rarityBorderClass} from "~/lib/bitcraft-utils";
 import {rarityLabel} from "~/lib/game-strings";
 import {gameText, useLabel} from "~/lib/labels";
 import {getItemListOwner, getItemListSources, ItemListOwner, ItemListSource} from "~/lib/relations";
 import {useSettings} from "~/lib/settings";
 import {cn} from "~/lib/utils";
 
-// ─── Shape Definitions ──────────────────────────────────────────
-
-/** Shape presets controlling width/height at each size */
-export type IconShape = "tall" | "wide" | "square";
-
-type ShapeSizeEntry = { container: [string, string]; icon: [string, string] };
-
-// The frame graphic and actual item icon don't fully fit in-game. You can actually see gaps if you look closely enough.
-// This annoys me enough that I've resized our containers (and icons, for the square shape) to better fit the two together.
-export const SHAPE_SIZES: Record<IconShape, { large: ShapeSizeEntry; small: ShapeSizeEntry }> = {
-    // Items: tall and narrow
-    tall: {
-        /* true game sizes
-        large: { container: ["w-[108px]", "h-[136px]"], icon: ["w-[78px]", "h-[104px]"] },
-        small: { container: ["w-[54px]",  "h-[68px]"],  icon: ["w-[38px]", "h-[52px]"]  },
-         */
-        large: {container: ["w-[88px]", "h-[116px]"], icon: ["w-[78px]", "h-[104px]"]},
-        small: {container: ["w-[44px]", "h-[58px]"], icon: ["w-[38px]", "h-[52px]"]},
-    },
-    // Cargo: short and wide
-    wide: {
-        /* true game sizes
-        large: { container: ["w-[208px]", "h-[128px]"], icon: ["w-[184px]", "h-[104px]"] },
-        small: { container: ["w-[104px]", "h-[64px]"],  icon: ["w-[97px]",  "h-[52px]"]  },
-         */
-        large: {container: ["w-[200px]", "h-[120px]"], icon: ["w-[184px]", "h-[104px]"]},
-        small: {container: ["w-[100px]", "h-[60px]"], icon: ["w-[97px]", "h-[52px]"]},
-    },
-    // Buildings, resources, enemies, etc.: square
-    square: {
-        /* true game sizes
-        large: { container: ["w-[130px]", "h-[130px]"], icon: ["w-[130px]", "h-[130px]"] },
-        small: { container: ["w-[65px]",  "h-[65px]"],  icon: ["w-[65px]",  "h-[65px]"]  },
-         */
-        large: {container: ["w-[130px]", "h-[130px]"], icon: ["w-[120px]", "h-[120px]"]},
-        small: {container: ["w-[65px]", "h-[65px]"], icon: ["w-[60px]", "h-[60px]"]},
-    },
-};
-
-/** Map shape to frame image filename prefix */
-const FRAME_PREFIX: Record<IconShape, string> = {
-    tall: "item-frame",
-    square: "creaturebuildingresource-frame",
-    wide: "cargo-frame",
-};
-
-/** Map a Rarity to the corresponding frame filename slug */
-export function rarityToFrameSlug(rarity?: Rarity): string {
-    if (!rarity) return "basic";
-    switch (rarity.tag) {
-        case Rarity.Common.tag:
-            return "common";
-        case Rarity.Uncommon.tag:
-            return "uncommon";
-        case Rarity.Rare.tag:
-            return "rare";
-        case Rarity.Epic.tag:
-            return "epic";
-        case Rarity.Legendary.tag:
-            return "legendary";
-        case Rarity.Mythic.tag:
-            return "mythic";
-        default:
-            return "basic";
-    }
-}
+// The frame graphic and the sprite don't quite fit in-game; `SHAPES` (`@bctb/ui`) sizes containers to close the gaps.
 
 // ─── Props ──────────────────────────────────────────────────────
 
-export type GameIconProps = Omit<ComponentProps<"div">, "children"> & {
+export type GameIconProps = Omit<ComponentProps<"div">, "children" | "style"> & {
+    style?: JSX.CSSProperties;
     /** Display name (used in tooltip) */
     name: string;
-    /** Path to the icon asset (passed to getAssetURL) */
+    /** Sprite path (`icon_asset_name`, resolved by `assets.sprite`), or an app path starting with `/` */
     iconAsset: string;
     /** Shape of the icon container */
     shape: IconShape;
@@ -120,51 +58,18 @@ export type GameIconProps = Omit<ComponentProps<"div">, "children"> & {
     alwaysLabel?: boolean
 };
 
-type TierIconProps = ComponentProps<"img" | "div"> & {
+type TierIconProps = {
     tier: number,
+    class?: string,
 }
 
 // ─── Component ──────────────────────────────────────────────────
 
 export const TierIcon: Component<TierIconProps> = (props) => {
-    const { colorMode } = useColorMode();
-    const { midnightDark } = useSettings();
     const label = useLabel();
-    // "Tier {0}" is one of the game's own strings, placeholder and all — see `interpolate` in labels.ts.
+    // "Tier {0}" is one of the game's own strings, placeholder and all — see `interpolate` in `@bctb/i18n`.
     const tierTitle = () => label(gameText(props.tier === -1 ? msg`Untiered` : msg`Tier ${props.tier}`));
-    const t0Filter = () =>
-        colorMode() === "dark"
-        ? midnightDark()
-            ? "brightness(0) saturate(100%) invert(13%) sepia(23%) saturate(1316%) hue-rotate(210deg) brightness(91%) contrast(89%)" // midnight
-            : "brightness(0) saturate(100%) invert(21%) sepia(19%) saturate(1384%) hue-rotate(210deg) brightness(96%) contrast(89%)" // dark
-        : "brightness(0) saturate(100%) invert(87%) sepia(27%) saturate(207%) hue-rotate(11deg) brightness(93%) contrast(84%)"; // light
-    const inRange = props.tier >= 1 && props.tier <= 10;
-    if (!inRange) return (
-        <div class={cn("inline-block relative shrink-0", props.class)} title={tierTitle()}>
-            <img
-                class={"w-4 h-4"}
-                src={`${ASSET_CDN_BASE}/UI/Badges/badge-tier-container.webp`}
-                alt={`T${props.tier}`}
-                style={{filter: t0Filter()}}
-            />
-            <p class={"absolute text-xs select-none " +
-                "top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] " +
-                "text-foreground"
-            }>{props.tier === -1 ? "-" : props.tier}</p>
-        </div>
-    );
-
-    return (
-        <img
-            class={cn(`inline w-4 h-4 shrink-0 ${Tiers.getBackgroundColorClass(props.tier)}`, props.class)}
-            src={`${ASSET_CDN_BASE}/UI/Badges/badge-tier-number-${props.tier}.webp`}
-            alt={`T${props.tier}`}
-            title={tierTitle()}
-            style={{
-                mask: `url('${ASSET_CDN_BASE}/UI/Badges/badge-tier-container.webp') center/contain no-repeat`,
-            }}
-        />
-    )
+    return <TierBadge tier={props.tier} title={tierTitle()} class={props.class} numberClass="text-foreground"/>;
 }
 
 type SkillBannerProps = Omit<ComponentProps<"div">, "children"> & {
@@ -192,8 +97,8 @@ const SKILL_BANNER_COLORS: Partial<Record<number, string>> = {
     // 21 Sailing
 };
 
-const SKILL_BANNER_SRC = `${ASSET_CDN_BASE}/UI/Banners/skill-banner.webp`;
-const SKILL_BANNER_OUTLINE_SRC = `${ASSET_CDN_BASE}/UI/Banners/skill-banner-outline.webp`;
+const SKILL_BANNER_SRC = assets.ui("Banners/skill-banner");
+const SKILL_BANNER_OUTLINE_SRC = assets.ui("Banners/skill-banner-outline");
 
 /**
  * Composed skill banner visual: tinted banner (bottom) + outline frame (mid) + skill FontIcon (top).
@@ -257,24 +162,10 @@ export const GameIcon: Component<GameIconProps> = (props) => {
     const {colorMode} = useColorMode();
     const navigate = useNavigate();
 
-    const sizeEntry = () => {
-        const preset = SHAPE_SIZES[local.shape];
-        return small() ? preset.small : preset.large;
-    };
-
-    const containerDims = () => sizeEntry().container.join(" ");
-    const iconDims = () => sizeEntry().icon.join(" ");
-
-    const bgColor = () => local.tier !== undefined ? Tiers.getBackgroundColorClass(local.tier) : "";
-    const borderColor = () => local.rarity ? Rarities.getBorderColorClass(local.rarity) : "";
-    const path = () => local.iconAsset.startsWith("/") ? local.iconAsset : getAssetURL(local.iconAsset, local.quantity);
-
-    const frameSrc = () => {
-        const prefix = FRAME_PREFIX[local.shape];
-        const slug = rarityToFrameSlug(local.rarity);
-        const theme = colorMode() === "dark" ? "dark" : "light";
-        return `${ASSET_CDN_BASE}/UI/Frames/${prefix}-${slug}-${theme}.webp`;
-    };
+    const size = () => small() ? "small" : "large";
+    const borderColor = () => local.rarity ? rarityBorderClass(local.rarity.tag) : "";
+    const path = () => local.iconAsset.startsWith("/") ? local.iconAsset : assets.sprite(local.iconAsset, local.quantity);
+    const frameSrc = () => assets.frame(local.shape, local.rarity?.tag, colorMode() === "dark" ? "dark" : "light");
 
     const defaultTooltip = () => (
         <div class={"flex flex-row items-center"}>
@@ -306,33 +197,18 @@ export const GameIcon: Component<GameIconProps> = (props) => {
     const [iconFailed, setIconFailed] = createSignal(false);
 
     const iconDiv = () => (
-        <div
-            class={cn(
-                `relative mx-1 overflow-hidden ${containerDims()}`,
-                local.class,
-            )}
+        <IconFrame
+            sprite={path()}
+            frame={frameSrc()}
+            shape={local.shape}
+            size={size()}
+            tier={local.tier}
+            alt={local.name}
+            fallbackSprite="/assets/Unknown.webp"
+            onSpriteError={() => setIconFailed(true)}
+            class={cn("mx-1", local.class)}
             {...others}
-        >
-            {/* The actual icon, centered within the frame container */}
-            <img
-                src={path()}
-                //src={"/assets/Frames/item-empty.webp"}
-                //src={"/assets/Frames/item-frame.webp"}
-                alt={local.name}
-                class={`${bgColor()} absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 object-contain ${iconDims()}`}
-                onerror={(e) => {
-                    (e.target as HTMLImageElement).src = "/assets/Unknown.webp";
-                    setIconFailed(true);
-                }}
-            />
-            {/* Game frame image overlaid on top */}
-            <img
-                src={frameSrc()}
-                alt=""
-                aria-hidden="true"
-                class="absolute inset-0 w-full h-full object-fill pointer-events-none"
-            />
-        </div>
+        />
     );
 
     return (
@@ -350,7 +226,7 @@ export const GameIcon: Component<GameIconProps> = (props) => {
                     </TooltipTrigger>
                 </Show>
                 <Show when={props.alwaysLabel || (props.showFallbackText && iconFailed())}>
-                    <div class={cn(sizeEntry().icon[0], "text-muted-foreground text-xs text-center")}>{local.name}</div>
+                    <div class="text-muted-foreground text-xs text-center" style={{width: `${shapeSize(local.shape, size()).sprite.width}px`}}>{local.name}</div>
                 </Show>
             </div>
             <TooltipContent class={cn("max-w-[90svw]", borderColor() ? `border ${borderColor()}` : "")}>

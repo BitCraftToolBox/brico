@@ -1,3 +1,5 @@
+import {RegistryProvider} from "@bctb/live/solid";
+import {UIEnvProvider} from "@bctb/ui/solid";
 import {ColorModeProvider} from "@kobalte/core"
 import {I18nProvider} from "@lingui/solid";
 import {MetaProvider} from "@solidjs/meta";
@@ -15,16 +17,17 @@ import {Toaster} from "~/components/ui/toast";
 import {LinkedIntegrationsProvider} from "~/lib/account/links";
 import {AccountProvider} from "~/lib/account/state";
 import {useGameDataReady, useLoadingProgress} from "~/lib/bitcraft-data";
+import {assets} from "~/lib/bitcraft-utils";
 import {isBotUserAgent} from "~/lib/bot-detect";
 import {DASHBOARD_PATH} from "~/lib/crafts/dashboard";
 import {FilterSyncProvider} from "~/lib/crafts/filter-sync";
 import {useWalletCurrencyAutoAdd} from "~/lib/crafts/shown-currencies";
-import {setActiveDataLocale} from "~/lib/data-translation";
+import {setActiveDataLocale} from "~/lib/game-text";
 import {GlobalSearchProvider} from "~/lib/global-search-context";
 import {activateUILocale, i18n} from "~/lib/i18n";
 import {NotificationsProvider} from "~/lib/notifications/state";
 import {SettingsProvider, useSettings} from "~/lib/settings";
-import {ConnectionManagerProvider} from "~/lib/spacetime/manager";
+import {createAppRegistry} from "~/lib/spacetime/registry";
 
 /** Inner wrapper — needs to be a child of SettingsProvider so useSettings() resolves */
 function AppRoot(props: { children: any }) {
@@ -47,16 +50,16 @@ function AppRoot(props: { children: any }) {
 
     createEffect(() => {
         if (midnightDark()) {
-            document.documentElement.setAttribute("data-midnight-dark", "");
+            document.documentElement.setAttribute("data-bc-midnight", "");
         } else {
-            document.documentElement.removeAttribute("data-midnight-dark");
+            document.documentElement.removeAttribute("data-bc-midnight");
         }
     });
 
     // Bridge the persisted preferences into the two module-level locale states: Lingui's active
-    // catalog and the signal BitCraftTable reads. Both are guarded against ever being written on
-    // the server (a warm Cloudflare isolate serves interleaved requests), and effects never run
-    // there — see the invariant on `activeDataLocale` in data-translation.ts.
+    // catalog and the data locale the game tables translate into. Both are guarded against ever
+    // being written on the server (a warm Cloudflare isolate serves interleaved requests), and
+    // effects never run there.
     //
     // Neither switch takes visible effect until its translations have loaded: `activateUILocale`
     // awaits the catalog chunk before activating, and `setActiveDataLocale` only requests the
@@ -108,19 +111,21 @@ export default function App() {
             root={props => (
                 <MetaProvider>
                     <I18nProvider i18n={i18n}>
-                        <SettingsProvider>
-                            <ConnectionManagerProvider>
-                                <AccountProvider>
-                                    <LinkedIntegrationsProvider>
-                                        <FilterSyncProvider>
-                                            <NotificationsProvider>
-                                                <AppRoot>{props.children}</AppRoot>
-                                            </NotificationsProvider>
-                                        </FilterSyncProvider>
-                                    </LinkedIntegrationsProvider>
-                                </AccountProvider>
-                            </ConnectionManagerProvider>
-                        </SettingsProvider>
+                        <UIEnvProvider value={{assets}}>
+                            <SettingsProvider>
+                                <RegistryProvider registry={createAppRegistry()}>
+                                    <AccountProvider>
+                                        <LinkedIntegrationsProvider>
+                                            <FilterSyncProvider>
+                                                <NotificationsProvider>
+                                                    <AppRoot>{props.children}</AppRoot>
+                                                </NotificationsProvider>
+                                            </FilterSyncProvider>
+                                        </LinkedIntegrationsProvider>
+                                    </AccountProvider>
+                                </RegistryProvider>
+                            </SettingsProvider>
+                        </UIEnvProvider>
                     </I18nProvider>
                 </MetaProvider>
             )}

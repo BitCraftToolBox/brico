@@ -5,7 +5,7 @@
  * Includes multi-stat filtering support.
  */
 
-import {CharacterStatType, CsvStatEntry} from "@brico/bitcraft-bindings/types";
+import {CharacterStatType, CsvStatEntry} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {CellContext, Column, ColumnDef, FilterFn, Row} from "@tanstack/solid-table";
 import {For, JSX} from "solid-js";

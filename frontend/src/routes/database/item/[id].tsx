@@ -1,4 +1,4 @@
-import {BuffEffect, ItemType} from "@brico/bitcraft-bindings/types";
+import {BuffEffect, ItemType} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {useParams} from "@solidjs/router";
@@ -18,6 +18,8 @@ import {ogImageForAsset} from "~/lib/og-meta";
 import {interactionsInvolvingItem, placementsConsumingItem} from "~/lib/placeables";
 import {
     abilitiesInvolvingItem,
+    buildingsFueledBy,
+    buildingsWithFuelOutput,
     claimResearchRequiring,
     constructionRecipesConsuming,
     conversionRecipesConsuming,
@@ -32,6 +34,7 @@ import {
     itemListsContaining,
     pavingTilesConsuming,
     pillarShapingRecipesConsuming,
+    prospectingRequiring,
     questDropSourcesFor,
     questsRequiringItem,
     questsRewardingItem,
@@ -57,12 +60,14 @@ import {
     enemyDropsTab,
     extractionTab,
     foodByproductsTab,
+    infrastructureFuelTab,
     itemListsTab,
     itemListTab,
     knowledgeTab,
     placeableGraphTab,
     placeableInteractionsTab,
     placeablePlacementTab,
+    prospectingUsesTab,
     questRequirementsTab,
     questRewardsTab,
     terraformDropsTab,
@@ -167,6 +172,10 @@ export default function ItemDetail() {
     const tradeOffers = createMemo(() => itemId() != null ? travelerTradesOffering(itemId()!, itemType) : []);
     const depletionSources = createMemo(() => itemId() != null ? resourcesYielding(itemId()!, itemType) : []);
     const researchRequires = createMemo(() => itemId() != null ? claimResearchRequiring(itemId()!, itemType) : []);
+    const fuelBuildings = createMemo(() => itemId() != null
+        ? [...new Set([...buildingsFueledBy(itemId()!), ...buildingsWithFuelOutput(itemId()!, itemType)])]
+        : []);
+    const prospectingUses = createMemo(() => itemId() != null ? prospectingRequiring(itemId()!, itemType) : []);
     const foodYields = createMemo(() => foodData()?.outputItemStacks?.length ? [foodData()!] : []);
     const foodByproductOf = createMemo(() => itemId() != null ? foodDescsYielding(itemId()!, itemType) : []);
     const isItemList = createMemo(() => item() ? item()?.itemListId ? BitCraftTables.ItemListDesc.indexedBy("id")().get(item()?.itemListId ?? 0) : undefined : undefined);
@@ -338,7 +347,7 @@ export default function ItemDetail() {
             metaImage={ogImageForAsset(item()?.iconAssetName)}
             details={detailGroups()}
             rawData={item()}
-            spacetimeTable={BitCraftTables.ItemDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.ItemDesc.name}
             objectId={item()?.id}
             chatLink={chatLink("item", item()?.id)}
             tabs={!item() ? [] : [
@@ -361,6 +370,8 @@ export default function ItemDetail() {
                 abilitiesTab(abilities()),
                 ...(placeablePlacements().length === 1 ? [placeableGraphTab(placeablePlacements()[0])]: []),
                 claimResearchTab(researchRequires()),
+                infrastructureFuelTab(item()!.id, itemType, fuelBuildings()),
+                prospectingUsesTab(item()!.id, itemType, prospectingUses()),
                 itemListTab(isItemList(), true),
                 itemListsTab(inItemLists()),
                 knowledgeTab(knowledge()),

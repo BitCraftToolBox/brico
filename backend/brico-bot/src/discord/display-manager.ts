@@ -13,6 +13,7 @@ import {Timestamp} from "spacetimedb";
 
 import type {BricoAppConnection} from "../app/connection.ts";
 import type {RecipeDisplayIndex} from "../game-data/recipes.ts";
+import type {BuildingTierIndex} from "../game-data/buildings.ts";
 import type {SkillNameIndex} from "../game-data/skills.ts";
 import type {Logger} from "../log.ts";
 import {activeDisplays, displayFilters, displayRenderDuration, displayUpdatesTotal, timeReducerCall} from "../metrics.ts";
@@ -30,6 +31,7 @@ export interface DisplayManagerOptions {
     rest: REST;
     recipeNames: RecipeDisplayIndex;
     skillNames: SkillNameIndex;
+    buildingTiers: BuildingTierIndex;
     /** The brico web app's origin (e.g. `https://brico.app`), which craft links point into. */
     frontendOrigin: string;
     /** brico-bot's public origin, serving icon thumbnails (`BotConfig.httpBaseUrl`). */
@@ -174,6 +176,7 @@ export function createDisplayManager(options: DisplayManagerOptions): DisplayMan
             totalMatches,
             options.recipeNames,
             options.skillNames,
+            options.buildingTiers,
             options.frontendOrigin,
             options.botHttpBaseUrl,
             options.assetCdnBase,
@@ -184,7 +187,7 @@ export function createDisplayManager(options: DisplayManagerOptions): DisplayMan
     }
 
     async function sweep(): Promise<void> {
-        const conn = options.app.connection?.connection;
+        const conn = options.app.live?.conn();
         if (!conn?.isActive || !options.app.isLive) return;
 
         const now = Date.now();

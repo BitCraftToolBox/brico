@@ -10,7 +10,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY common/bindings common/bindings
 COPY common/crafts common/crafts
-COPY common/bitcraft-bindings common/bitcraft-bindings
+COPY kit/packages kit/packages
 COPY backend/brico-bot backend/brico-bot
 
 # `frontend` is a declared workspace too, but npm workspaces silently skips a workspace glob entry

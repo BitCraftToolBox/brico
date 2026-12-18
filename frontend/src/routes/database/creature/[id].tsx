@@ -1,4 +1,4 @@
-import {CombatActionDesc, ContributionLootDesc, EnemyScalingDesc, ItemListDesc, PlaceableDesc, ResourceDesc} from "@brico/bitcraft-bindings/types";
+import {CombatActionDesc, ContributionLootDesc, EnemyScalingDesc, ItemListDesc, PlaceableDesc, ResourceDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {useParams} from "@solidjs/router";
@@ -147,7 +147,7 @@ export default function CreatureDetail() {
             metaImage={ogImageForAsset(creature()?.iconAddress)}
             details={detailGroups()}
             rawData={creature()}
-            spacetimeTable={BitCraftTables.EnemyDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.EnemyDesc.name}
             objectId={creature()?.enemyType}
             chatLink={chatLink("mob", creature()?.enemyType)}
             tabs={[

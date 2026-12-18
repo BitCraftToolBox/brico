@@ -22,8 +22,17 @@ has to happen in a **client** holding both connections. That client is this serv
 small persistent HTTP server alongside the two connections — BitAuth's OIDC relying party and
 Discord's OAuth-handshake linking route, both of which finalize into `brico-app`'s
 `noteIntegrationLinkExternal` reducer (see "BitAuth/Discord account linking" below), plus `/healthz`
-and a Prometheus `/metrics` endpoint (see "Metrics" below). The Discord bot itself (slash commands,
-guild installation), Stelo's relying-party flow, and a report HTTP API are not implemented yet.
+and a Prometheus `/metrics` endpoint (see "Metrics" below).
+
+The same process is also the **Discord bot** and the **Stelo escrow agent**:
+- Discord runs over HTTP interactions only, with no gateway connection. Slash commands arrive at
+  `POST /discord/interactions` (`src/discord/interactions.ts`, commands in `src/discord/commands/`),
+  servers add the bot through `/discord/install`, watch matches post to linked channels
+  (`src/discord/notification-sink.ts`), and watch display messages are kept current by
+  `src/discord/display-manager.ts`. Commands are re-registered for every installed guild at
+  startup (`src/discord/sync-guild-commands.ts`).
+- Stelo is a third SpacetimeDB connection (`src/stelo/`), used to hold escrowed bounty money, link
+  wallets, and execute transfers and payouts.
 
 ## Running it
 
@@ -41,7 +50,7 @@ Copy `.env.example` to `.env` (gitignored) to change configuration.
 ### Runtime: `tsx`, not bare `node`
 
 The `common/` workspace packages export raw `.ts` with no build step, and
-`@brico/bitcraft-bindings` emits `export namespace`, which Node's strip-only TS loader rejects with
+`@bctb/bindings` emits `export namespace`, which Node's strip-only TS loader rejects with
 `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`. So the runtime is `tsx` — for `npm start`, `npm run dev` and
 the tests (`node --import tsx --test`) alike. `tsc` is only ever run with `--noEmit`; there is no
 build output and no `dist/`. A real `tsc` build stays a viable swap later (`moduleResolution` would
@@ -70,8 +79,7 @@ and reusing those names would imply otherwise.
   variant (`src/auth/discord-oauth.ts`), plain OAuth2 against `/users/@me` (no ID token, no PKCE —
   Discord's authorization-code flow doesn't require it for a confidential client). This is
   independent of `linkDiscordViaSpacetimeAuth` (the module-side shortcut for a Discord-login brico
-  account) and of the bot-initiated `/link` slash command (not implemented yet — needs a real
-  discord.js bot process).
+  account) and of the bot-initiated `/link` slash command (`src/discord/commands/link.ts`).
 
 Both callbacks correlate the OAuth `state` param back to the link `code` a browser already created
 via `beginIntegrationLink` using `src/auth/link-state-store.ts`, an in-memory, single-process TTL
@@ -134,19 +142,16 @@ seed other BitCraft players as the wallets' owners. The bot also needs to be reg
 | `src/metrics.ts` | Prometheus counters/histograms, served by `http-server.ts`'s `/metrics` route. |
 | `src/bridge.ts` | The bridge: relay snapshots × watches → `evaluateFilter` → added/finished/removed events, with bounty assignment run first each tick so watches see live `payout`/`currency`. |
 | `src/bridge.test.ts` | Match-transition tests against synthetic snapshots. |
-| `src/spacetime/connection.ts` | Module-agnostic supervised connection: token store, backoff, generation-guarded callbacks. |
-| `src/spacetime/token-store.ts` | Filesystem token persistence (the Node stand-in for `localStorage`). |
-| `src/spacetime/coalesce.ts` | "Rebuild at most once per interval, and only if something changed." |
+| `@bctb/live` (kit) | The connection registry each connection runs on (supervised reconnect, token store, one resource per connection), row feeds (`listen` + `feedListener`/`keyedFeed`: a `reset` snapshot each time the subscription applies, including after a reconnect, then one batch per SDK message) that drive the prism row cache, the `brico-app` caches and the Stelo cache, and `createCoalescer`. `@bctb/live/node` has the file token store. |
 | `src/relay/prism.ts` | prism connection + coalesced `CraftSnapshot`, including `craft_contribution`. |
 | `src/relay/subject.ts` | Relay rows + static recipe data → `CraftSubject` for the filter engine. |
-| `src/game-data/load.ts` | Reads one offline BSATN static-data table straight off disk. |
-| `src/game-data/recipes.ts` | `CraftingRecipeDesc` → `RecipeIndex` (effort/skill/level/output item), loaded once at startup. |
-| `src/app/connection.ts` | `brico-app` connection and its table registry. |
+| `src/game-data/store.ts` | The static tables the bot reads (`GameTables`) and `createGameDataStore`, one `@bctb/static-data` store over the offline BSATN files, so each table is decoded once; `Lookup`/`liveLookup`, the index type the game-data modules return, which reads the store's current rows on every call. |
+| `src/game-data/recipes.ts` | `CraftingRecipeDesc` → `RecipeIndex` (effort/skill/level/output item), loaded at startup (fatal on failure). |
+| `src/app/connection.ts` | `brico-app` connection: the subscribed tables, the feeds into `AppCache`/`EscrowCache`, and the periodic drift check. |
 | `src/app/watch-source.ts` | Where watches come from: `brico-app` accounts, a JSON file, or built-in defaults. |
 | `src/app/notification-sink.ts` | Turns a fired watch into a `notification` row on `brico-app` via `postCraftNotification`. |
-| `src/app/app-cache.ts` | The bounty-related `brico-app` tables mirrored from row callbacks, with a per-tick delta of what changed. |
+| `src/app/app-cache.ts` | The bounty-related `brico-app` tables mirrored through feeds, with a per-tick delta of what changed (`full` after any reset). |
 | `src/app/bounty-sink.ts` | Per tick, over the changed crafts and ledger rows only: resolves each craft's bounty, prices contributor effort, and resolves loyalty bonuses, writing `craft_bounty_assignment`/`craft_bounty_entitlement`/`loyalty_bonus_total`. |
-| `src/spacetime/feed.ts` | Row-callback wiring shared by the prism row cache and the `brico-app` cache. |
 | `src/http-server.ts` | The BitAuth/Discord link callback HTTP server. |
 | `src/auth/oidc-client.ts` | Generic OIDC Authorization Code + PKCE relying-party client, used for BitAuth. |
 | `src/auth/discord-oauth.ts` | Discord's plain-OAuth2 account-linking handshake. |
@@ -154,7 +159,7 @@ seed other BitCraft players as the wallets' owners. The bot also needs to be reg
 | `src/auth/link-state-store.ts` | In-memory TTL map correlating an OAuth `state` to a pending `brico-app` link code. |
 
 Shared code is imported **by package name**, never by relative path or a tsconfig alias:
-`@brico/crafts/filter`, `@brico/bindings/prism`, `@brico/bindings/brico-app`. The filter engine is
+`@brico/crafts/filter`, `@bctb/prism-bindings`, `@brico/bindings/brico-app`. The filter engine is
 **not** vendored here — byte-for-byte agreement with the frontend's matching behaviour is the entire
 reason it is a workspace package. The declared `spacetimedb` range is kept identical to
 `common/bindings/package.json`'s so npm hoists one copy: two copies of a SpacetimeDB SDK in one

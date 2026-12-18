@@ -4,37 +4,36 @@
  * The snapshot is deliberately raw relay rows. Turning them into something a filter can be
  * evaluated against — which needs the static game data — is `entries.ts`'s job.
  */
-import {tables} from "@brico/bindings/prism";
-import type {ClaimInfo, ClaimMember, CraftContribution, CraftMeta, CraftProgress, PlayerState, Region} from "@brico/bindings/prism/types";
+import {type LiveStatus, type ResourceSpec, type RowSource, someRows, wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
+import {tables} from "@bctb/prism-bindings";
+import type {ClaimInfo, ClaimMember, CraftContribution, CraftMeta, CraftProgress, PlayerState, Region} from "@bctb/prism-bindings/types";
 import {claimDisplayName} from "@brico/crafts/names";
 import {leadingAndTrailing, throttle} from "@solid-primitives/scheduled";
 import {type Accessor, createEffect, createSignal, onCleanup, onMount} from "solid-js";
 import {type EffortReading, hasEffortHistory, observeEffort, startEffortHistory, stopEffortHistory} from "~/lib/crafts/effort-history";
 import {craftEntriesFrom} from "~/lib/crafts/entries";
-import type {ConnectionStatus, ResourceSpec} from "~/lib/spacetime/connection";
-import {useConnection} from "~/lib/spacetime/manager";
-import {PRISM_SERVER, type PrismConnection, type PrismQuery, prismRows, prismTable} from "~/lib/spacetime/prism";
+import {PRISM_SERVER} from "~/lib/spacetime/prism";
 
 /** How long row changes are coalesced before the snapshot is rebuilt. */
 const REBUILD_INTERVAL_MS = 500;
 
-/** Named the same as before the connection layer was generalized; now just the generic status. */
-export type RelayStatus = ConnectionStatus;
+export type RelayStatus = LiveStatus;
 
 /**
  * The tables a craft is resolved *against* — claims, claim membership, players, regions.
  *
  * Split out from the crafts themselves so that navigating from the browser to one craft's detail
- * page (and back) never re-subscribes them: both views hold the same resource key, so the manager
+ * page (and back) never re-subscribes them: both views hold the same resource key, so the registry
  * sees an unbroken claim across the transition and the reference rows never leave the cache.
  */
-export const CRAFT_REFERENCE_RESOURCE: ResourceSpec<PrismQuery> = {
+export const CRAFT_REFERENCE_RESOURCE: ResourceSpec = {
     key: "crafts:reference",
     tables: [
-        prismTable(tables.claimInfo),
-        prismTable(tables.claimMember),
-        prismTable(tables.playerState),
-        prismTable(tables.region),
+        wholeTable(tables.claimInfo),
+        wholeTable(tables.claimMember),
+        wholeTable(tables.playerState),
+        wholeTable(tables.region),
     ],
 };
 
@@ -43,9 +42,8 @@ export const CRAFT_REFERENCE_RESOURCE: ResourceSpec<PrismQuery> = {
  * or, when `ids` is empty, `column.eq(0n)`. `0n` is never a real BitCraft entity id (see
  * `@brico/crafts/subject`'s `optionalId`), so an account with no linked players subscribes to
  * nothing rather than every row. Loosely typed on purpose: the generated query builder's `.eq()`/
- * `.or()` types are internal to `spacetimedb`, which this file deliberately never imports directly
- * (see `~/lib/spacetime/prism.ts`'s doc comment) — every caller here passes a concrete column and
- * gets a concrete filtered query straight back out.
+ * `.or()` types are internal to `spacetimedb`; every caller here passes a concrete column and gets a
+ * concrete filtered query straight back out.
  */
 function eqAny(column: {eq(id: bigint): any}, ids: readonly bigint[]): any {
     if (ids.length === 0) return column.eq(0n);
@@ -66,15 +64,15 @@ function eqAny(column: {eq(id: bigint): any}, ids: readonly bigint[]): any {
  * it's filtered to the given player ids rather than pulled in full just to preview a handful of
  * characters.
  */
-export function craftReferenceSelfResource(playerIds: readonly bigint[]): ResourceSpec<PrismQuery> {
+export function craftReferenceSelfResource(playerIds: readonly bigint[]): ResourceSpec {
     const sortedIds = [...playerIds].sort();
     return {
         key: `crafts:reference:self:${sortedIds.join(",")}`,
         tables: [
-            prismTable(tables.region),
-            prismTable(tables.claimInfo),
-            prismRows(tables.playerState, tables.playerState.where(row => eqAny(row.entityId, sortedIds))),
-            prismRows(tables.claimMember, tables.claimMember.where(row => eqAny(row.playerEntityId, sortedIds))),
+            wholeTable(tables.region),
+            wholeTable(tables.claimInfo),
+            someRows(tables.playerState, tables.playerState.where(row => eqAny(row.entityId, sortedIds))),
+            someRows(tables.claimMember, tables.claimMember.where(row => eqAny(row.playerEntityId, sortedIds))),
         ],
     };
 }
@@ -87,11 +85,11 @@ export function craftReferenceSelfResource(playerIds: readonly bigint[]): Resour
  * it is the highest-volume table here and nothing the browser filters on or displays needs it;
  * the detail page subscribes to one craft's slice of it instead.
  */
-export const CRAFT_LIST_RESOURCE: ResourceSpec<PrismQuery> = {
+export const CRAFT_LIST_RESOURCE: ResourceSpec = {
     key: "crafts:list",
     tables: [
-        prismTable(tables.craftMeta),
-        prismTable(tables.craftProgress),
+        wholeTable(tables.craftMeta),
+        wholeTable(tables.craftProgress),
     ],
 };
 
@@ -104,13 +102,13 @@ export const CRAFT_LIST_RESOURCE: ResourceSpec<PrismQuery> = {
  * linkable directly, and because a craft that has been claimed or removed within the last 24 hours
  * is still a valid id even though the browser's list no longer shows it.
  */
-export function craftDetailResource(craftId: bigint): ResourceSpec<PrismQuery> {
+export function craftDetailResource(craftId: bigint): ResourceSpec {
     return {
         key: `crafts:detail:${craftId}`,
         tables: [
-            prismRows(tables.craftMeta, tables.craftMeta.where(row => row.entityId.eq(craftId))),
-            prismRows(tables.craftProgress, tables.craftProgress.where(row => row.entityId.eq(craftId))),
-            prismRows(tables.craftContribution, tables.craftContribution.where(row => row.craftId.eq(craftId))),
+            someRows(tables.craftMeta, tables.craftMeta.where(row => row.entityId.eq(craftId))),
+            someRows(tables.craftProgress, tables.craftProgress.where(row => row.entityId.eq(craftId))),
+            someRows(tables.craftContribution, tables.craftContribution.where(row => row.craftId.eq(craftId))),
         ],
     };
 }
@@ -119,23 +117,23 @@ export function craftDetailResource(craftId: bigint): ResourceSpec<PrismQuery> {
  * The open crafts of one building entity, plus all progress rows (`craft_progress` has no building
  * column to narrow by).
  */
-export function craftBuildingResource(buildingEntityId: bigint): ResourceSpec<PrismQuery> {
+export function craftBuildingResource(buildingEntityId: bigint): ResourceSpec {
     return {
         key: `crafts:building:${buildingEntityId}`,
         tables: [
-            prismRows(tables.craftMeta, tables.craftMeta.where(row => row.buildingEntityId.eq(buildingEntityId))),
-            prismTable(tables.craftProgress),
+            someRows(tables.craftMeta, tables.craftMeta.where(row => row.buildingEntityId.eq(buildingEntityId))),
+            wholeTable(tables.craftProgress),
         ],
     };
 }
 
 /** The crafts of one claim, plus all progress rows (`craft_progress` has no claim column to narrow by). */
-export function craftClaimResource(claimEntityId: bigint): ResourceSpec<PrismQuery> {
+export function craftClaimResource(claimEntityId: bigint): ResourceSpec {
     return {
         key: `crafts:claim:${claimEntityId}`,
         tables: [
-            prismRows(tables.craftMeta, tables.craftMeta.where(row => row.claimEntityId.eq(claimEntityId))),
-            prismTable(tables.craftProgress),
+            someRows(tables.craftMeta, tables.craftMeta.where(row => row.claimEntityId.eq(claimEntityId))),
+            wholeTable(tables.craftProgress),
         ],
     };
 }
@@ -205,30 +203,30 @@ function isActive(craft: CraftMeta): boolean {
  * The reference half of a snapshot — everything a craft is resolved *against*, with no crafts in
  * it. Shared by the browser (which adds every open craft) and the detail page (which adds one).
  */
-function readReference(conn: PrismConnection): Omit<CraftSnapshot, "crafts"> {
+function readReference(conn: RowSource): Omit<CraftSnapshot, "crafts"> {
     const progress = new Map<bigint, CraftProgress>();
-    for (const row of conn.db.craftProgress.iter()) progress.set(row.entityId, row);
+    for (const row of conn.rows(tables.craftProgress)) progress.set(row.entityId, row);
 
     const claims = new Map<bigint, ClaimInfo>();
-    for (const row of conn.db.claimInfo.iter()) claims.set(row.entityId, row);
+    for (const row of conn.rows(tables.claimInfo)) claims.set(row.entityId, row);
 
     const claimMembers = new Map<string, ClaimMember>();
-    for (const row of conn.db.claimMember.iter() as Iterable<ClaimMember>) {
+    for (const row of conn.rows(tables.claimMember)) {
         claimMembers.set(`${row.claimEntityId}:${row.playerEntityId}`, row);
     }
 
     const players = new Map<bigint, PlayerState>();
-    for (const row of conn.db.playerState.iter()) players.set(row.entityId, row);
+    for (const row of conn.rows(tables.playerState)) players.set(row.entityId, row);
 
     const regions = new Map<number, Region>();
-    for (const row of conn.db.region.iter()) regions.set(row.id, row);
+    for (const row of conn.rows(tables.region)) regions.set(row.id, row);
 
     return {progress, claims, claimMembers, players, regions};
 }
 
 /** Every open craft in the cache, resolved against the reference tables. */
-export function readSnapshot(conn: PrismConnection): CraftSnapshot {
-    return {...readReference(conn), crafts: conn.db.craftMeta.iter().filter(isActive).toArray()};
+export function readSnapshot(conn: RowSource): CraftSnapshot {
+    return {...readReference(conn), crafts: conn.rows(tables.craftMeta).filter(isActive).toArray()};
 }
 
 /**
@@ -238,9 +236,9 @@ export function readSnapshot(conn: PrismConnection): CraftSnapshot {
  * in `craft_meta`, and a link to it should still render rather than 404 while the relay is
  * plainly still holding the row.
  */
-export function readCraftSnapshot(conn: PrismConnection, craftId: bigint): CraftSnapshot {
+export function readCraftSnapshot(conn: RowSource, craftId: bigint): CraftSnapshot {
     const crafts: CraftMeta[] = [];
-    for (const row of conn.db.craftMeta.iter()) {
+    for (const row of conn.rows(tables.craftMeta)) {
         if (row.entityId === craftId) {
             crafts.push(row);
             break;
@@ -250,20 +248,20 @@ export function readCraftSnapshot(conn: PrismConnection, craftId: bigint): Craft
 }
 
 /** The open crafts in one building entity, resolved against the reference tables. */
-export function readBuildingSnapshot(conn: PrismConnection, buildingEntityId: bigint): CraftSnapshot {
-    const crafts = conn.db.craftMeta.iter().filter(row => row.buildingEntityId === buildingEntityId && isActive(row)).toArray();
+export function readBuildingSnapshot(conn: RowSource, buildingEntityId: bigint): CraftSnapshot {
+    const crafts = conn.rows(tables.craftMeta).filter(row => row.buildingEntityId === buildingEntityId && isActive(row)).toArray();
     return {...readReference(conn), crafts};
 }
 
 /** The open crafts in one claim, resolved against the reference tables. */
-export function readClaimSnapshot(conn: PrismConnection, claimEntityId: bigint): CraftSnapshot {
-    const crafts = conn.db.craftMeta.iter().filter(row => row.claimEntityId === claimEntityId && isActive(row)).toArray();
+export function readClaimSnapshot(conn: RowSource, claimEntityId: bigint): CraftSnapshot {
+    const crafts = conn.rows(tables.craftMeta).filter(row => row.claimEntityId === claimEntityId && isActive(row)).toArray();
     return {...readReference(conn), crafts};
 }
 
-function readContributions(conn: PrismConnection, craftId: bigint): CraftContribution[] {
+function readContributions(conn: RowSource, craftId: bigint): CraftContribution[] {
     const rows: CraftContribution[] = [];
-    for (const row of conn.db.craftContribution.iter() as Iterable<CraftContribution>) {
+    for (const row of conn.rows(tables.craftContribution)) {
         if (row.craftId === craftId) rows.push(row);
     }
     return rows;
@@ -274,11 +272,11 @@ function readContributions(conn: PrismConnection, craftId: bigint): CraftContrib
  * craft and progress rows it needs (not the full reference snapshot) since it runs on every relay update.
  * `null` once the craft is complete, so a finished craft stops accumulating flat samples.
  */
-function readEffortReading(conn: PrismConnection, craftId: bigint): EffortReading {
-    const craft = conn.db.craftMeta.iter().find(row => row.entityId === craftId);
+function readEffortReading(conn: RowSource, craftId: bigint): EffortReading {
+    const craft = conn.rows(tables.craftMeta).find(row => row.entityId === craftId);
     if (!craft) return null;
     const progress = new Map<bigint, CraftProgress>();
-    for (const row of conn.db.craftProgress.iter()) {
+    for (const row of conn.rows(tables.craftProgress)) {
         if (row.entityId === craftId) progress.set(craftId, row);
     }
     const entry = craftEntriesFrom({...EMPTY_SNAPSHOT, crafts: [craft], progress}).at(0);
@@ -299,11 +297,10 @@ function readEffortReading(conn: PrismConnection, craftId: bigint): EffortReadin
 export function createCraftRelay(): CraftRelay {
     const [snapshot, setSnapshot] = createSignal<CraftSnapshot>(EMPTY_SNAPSHOT);
     const [ready, setReady] = createSignal(false);
-    const connection = useConnection(PRISM_SERVER);
+    const connection = useLiveConnection(PRISM_SERVER);
 
     const rebuild = () => {
-        const conn = connection.active();
-        if (conn) setSnapshot(readSnapshot(conn));
+        setSnapshot(readSnapshot(connection));
     };
     const scheduleRebuild = throttle(rebuild, REBUILD_INTERVAL_MS);
     onCleanup(() => scheduleRebuild.clear());
@@ -311,9 +308,9 @@ export function createCraftRelay(): CraftRelay {
     // Requested on mount, not during render: dialing a WebSocket mid-render would be a side effect
     // during hydration, and `onMount` never runs on the server.
     onMount(() => {
-        const reference = connection.requestResource(CRAFT_REFERENCE_RESOURCE, scheduleRebuild);
-        const list = connection.requestResource(CRAFT_LIST_RESOURCE, scheduleRebuild);
-        // Each `requestResource` call's `ready()` is this *request's* own readiness, freshly false
+        const reference = connection.request(CRAFT_REFERENCE_RESOURCE, {onChange: scheduleRebuild});
+        const list = connection.request(CRAFT_LIST_RESOURCE, {onChange: scheduleRebuild});
+        // Each `request` call's `ready()` is this *request's* own readiness, freshly false
         // until its resource (re)applies — unlike `connection.status()`, it correctly goes back to
         // false when the browser remounts and re-requests `crafts:list` after it timed out and was
         // released while a craft's detail page held the connection open on its own narrower query.
@@ -351,25 +348,25 @@ export interface CraftReferenceSelf {
 
 const EMPTY_REFERENCE_SELF: CraftReferenceSelf = {regions: new Map(), players: new Map(), claims: new Map(), claimMembers: []};
 
-function readReferenceSelf(conn: PrismConnection, playerIds: readonly bigint[]): CraftReferenceSelf {
+function readReferenceSelf(conn: RowSource, playerIds: readonly bigint[]): CraftReferenceSelf {
     const idSet = new Set(playerIds);
 
     const regions = new Map<number, Region>();
-    for (const row of conn.db.region.iter()) regions.set(row.id, row);
+    for (const row of conn.rows(tables.region)) regions.set(row.id, row);
 
     // Filtered again client-side, on top of the subscription's own narrowing: this connection may
-    // be shared (see `~/lib/spacetime/manager.tsx`) with a broader subscription elsewhere — e.g. the
+    // be shared with a broader subscription elsewhere — e.g. the
     // browser's `CRAFT_REFERENCE_RESOURCE` — whose full `player_state` would otherwise leak into
     // this page's "own characters only" preview.
     const players = new Map<bigint, PlayerState>();
-    for (const row of conn.db.playerState.iter() as Iterable<PlayerState>) {
+    for (const row of conn.rows(tables.playerState)) {
         if (idSet.has(row.entityId)) players.set(row.entityId, row);
     }
 
     const claims = new Map<bigint, ClaimInfo>();
-    for (const row of conn.db.claimInfo.iter()) claims.set(row.entityId, row);
+    for (const row of conn.rows(tables.claimInfo)) claims.set(row.entityId, row);
 
-    const claimMembers = conn.db.claimMember.iter()
+    const claimMembers = conn.rows(tables.claimMember)
         .filter(cm => idSet.has(cm.playerEntityId)).toArray();
 
     return {regions, players, claims, claimMembers};
@@ -395,7 +392,7 @@ export interface CraftReferenceSelfRelay {
 export function createCraftReferenceSelf(playerIds: Accessor<readonly bigint[]>): CraftReferenceSelfRelay {
     const [snapshot, setSnapshot] = createSignal<CraftReferenceSelf>(EMPTY_REFERENCE_SELF);
     const [ready, setReady] = createSignal(false);
-    const connection = useConnection(PRISM_SERVER);
+    const connection = useLiveConnection(PRISM_SERVER);
 
     createEffect(() => {
         const ids = playerIds();
@@ -403,13 +400,12 @@ export function createCraftReferenceSelf(playerIds: Accessor<readonly bigint[]>)
         setReady(false);
 
         const rebuild = () => {
-            const conn = connection.active();
-            if (conn) setSnapshot(readReferenceSelf(conn, ids));
+            setSnapshot(readReferenceSelf(connection, ids));
         };
         const scheduleRebuild = throttle(rebuild, REBUILD_INTERVAL_MS);
         onCleanup(() => scheduleRebuild.clear());
 
-        const request = connection.requestResource(craftReferenceSelfResource(ids), scheduleRebuild);
+        const request = connection.request(craftReferenceSelfResource(ids), {onChange: scheduleRebuild});
         createEffect(() => {
             const isReady = request.ready();
             // Same reasoning as `createCraftDetailRelay`'s identical effect: rebuild synchronously
@@ -442,16 +438,15 @@ export function createCraftDetailRelay(craftId: Accessor<bigint | null>): CraftD
     const [snapshot, setSnapshot] = createSignal<CraftSnapshot>(EMPTY_SNAPSHOT);
     const [contributions, setContributions] = createSignal<CraftContribution[]>([]);
     const [ready, setReady] = createSignal(false);
-    const connection = useConnection(PRISM_SERVER);
+    const connection = useLiveConnection(PRISM_SERVER);
 
     const rebuild = () => {
-        const conn = connection.active();
         const id = craftId();
-        if (!conn || id === null) return;
-        setSnapshot(readCraftSnapshot(conn, id));
-        setContributions(readContributions(conn, id));
+        if (id === null) return;
+        setSnapshot(readCraftSnapshot(connection, id));
+        setContributions(readContributions(connection, id));
         // Only once the craft's own resource has applied: rows arriving piecemeal would read as effort gains.
-        if (craftResourceReady() && hasEffortHistory(id)) observeEffort(id, readEffortReading(conn, id));
+        if (craftResourceReady() && hasEffortHistory(id)) observeEffort(id, readEffortReading(connection, id));
     };
     let craftResourceReady: Accessor<boolean> = () => false;
     // Leading *and* trailing here, unlike the browser above. The browser's feed is a firehose —
@@ -461,7 +456,7 @@ export function createCraftDetailRelay(craftId: Accessor<bigint | null>): CraftD
     const scheduleRebuild = leadingAndTrailing(throttle, rebuild, REBUILD_INTERVAL_MS);
     onCleanup(() => scheduleRebuild.clear());
 
-    onMount(() => connection.requestResource(CRAFT_REFERENCE_RESOURCE, scheduleRebuild));
+    onMount(() => connection.request(CRAFT_REFERENCE_RESOURCE, {onChange: scheduleRebuild}));
 
     // One resource per craft id, re-requested when the id changes. `createEffect` never runs on
     // the server, which is what keeps this off the SSR path.
@@ -471,20 +466,15 @@ export function createCraftDetailRelay(craftId: Accessor<bigint | null>): CraftD
         setContributions([]);
         setReady(false);
         if (id === null) return;
-        // The history and the resource are created and dropped together, so only the request that
-        // creates the resource (no history yet) registers the dispose.
-        const request = connection.requestResource(
-            craftDetailResource(id),
-            scheduleRebuild,
-            hasEffortHistory(id) ? undefined : () => stopEffortHistory(id),
-        );
-        craftResourceReady = request.ready;
-        // Sampled for as long as the manager holds the resource (including its grace period), not
-        // just while this component does, so leaving and coming back resumes the same history.
-        startEffortHistory(id, () => {
-            const conn = connection.active();
-            return conn && request.ready() ? readEffortReading(conn, id) : null;
+        // The history ends when the registry drops the resource, after its grace period, so
+        // leaving and coming back inside that window resumes the same history.
+        const request = connection.request(craftDetailResource(id), {
+            onChange: scheduleRebuild,
+            onDispose: () => stopEffortHistory(id),
         });
+        craftResourceReady = request.ready;
+        // Samples only while this request holds the craft: once released, `ready()` is false.
+        startEffortHistory(id, () => (request.ready() ? readEffortReading(connection, id) : null));
         createEffect(() => {
             const isReady = request.ready();
             // `scheduleRebuild`'s throttle may already be mid-cooldown — the reference resource's
@@ -515,24 +505,23 @@ export function createCraftDetailRelay(craftId: Accessor<bigint | null>): CraftD
 export function createBuildingRelay(buildingId: Accessor<bigint | null>): CraftRelay {
     const [snapshot, setSnapshot] = createSignal<CraftSnapshot>(EMPTY_SNAPSHOT);
     const [ready, setReady] = createSignal(false);
-    const connection = useConnection(PRISM_SERVER);
+    const connection = useLiveConnection(PRISM_SERVER);
 
     const rebuild = () => {
-        const conn = connection.active();
         const id = buildingId();
-        if (conn && id !== null) setSnapshot(readBuildingSnapshot(conn, id));
+        if (id !== null) setSnapshot(readBuildingSnapshot(connection, id));
     };
     const scheduleRebuild = leadingAndTrailing(throttle, rebuild, REBUILD_INTERVAL_MS);
     onCleanup(() => scheduleRebuild.clear());
 
-    onMount(() => connection.requestResource(CRAFT_REFERENCE_RESOURCE, scheduleRebuild));
+    onMount(() => connection.request(CRAFT_REFERENCE_RESOURCE, {onChange: scheduleRebuild}));
 
     createEffect(() => {
         const id = buildingId();
         setSnapshot(EMPTY_SNAPSHOT);
         setReady(false);
         if (id === null) return;
-        const request = connection.requestResource(craftBuildingResource(id), scheduleRebuild);
+        const request = connection.request(craftBuildingResource(id), {onChange: scheduleRebuild});
         createEffect(() => {
             const isReady = request.ready();
             if (isReady) rebuild();
@@ -556,24 +545,23 @@ export function createBuildingRelay(buildingId: Accessor<bigint | null>): CraftR
 export function createClaimRelay(claimId: Accessor<bigint | null>): CraftRelay {
     const [snapshot, setSnapshot] = createSignal<CraftSnapshot>(EMPTY_SNAPSHOT);
     const [ready, setReady] = createSignal(false);
-    const connection = useConnection(PRISM_SERVER);
+    const connection = useLiveConnection(PRISM_SERVER);
 
     const rebuild = () => {
-        const conn = connection.active();
         const id = claimId();
-        if (conn && id !== null) setSnapshot(readClaimSnapshot(conn, id));
+        if (id !== null) setSnapshot(readClaimSnapshot(connection, id));
     };
     const scheduleRebuild = leadingAndTrailing(throttle, rebuild, REBUILD_INTERVAL_MS);
     onCleanup(() => scheduleRebuild.clear());
 
-    onMount(() => connection.requestResource(CRAFT_REFERENCE_RESOURCE, scheduleRebuild));
+    onMount(() => connection.request(CRAFT_REFERENCE_RESOURCE, {onChange: scheduleRebuild}));
 
     createEffect(() => {
         const id = claimId();
         setSnapshot(EMPTY_SNAPSHOT);
         setReady(false);
         if (id === null) return;
-        const request = connection.requestResource(craftClaimResource(id), scheduleRebuild);
+        const request = connection.request(craftClaimResource(id), {onChange: scheduleRebuild});
         createEffect(() => {
             const isReady = request.ready();
             if (isReady) rebuild();
@@ -593,9 +581,9 @@ export function createClaimRelay(claimId: Accessor<bigint | null>): CraftRelay {
 /**
  * The reference table for resolving player ids to their live names.
  */
-export const PLAYER_NAMES_RESOURCE: ResourceSpec<PrismQuery> = {
+export const PLAYER_NAMES_RESOURCE: ResourceSpec = {
     key: "crafts:reference:player-names",
-    tables: [prismTable(tables.playerState)],
+    tables: [wholeTable(tables.playerState)],
 };
 
 /**
@@ -605,13 +593,11 @@ export const PLAYER_NAMES_RESOURCE: ResourceSpec<PrismQuery> = {
 export function createPlayerNames(): {names: Accessor<Map<string, string>>; ready: Accessor<boolean>} {
     const [names, setNames] = createSignal<Map<string, string>>(new Map());
     const [ready, setReady] = createSignal(false);
-    const connection = useConnection(PRISM_SERVER);
+    const connection = useLiveConnection(PRISM_SERVER);
 
     const rebuild = () => {
-        const conn = connection.active();
-        if (!conn) return;
         const map = new Map<string, string>();
-        for (const row of conn.db.playerState.iter() as Iterable<PlayerState>) {
+        for (const row of connection.rows(tables.playerState)) {
             map.set(row.entityId.toString(), row.name);
         }
         setNames(map);
@@ -619,7 +605,7 @@ export function createPlayerNames(): {names: Accessor<Map<string, string>>; read
     const scheduleRebuild = throttle(rebuild, REBUILD_INTERVAL_MS);
     onCleanup(() => scheduleRebuild.clear());
 
-    const request = connection.requestResource(PLAYER_NAMES_RESOURCE, scheduleRebuild);
+    const request = connection.request(PLAYER_NAMES_RESOURCE, {onChange: scheduleRebuild});
     createEffect(() => {
         const isReady = request.ready();
         // Same reasoning as `createCraftReferenceSelf`'s identical effect: rebuild synchronously
@@ -637,9 +623,9 @@ export function createPlayerNames(): {names: Accessor<Map<string, string>>; read
  * is a whole-table subscription rather than narrowed to any particular account (same reasoning as
  * `craftReferenceSelfResource`'s own `claimInfo` subscription).
  */
-export const CLAIM_NAMES_RESOURCE: ResourceSpec<PrismQuery> = {
+export const CLAIM_NAMES_RESOURCE: ResourceSpec = {
     key: "crafts:reference:claim-names",
-    tables: [prismTable(tables.claimInfo)],
+    tables: [wholeTable(tables.claimInfo)],
 };
 
 /**
@@ -650,13 +636,11 @@ export const CLAIM_NAMES_RESOURCE: ResourceSpec<PrismQuery> = {
 export function createClaimNames(): {names: Accessor<Map<bigint, string>>; ready: Accessor<boolean>} {
     const [names, setNames] = createSignal<Map<bigint, string>>(new Map());
     const [ready, setReady] = createSignal(false);
-    const connection = useConnection(PRISM_SERVER);
+    const connection = useLiveConnection(PRISM_SERVER);
 
     const rebuild = () => {
-        const conn = connection.active();
-        if (!conn) return;
         const map = new Map<bigint, string>();
-        for (const row of conn.db.claimInfo.iter() as Iterable<ClaimInfo>) {
+        for (const row of connection.rows(tables.claimInfo)) {
             map.set(row.entityId, claimDisplayName(row.name));
         }
         setNames(map);
@@ -664,7 +648,7 @@ export function createClaimNames(): {names: Accessor<Map<bigint, string>>; ready
     const scheduleRebuild = throttle(rebuild, REBUILD_INTERVAL_MS);
     onCleanup(() => scheduleRebuild.clear());
 
-    const request = connection.requestResource(CLAIM_NAMES_RESOURCE, scheduleRebuild);
+    const request = connection.request(CLAIM_NAMES_RESOURCE, {onChange: scheduleRebuild});
     createEffect(() => {
         const isReady = request.ready();
         if (isReady) rebuild();

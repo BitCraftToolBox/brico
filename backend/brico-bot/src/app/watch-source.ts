@@ -88,7 +88,7 @@ export function createAccountWatchSource(app: BricoAppConnection, log: Logger): 
     return {
         origin: "brico-app all_saved_craft_filter × all_craft_filter_notify_trigger",
         watches() {
-            const conn = app.connection?.connection;
+            const conn = app.live?.conn();
             if (!conn?.isActive || !app.isLive) return [];
 
             const filtersById = new Map<string, SavedCraftFilter>();

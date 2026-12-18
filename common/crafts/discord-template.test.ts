@@ -15,6 +15,7 @@ function ctx(overrides: Partial<DiscordTemplateContext> = {}): DiscordTemplateCo
         claimName: "Notsolis",
         regionId: 14,
         tier: 2,
+        stationTier: 3,
         skillName: "Tailoring",
         effortTotal: 100,
         effortRemaining: 15,
@@ -42,6 +43,7 @@ test("renderDiscordTemplate substitutes every known token", () => {
     assert.equal(renderDiscordTemplate("{claim}", ctx()), "Notsolis");
     assert.equal(renderDiscordTemplate("{region:short}", ctx()), "(R14)");
     assert.equal(renderDiscordTemplate("{tier:short}", ctx()), "T2");
+    assert.equal(renderDiscordTemplate("{station:short}", ctx()), "T3 Station");
     assert.equal(renderDiscordTemplate("{skill}", ctx()), "Tailoring");
     assert.equal(renderDiscordTemplate("{remaining:short}", ctx({effortRemaining: 10_900_000})), "10.9M");
     assert.equal(renderDiscordTemplate("{progress:percent}", ctx({effortTotal: 100, effortRemaining: 15})), "85%");
@@ -59,6 +61,7 @@ test("renderDiscordTemplate falls back to a dash for absent optional facts", () 
     assert.equal(renderDiscordTemplate("{username}", ctx({ownerName: null})), "—");
     assert.equal(renderDiscordTemplate("{claim}", ctx({claimName: null})), "—");
     assert.equal(renderDiscordTemplate("{tier:short}", ctx({tier: null})), "—");
+    assert.equal(renderDiscordTemplate("{station:short}", ctx({stationTier: null})), "—");
     assert.equal(renderDiscordTemplate("{skill}", ctx({skillName: null})), "—");
     assert.equal(renderDiscordTemplate("{bounty:effort}", ctx({payout: null})), "—");
     assert.equal(renderDiscordTemplate("{payout:remaining}", ctx({payout: null})), "—");
@@ -75,7 +78,7 @@ test("renderDiscordTemplate reproduces the full example layout from all four pre
         rendered,
         [
             "**Peerless Spool of Thread** ×200 [↗](<https://brico.app/tools/crafts/123>)",
-            "Vasus · Notsolis (R14)",
+            "Vasus · Notsolis (R14) · T3 Station",
             "T2 Tailoring",
             "Effort left: 20 · 80% done",
             "Bounty: 10 effort/<:HexCoin:1555600295235559514> · 2 left",
@@ -87,7 +90,7 @@ test("composeTemplateFromPresets always uses canonical order regardless of input
     const template = composeTemplateFromPresets(["bountyPayout", "ownerLocation"]);
     assert.equal(
         template,
-        ["**{craft:name}** ×{quantity} {link}", "{username} · {claim} {region:short}", "Bounty: {bounty:effort} · {payout:remaining} left"].join("\n"),
+        ["**{craft:name}** ×{quantity} {link}", "{username} · {claim} {region:short} · {station:short}", "Bounty: {bounty:effort} · {payout:remaining} left"].join("\n"),
     );
 });
 

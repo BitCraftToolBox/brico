@@ -33,7 +33,7 @@ import {
     ToolTypeDesc,
     TravelerTaskDesc,
     TravelerTradeOrderDesc
-} from "@brico/bitcraft-bindings/types";
+} from "@bctb/bindings/region/types";
 import {msg, t} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {JSX, Show} from "solid-js";

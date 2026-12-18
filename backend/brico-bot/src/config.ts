@@ -132,7 +132,7 @@ export interface BotConfig {
      * Directory holding BitCraft's offline BSATN static-data files (`<table>.bsatn`)
      */
     gameDataDir: string;
-    /** CDN origin that `iconAssetName` sprite paths resolve against (same as the frontend's `getAssetURL`). */
+    /** CDN origin that `iconAssetName` sprite paths resolve against (same as the frontend's `assets`). */
     assetCdnBase: string;
     /** Host/port the BitAuth/Discord link callback HTTP server binds. */
     httpHost: string;

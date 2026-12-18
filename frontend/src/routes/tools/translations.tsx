@@ -1,9 +1,10 @@
+import {DATA_LOCALES, type DataLocale, displayLocaleTag} from "@bctb/i18n";
 import {throttle} from "@solid-primitives/scheduled";
 import {Accessor, createMemo, createSignal, For, onCleanup, Show} from "solid-js";
 import MainLayout from "~/components/MainLayout";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "~/components/ui/table";
 import {TextField, TextFieldInput} from "~/components/ui/text-field";
-import {DATA_LOCALES, type DataLocale, displayLocaleTag, translationsFor} from "~/lib/data-translation";
+import {translationsFor} from "~/lib/game-text";
 import {compareText, PSEUDOLOCALE_ENABLED, UI_LOCALES, type UILocale} from "~/lib/i18n";
 import rawDe from "~/locales/de/messages.po?raw";
 import rawEn from "~/locales/en/messages.po?raw";

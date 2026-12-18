@@ -3,7 +3,7 @@
  * Part and tint semantics follow the model pipeline's viewer contract (automata `scripts/assets/MODELS.md`).
  */
 
-import type {ClothingMask, CollectibleDesc} from "@brico/bitcraft-bindings/types";
+import type {ClothingMask, CollectibleDesc} from "@bctb/bindings/region/types";
 import {createSignal} from "solid-js";
 import {isServer} from "solid-js/web";
 import {ASSET_CDN_BASE} from "~/lib/bitcraft-utils";

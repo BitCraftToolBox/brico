@@ -9,6 +9,7 @@
  * scope) is read from the hash so it never reaches a server log or Referer header. Bounties and
  * payees come from the module's `dashboard_*` views, subscribed with the key; crafts and player names from the relay.
  */
+import {useLiveConnection} from "@bctb/live/solid";
 import {compileFilter} from "@brico/crafts/filter";
 import {msg} from "@lingui/core/macro";
 import {useLingui} from "@lingui/solid";
@@ -34,7 +35,6 @@ import {uiLocale} from "~/lib/i18n";
 import {TITLE_SUFFIX} from "~/lib/og-meta.ts";
 import {useSettings} from "~/lib/settings.tsx";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
 
 const CRAFT_COLUMNS = craftColumns(false);
 
@@ -100,7 +100,7 @@ export default function DashboardPage() {
     const relay = createCraftRelay();
     const {names: playerNames} = createPlayerNames();
     const bountyAssignments = createBountyAssignments();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
 
     // undefined while redeeming, null when the code is invalid or carries no usable filter.
     const [sharedFilter, setSharedFilter] = createSignal<SharedFilter | null | undefined>(undefined);

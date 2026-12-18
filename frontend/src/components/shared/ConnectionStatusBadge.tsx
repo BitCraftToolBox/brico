@@ -1,9 +1,9 @@
+import type {LiveStatus} from "@bctb/live";
 import {type Accessor, createMemo, Show} from "solid-js";
 import {Badge} from "~/components/ui/badge";
-import type {ConnectionStatus} from "~/lib/spacetime/connection";
 
 export interface ConnectionLike {
-    status: Accessor<ConnectionStatus>;
+    status: Accessor<LiveStatus>;
     error: Accessor<string | null>;
 }
 

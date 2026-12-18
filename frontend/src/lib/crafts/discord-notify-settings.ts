@@ -3,6 +3,8 @@
  * per-sink wording templates. Not local-first (unlike `filter-sync.tsx`): reads are the latest subscribed
  * rows and writes are immediate reducer calls. Subscribed only while the consuming page is mounted.
  */
+import {wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
 import type {CraftFilterNotifyTrigger, DiscordNotifySink, DiscordNotifyTarget} from "@brico/bindings/brico-app/types";
 import {type Accessor, createEffect, createSignal, untrack} from "solid-js";
@@ -11,8 +13,7 @@ import {Timestamp} from "spacetimedb";
 import {useAccount} from "~/lib/account/state";
 import {describeServerError} from "~/lib/crafts/error-vocab";
 import {type CraftWatchTriggers} from "~/lib/settings";
-import {BRICO_APP_SERVER, bricoAppTable} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
 
 const NO_TRIGGERS: CraftWatchTriggers = {added: false, finished: false, removed: false};
 
@@ -45,7 +46,7 @@ export interface DiscordNotifySettings {
 /** Call once per mounted consumer (not once per filter row) — it owns one subscription. */
 export function createDiscordNotifySettings(): DiscordNotifySettings {
     const acc = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
 
     const [lastError, setLastError] = createSignal<string | null>(null);
     const [sinks, setSinks] = createSignal<DiscordNotifySink[]>([]);
@@ -53,29 +54,27 @@ export function createDiscordNotifySettings(): DiscordNotifySettings {
     const [triggerRows, setTriggerRows] = createSignal<CraftFilterNotifyTrigger[]>([]);
 
     function refresh() {
-        const active = conn.active();
-        if (!active) return;
-        setSinks(active.db.myDiscordNotifySink.iter().filter(s => s.deletedAt === undefined).toArray());
-        setTargetRows(active.db.myDiscordNotifyTarget.iter().filter(t => t.deletedAt === undefined).toArray());
-        setTriggerRows(active.db.myCraftFilterNotifyTrigger.iter().filter(r => r.deletedAt === undefined && r.sink.tag === "Discord").toArray());
+        if (!conn.active()) return;
+        setSinks(conn.rows(tables.myDiscordNotifySink).filter(s => s.deletedAt === undefined).toArray());
+        setTargetRows(conn.rows(tables.myDiscordNotifyTarget).filter(t => t.deletedAt === undefined).toArray());
+        setTriggerRows(conn.rows(tables.myCraftFilterNotifyTrigger).filter(r => r.deletedAt === undefined && r.sink.tag === "Discord").toArray());
     }
 
     let release: (() => void) | null = null;
     function subscribe() {
         if (release) return;
-        // `untrack` is load-bearing: `conn.requestResource` reads the resource's own `ready` signal,
-        // which would otherwise become a dependency of the calling effect and re-run it.
+        // Untracked so the request adds no dependencies to the calling effect.
         const request = untrack(() =>
-            conn.requestResource(
+            conn.request(
                 {
                     key: "discord-notify:self",
                     tables: [
-                        bricoAppTable(tables.myDiscordNotifySink),
-                        bricoAppTable(tables.myDiscordNotifyTarget),
-                        bricoAppTable(tables.myCraftFilterNotifyTrigger),
+                        wholeTable(tables.myDiscordNotifySink),
+                        wholeTable(tables.myDiscordNotifyTarget),
+                        wholeTable(tables.myCraftFilterNotifyTrigger),
                     ],
                 },
-                refresh,
+                {onChange: refresh},
             )
         );
         release = request.release;

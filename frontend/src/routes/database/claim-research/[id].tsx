@@ -1,4 +1,4 @@
-import {ClaimTechDesc} from "@brico/bitcraft-bindings/types";
+import {ClaimTechDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {Trans} from "@lingui/solid/macro";
 import {useNavigate, useParams} from "@solidjs/router";
@@ -90,7 +90,7 @@ export default function ClaimResearchDetail() {
                 }
             ]}
             rawData={tech()}
-            spacetimeTable={BitCraftTables.ClaimTechDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.ClaimTechDesc.name}
             objectId={tech()?.id}
             tabs={[
                 {

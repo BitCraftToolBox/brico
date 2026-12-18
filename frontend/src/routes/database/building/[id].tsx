@@ -1,4 +1,5 @@
-import {ItemType, ResourceDesc} from "@brico/bitcraft-bindings/types";
+import {ItemType, ResourceDesc} from "@bctb/bindings/region/types";
+import {sourceRow} from "@bctb/i18n";
 import {msg, t} from "@lingui/core/macro";
 import {useLingui} from "@lingui/solid";
 import {Trans} from "@lingui/solid/macro";
@@ -14,7 +15,6 @@ import {Tooltip, TooltipContent, TooltipTrigger} from "~/components/ui/tooltip";
 import {BitCraftTables, useTablesLoading} from "~/lib/bitcraft-data";
 import {getBuildingTier} from "~/lib/bitcraft-utils";
 import {chatLink} from "~/lib/chat-links";
-import {sourceRow} from "~/lib/data-translation";
 import {BiomeLink, BuffLinkById, LinkedList, PlaceableLink, ResourceLink} from "~/lib/game-links";
 import {trackUILocale} from "~/lib/i18n";
 import {gateParts, wallRunParts} from "~/lib/models";
@@ -57,9 +57,13 @@ export default function BuildingDetail() {
         return deconstructionRecipeForBuilding(b.id);
     });
 
-    const buildingBuffDescs = createMemo(() =>
-        BitCraftTables.BuildingBuffDesc.get()?.filter(b => b.buildingId === building()?.id) ?? []
-    );
+    // The game reads only one building_buff_desc per building (`activate_building_buff` reducer),
+    // and game data has at most one each; its `buffs` list can grant several.
+    const buildingBuffDescs = createMemo(() => {
+        const b = building();
+        const desc = b ? BitCraftTables.BuildingBuffDesc.indexedBy("buildingId")().get(b.id) : undefined;
+        return desc ? [desc] : [];
+    });
 
     const extractedFrom = createMemo(() => {
         const b = building();
@@ -227,7 +231,7 @@ export default function BuildingDetail() {
             metaImage={ogImageForAsset(building()?.iconAssetName)}
             details={detailGroups()}
             rawData={building()}
-            spacetimeTable={BitCraftTables.BuildingDesc.spacetimeName}
+            spacetimeTable={BitCraftTables.BuildingDesc.name}
             objectId={building()?.id}
             chatLink={chatLink("build", building()?.id)}
             tabs={[

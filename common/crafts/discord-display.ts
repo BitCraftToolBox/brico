@@ -49,7 +49,7 @@ export const DISCORD_DISPLAY_SORT_DIRECTION_LABELS: Record<DiscordDisplaySortDir
  * order stored in a display's `presets`).
  */
 export const DISCORD_DISPLAY_FIELD_PRESETS = {
-    ownerLocation: {label: "Owner/Location", templateLine: "{username} · {claim} {region:short}"},
+    ownerLocation: {label: "Owner/Location", templateLine: "{username} · {claim} {region:short} · {station:short}"},
     tierSkill: {label: "Tier/Skill", templateLine: "{tier:short} {skill}"},
     effortProgress: {label: "Effort/Progress", templateLine: "Effort left: {remaining:short} · {progress:percent} done"},
     bountyPayout: {label: "Bounty/Payout", templateLine: "Bounty: {bounty:effort} · {payout:remaining} left"},

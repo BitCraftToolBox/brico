@@ -2,6 +2,7 @@
  * `/account/my-bounties` — every bounty the caller pays: what each craft's rule or override asks for,
  * what is assigned, and for an escrowed currency whether it is funded and why not.
  */
+import {useLiveConnection} from "@bctb/live/solid";
 import type {MessageDescriptor} from "@lingui/core";
 import {msg} from "@lingui/core/macro";
 import {useLingui} from "@lingui/solid";
@@ -30,7 +31,6 @@ import {breadcrumb} from "~/lib/game-links";
 import {uiLocale} from "~/lib/i18n";
 import {type LabelResolver, useLabel} from "~/lib/labels";
 import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
 
 const TABLE_NAME = "account-my-bounties";
 
@@ -182,7 +182,7 @@ export default function MyBountiesPage() {
     const {_} = useLingui();
     const label = useLabel();
     const {isLoggedIn, login} = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
     const links = useLinkedIntegrations();
     const overrides = createCraftBountyOverrides();
     const funding = createCraftBountyFunding();

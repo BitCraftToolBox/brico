@@ -3,13 +3,14 @@
  * payer-wide automated rules) and `my_loyalty_bonus_total` (the resolved, read-only totals
  * `brico-bot` writes back). Sibling to `loyalty-rewards.ts`, which covers the manual assignment.
  */
+import {wholeTable} from "@bctb/live";
+import {useLiveConnection} from "@bctb/live/solid";
 import {tables} from "@brico/bindings/brico-app";
 import type {LoyaltyBonusTotal, LoyaltyRule, LoyaltyRuleSpec} from "@brico/bindings/brico-app/types";
 import {type Accessor, createEffect, createSignal, untrack} from "solid-js";
 import {Timestamp} from "spacetimedb";
 import {useAccount} from "~/lib/account/state";
-import {BRICO_APP_SERVER, bricoAppTable} from "~/lib/spacetime/brico-app";
-import {useConnection} from "~/lib/spacetime/manager";
+import {BRICO_APP_SERVER} from "~/lib/spacetime/brico-app";
 
 export interface LoyaltyRulesHandle {
     /** The caller's own automated loyalty rules, as a payer. */
@@ -21,21 +22,19 @@ export interface LoyaltyRulesHandle {
 
 export function createLoyaltyRules(): LoyaltyRulesHandle {
     const acc = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
     const [rules, setRules] = createSignal<LoyaltyRule[]>([]);
 
     function readRows() {
-        const active = conn.active();
-        setRules(active ? [...active.db.myLoyaltyRule.iter()] as LoyaltyRule[] : []);
+        setRules(conn.rows(tables.myLoyaltyRule).toArray());
     }
 
     let release: (() => void) | null = null;
     function subscribe() {
         if (release) return;
-        // `untrack` is load-bearing — see `~/lib/notifications/state.tsx`'s `subscribe()` doc
-        // comment for the exact re-subscribe race this avoids.
+        // Untracked so the request adds no dependencies to the calling effect.
         const request = untrack(() =>
-            conn.requestResource({key: "loyalty-rules:self", tables: [bricoAppTable(tables.myLoyaltyRule)]}, readRows)
+            conn.request({key: "loyalty-rules:self", tables: [wholeTable(tables.myLoyaltyRule)]}, {onChange: readRows})
         );
         release = request.release;
     }
@@ -71,19 +70,18 @@ export interface LoyaltyBonusTotalsHandle {
 
 export function createLoyaltyBonusTotals(): LoyaltyBonusTotalsHandle {
     const acc = useAccount();
-    const conn = useConnection(BRICO_APP_SERVER);
+    const conn = useLiveConnection(BRICO_APP_SERVER);
     const [totals, setTotals] = createSignal<LoyaltyBonusTotal[]>([]);
 
     function readRows() {
-        const active = conn.active();
-        setTotals(active ? [...active.db.myLoyaltyBonusTotal.iter()] as LoyaltyBonusTotal[] : []);
+        setTotals(conn.rows(tables.myLoyaltyBonusTotal).toArray());
     }
 
     let release: (() => void) | null = null;
     function subscribe() {
         if (release) return;
         const request = untrack(() =>
-            conn.requestResource({key: "loyalty-bonus-totals:self", tables: [bricoAppTable(tables.myLoyaltyBonusTotal)]}, readRows)
+            conn.request({key: "loyalty-bonus-totals:self", tables: [wholeTable(tables.myLoyaltyBonusTotal)]}, {onChange: readRows})
         );
         release = request.release;
     }

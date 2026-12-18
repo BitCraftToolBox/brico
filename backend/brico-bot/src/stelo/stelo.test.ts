@@ -25,7 +25,7 @@ import {buildMemo, composeMemo, memoNote, refOfMemo} from "./memo.ts";
 import {createFundingNotifier} from "./notify.ts";
 import {createPayoutPlanner} from "./payouts.ts";
 import {findEscrowDrift, findUnknownEscrowTransfers} from "./reconcile.ts";
-import {createSteloCache} from "./stelo-cache.ts";
+import {createSteloCache, identityHex} from "./stelo-cache.ts";
 import type {FundingRow, SteloWrites, TransferIntentArgs} from "./writes.ts";
 
 const quiet: Logger = {debug() {}, info() {}, warn() {}, error() {}, child: () => quiet};
@@ -35,6 +35,7 @@ const ESCROW = 900n;
 const WALLET = 101n;
 const RECEIVING = 202n;
 const PAYER_PLAYER = 7001n;
+const PAYER_USER = {__identity__: 0x7001n};
 const NOW = 1_700_000_000_000;
 
 const config: SteloConfig = {
@@ -86,8 +87,8 @@ function steloWorld(options: {walletRole?: string; walletBalance?: bigint} = {})
         cache.accounts.insert({accountId: id, address: `A${id}`, kind: {tag: "Debit"}, balance, ledgerId: 1n, ledgerName: "Hex Coin", ledgerScale: 3, role: {tag: role}});
     }
     // The payer's wallet is administered by a user whose BitCraft player (`PAYER_PLAYER`) belongs to `PAYER`.
-    cache.members.insert({id: 1n, accountId: WALLET, memberId: {toHexString: () => "payer-user"}, kind: {tag: "User"}, role: {tag: "Owner"}});
-    cache.users.insert({id: {toHexString: () => "payer-user"}, bitcraftPlayerId: PAYER_PLAYER});
+    cache.members.insert({id: 1n, accountId: WALLET, memberId: PAYER_USER, kind: {tag: "User"}, role: {tag: "Owner"}});
+    cache.users.insert({id: PAYER_USER, bitcraftPlayerId: PAYER_PLAYER});
     return {cache, stelo: Object.assign(Object.create(cache), {isLive: true, createTransfer: async () => {}})};
 }
 
@@ -648,7 +649,7 @@ describe("reconcile", () => {
 describe("funding authorization", () => {
     it("waits with not-authorized when the linker no longer administers the wallet", () => {
         const world = steloWorld();
-        world.cache.members.delete({id: 1n, accountId: WALLET, memberId: {toHexString: () => "payer-user"}, kind: {tag: "User"}, role: {tag: "Owner"}});
+        world.cache.members.delete({id: 1n, accountId: WALLET, memberId: PAYER_USER, kind: {tag: "User"}, role: {tag: "Owner"}});
         const {writes, calls} = fakeWrites();
         const gate = createFundingGate({config, escrow: escrowWorld(), stelo: world.stelo, playerAccounts: payerPlayers, writes, log: quiet, now: () => NOW});
         assert.equal(gate.prepare(7n, request(), 400n), "wait");
@@ -864,5 +865,31 @@ describe("direct transfers", () => {
             assert.equal(walletLabel({address: "ALPHA", primaryUsername: "alice"}), "@alice (#ALPHA)");
             assert.equal(walletLabel({address: "ALICE2", primaryUsername: undefined}), "#ALICE2");
         });
+    });
+});
+
+describe("stelo cache", () => {
+    it("keys identities as `Identity.toHexString()` does, from the row data alone", () => {
+        assert.equal(identityHex({__identity__: PAYER.__identity__}), PAYER.toHexString());
+        assert.equal(identityHex({__identity__: 0x7001n}), new Identity("7001".padStart(64, "0")).toHexString());
+    });
+
+    it("a reset replaces accounts and users but keeps every transfer already seen", () => {
+        const cache = createSteloCache();
+        const account = (accountId: bigint) => ({accountId, address: `A${accountId}`, kind: {tag: "Debit"}, balance: 0n, ledgerId: 1n, ledgerName: "Hex Coin", ledgerScale: 3, role: {tag: "Read"}});
+        const transfer = (id: bigint) => ({id, debitAccountId: 1n, creditAccountId: 2n, postedAmount: 5n, state: {tag: "Posted"}, memo: undefined});
+        cache.accounts.insert(account(1n));
+        cache.users.insert({id: PAYER_USER, bitcraftPlayerId: PAYER_PLAYER});
+        cache.transferRows.insert(transfer(1n));
+        const before = cache.version;
+
+        cache.accounts.reset([account(2n)]);
+        cache.users.reset([]);
+        cache.transferRows.reset([transfer(2n)]);
+        assert.equal(cache.account(1n), undefined);
+        assert.equal(cache.account(2n)?.address, "A2");
+        assert.equal(cache.userByIdentity(identityHex(PAYER_USER)), undefined);
+        assert.deepEqual([...cache.transfers()].map(row => row.id), [1n, 2n]);
+        assert.ok(cache.version > before);
     });
 });

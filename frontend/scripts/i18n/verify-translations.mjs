@@ -8,13 +8,12 @@
  *
  * Run: npm run i18n:verify [-- <locale>]        (default locale: de)
  */
-import {csvParse} from "d3-dsv";
+import {parseCsv, parseGameCatalog, sourceRow, TRANSLATABLE_FIELDS, translatableFieldsOf, translateRow} from "@bctb/i18n";
 import {readFileSync} from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {AlgebraicType, BinaryReader} from "spacetimedb";
 import {BitCraftTables} from "~/lib/bitcraft-data.ts";
-import {sourceRow, TRANSLATABLE_FIELDS, translatableFieldsOf, translateRow} from "~/lib/data-translation.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const BSATN_DIR = path.join(ROOT, "public/bsatn/static");
@@ -27,29 +26,23 @@ const check = (ok, label) => {
 };
 
 function rowsOf(table) {
-    const bytes = readFileSync(path.join(BSATN_DIR, `${table.spacetimeName}.bsatn`));
-    return AlgebraicType.makeDeserializer(AlgebraicType.Array(table.spacetimeType))(new BinaryReader(new Uint8Array(bytes)));
+    const bytes = readFileSync(path.join(BSATN_DIR, `${table.name}.bsatn`));
+    return AlgebraicType.makeDeserializer(AlgebraicType.Array(table.rowType))(new BinaryReader(new Uint8Array(bytes)));
 }
 
-// ── 1. Fetch + parse the CSV the same way data-translation.ts does ──
+// ── 1. Fetch + parse the CSV with the app's own parser ──
 console.log(`\n── CSV: ${LOCALE}.csv`);
 const response = await fetch(`https://cdn.brico.app/I18N/${encodeURIComponent(LOCALE)}.csv`);
 if (!response.ok) {
     console.error(`could not fetch ${LOCALE}.csv: ${response.status}`);
     process.exit(1);
 }
-const rows = csvParse(await response.text());
-
-const map = new Map();
-let emptyTranslation = 0, duplicateSources = 0;
-for (const row of rows) {
-    if (!row.source || !row.translation) { emptyTranslation++; continue; }
-    if (map.has(row.source)) { duplicateSources++; continue; }
-    map.set(row.source, row.translation);
-}
-console.log(`   columns: ${JSON.stringify(rows.columns)}`);
-console.log(`   ${rows.length} rows → ${map.size} usable (${emptyTranslation} untranslated, ${duplicateSources} duplicate sources)`);
-check(rows.columns?.join() === "index,source,translation,validated", "CSV header matches the expected index,source,translation,validated");
+const csv = await response.text();
+const [columns, ...rows] = parseCsv(csv);
+const map = parseGameCatalog(csv);
+console.log(`   columns: ${JSON.stringify(columns)}`);
+console.log(`   ${rows.length} rows → ${map.size} usable`);
+check(columns?.join() === "index,source,translation,validated", "CSV header matches the expected index,source,translation,validated");
 check(map.size > 10000, "a substantial number of translations parsed");
 
 // ── 2. Real rows actually get translated ──
@@ -57,7 +50,7 @@ console.log(`\n── Translation coverage`);
 const samples = ["ItemDesc", "BuildingDesc", "SkillDesc", "ResourceDesc", "BuildingTypeDesc"];
 for (const key of samples) {
     const table = BitCraftTables[key];
-    const fields = translatableFieldsOf(table.spacetimeType);
+    const fields = translatableFieldsOf(table.rowType);
     const data = rowsOf(table);
     const out = data.map(r => translateRow(r, fields, map));
     const changed = out.filter((r, i) => r !== data[i]).length;
@@ -84,7 +77,7 @@ const NEVER_TRANSLATE = [
 ];
 let altered = 0, checkedFields = new Set();
 for (const [key, table] of Object.entries(BitCraftTables)) {
-    const fields = translatableFieldsOf(table.spacetimeType);
+    const fields = translatableFieldsOf(table.rowType);
     if (fields.length === 0) continue;
     let data;
     try { data = rowsOf(table); } catch { continue; }
@@ -107,7 +100,7 @@ check(NEVER_TRANSLATE.every(f => !TRANSLATABLE_FIELDS.has(f)), "allow-list exclu
 // ── 4. sourceRow round-trip ──
 console.log(`\n── sourceRow()`);
 const items = rowsOf(BitCraftTables.ItemDesc);
-const itemFields = translatableFieldsOf(BitCraftTables.ItemDesc.spacetimeType);
+const itemFields = translatableFieldsOf(BitCraftTables.ItemDesc.rowType);
 const translatedItems = items.map(r => translateRow(r, itemFields, map));
 const firstTranslatedIdx = translatedItems.findIndex((r, i) => r !== items[i]);
 const firstUntranslatedIdx = translatedItems.findIndex((r, i) => r === items[i]);

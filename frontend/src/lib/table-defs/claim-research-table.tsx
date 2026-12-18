@@ -1,4 +1,4 @@
-import {ClaimTechDesc} from "@brico/bitcraft-bindings/types";
+import {ClaimTechDesc} from "@bctb/bindings/region/types";
 import {msg} from "@lingui/core/macro";
 import {BitCraftToDataDef} from "~/lib/table-utils/base";
 import {boolColumn, boolFilter, descriptionColumn, headerColumn, rowActions, tierColumn, tierFilter, uniqueValuesFilter} from "~/lib/table-utils/column-builders";

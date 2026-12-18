@@ -1,13 +1,4 @@
-import {
-    CompletionCondition,
-    ItemStack,
-    ItemStackCompletionCondition,
-    ItemType,
-    QuestChainDesc,
-    QuestRequirement,
-    QuestReward,
-    QuestStageDesc
-} from "@brico/bitcraft-bindings/types";
+import {CompletionCondition, ItemStack, ItemStackCompletionCondition, ItemType, QuestChainDesc, QuestRequirement, QuestReward, QuestStageDesc} from "@bctb/bindings/region/types";
 import {Accessor, createMemo} from "solid-js";
 import {BitCraftTables} from "~/lib/bitcraft-data";
 
